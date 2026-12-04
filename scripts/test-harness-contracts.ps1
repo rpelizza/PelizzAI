@@ -1012,6 +1012,25 @@ try {
         'git branch --delete --force topic', 'git branch --force --delete topic',
         'git branch --delete -f topic'
     )
+    # Git global options (-C <path>, -c <key=value>, --git-dir ..., --no-pager) are git's own, never the subcommand's flags: the
+    # flags a rule reads are the ones AFTER the subcommand. kills: a flag search over the whole segment, which read the -C of
+    # `git -C ../other switch -c new` as `switch -C`. A destructive subcommand behind any of them still blocks, and whatever
+    # cannot be read for certain (an unknown option, a variable, an alias defined by -c) is left as it was.
+    $globalsAllowed = @('git -C ../other switch -c new', 'git -C ../other status', 'git -c core.quotepath=off switch -c new',
+        'git --no-pager -C ../other switch -c new', 'git --git-dir=.git --work-tree=. switch -c new', 'git -C reset status')
+    $globalsBlocked = @('git -C ../other switch -C existing', 'git -C ../other reset --hard', 'git -C ../other push --force origin main',
+        'git -c x=y clean -fd', 'git -C status reset --hard', 'git --git-dir=.git --work-tree=. reset --hard',
+        'git -C "dir with space" push --force origin main', 'git -c core.x=1 -C .. push -f', 'git --no-pager branch -D topic',
+        'git -C ../x --some-future-option switch -C x', 'git -C $d switch -C x', 'git -c alias.nuke=reset nuke --hard', 'git switch git -C x HEAD')
+    # Decision 20: in POSIX mode and in script text a global option's value is dropped only when it is a simple word (no quote at all),
+    # because the text can be parsed AGAIN (eval, watch, ssh, wsl, parallel, cmd). kills: a quoted value read with quote semantics by such
+    # a prefix: ". reset --hard" is the path of -C for the first reading and the real subcommand for the second. A quoted value stays
+    # a documented fail-closed false positive there; in PowerShell mode the main command is lexed, so it is one argument and stays allowed.
+    $globalsPosixBlocked = @('git -C "dir with space" switch -c new', 'eval git -C ". reset --hard" HEAD', 'eval git --namespace "x clean -fd -e" .',
+        'watch git -C ". reset --hard" HEAD', 'ssh host git -C ". reset --hard" HEAD', "wsl git -C '. reset --hard' HEAD")
+    $globalsPsAllowed = @('git -C "dir with space" switch -c new')
+    $globalsPsBlocked = @('cmd /c "git --namespace ''x clean -fd -e'' ."', 'bash -c "eval git -C ''. reset --hard'' HEAD"',
+        'Start-Process cmd -ArgumentList "/c git --namespace ''x clean -fd -e'' ."')
     foreach ($hook in $hooks) {
         $label = Split-Path -Leaf $hook
         foreach ($command in ($safe + $safeByDesign)) {
@@ -1032,6 +1051,30 @@ try {
         foreach ($command in $blocked) {
             $exit = Invoke-Guardrail $hook $command 'PowerShell'
             Check ($exit -eq 2) "$label (PowerShell mode) blocks: $command" "exit $exit"
+        }
+        # The same two lists in both modes: the global options are dropped from the text split and from the lexed statement alike.
+        foreach ($mode in @('', 'PowerShell')) {
+            $modeLabel = if ($mode) { "$label (PowerShell mode)" } else { $label }
+            foreach ($command in $globalsAllowed) {
+                $exit = Invoke-Guardrail $hook $command $mode
+                Check ($exit -eq 0) "$modeLabel allows (git global options): $command" "exit $exit"
+            }
+            foreach ($command in $globalsBlocked) {
+                $exit = Invoke-Guardrail $hook $command $mode
+                Check ($exit -eq 2) "$modeLabel blocks (git global options): $command" "exit $exit"
+            }
+        }
+        foreach ($command in $globalsPosixBlocked) {
+            $exit = Invoke-Guardrail $hook $command
+            Check ($exit -eq 2) "$label blocks (git global options, decision 20): $command" "exit $exit"
+        }
+        foreach ($command in $globalsPsAllowed) {
+            $exit = Invoke-Guardrail $hook $command 'PowerShell'
+            Check ($exit -eq 0) "$label (PowerShell mode) allows (git global options, lexed value): $command" "exit $exit"
+        }
+        foreach ($command in $globalsPsBlocked) {
+            $exit = Invoke-Guardrail $hook $command 'PowerShell'
+            Check ($exit -eq 2) "$label (PowerShell mode) blocks (git global options, script text, decision 20): $command" "exit $exit"
         }
     }
 
