@@ -582,3 +582,127 @@ test('cadence reads each ledger date from the label own line, using the real led
     }
   }
 });
+
+// -- Claude Code installer: the shell hooks cover BOTH the Bash and the PowerShell tools. --
+const SHELL_MATCHER = 'Bash|PowerShell';
+const WRITE_MATCHER = 'Write|Edit|MultiEdit|NotebookEdit';
+const hookName = command => /pelizzai-([\w-]+)\.mjs/.exec(command ?? '')?.[1] ?? null;
+function installerProject(t) {
+  const dir = fixture(t);
+  cpSync(join(root, '.claude/hooks'), join(dir, '.claude/hooks'), { recursive: true });
+  const settingsPath = join(dir, '.claude/settings.json');
+  const installer = (...args) => spawnSync(process.execPath, [join(root, 'scripts/install-hooks.mjs'), '--project', dir, ...args], { encoding: 'utf8' });
+  const readSettings = () => JSON.parse(readFileSync(settingsPath, 'utf8'));
+  const pelizzaiIds = group => (group.hooks ?? []).map(handler => hookName(handler.command)).filter(Boolean).sort();
+  return { dir, settingsPath, installer, readSettings, pelizzaiIds };
+}
+// An install as written before PowerShell coverage: the shell group had matcher `Bash` only.
+function oldStyleSettings(userHooks = []) {
+  const command = name => `node "$CLAUDE_PROJECT_DIR/.claude/hooks/pelizzai-${name}.mjs"`;
+  return {
+    permissions: { deny: ['Bash(rm -rf:*)'] },
+    hooks: {
+      PreToolUse: [
+        { matcher: 'Bash', hooks: [{ type: 'command', command: command('guardrails') }, { type: 'command', command: command('writegate') }, ...userHooks] },
+        { matcher: WRITE_MATCHER, hooks: [{ type: 'command', command: command('writegate') }] },
+      ],
+      UserPromptSubmit: [{ hooks: [{ type: 'command', command: command('cadence') }] }],
+      SessionStart: [{ matcher: 'startup|resume|clear|compact', hooks: [{ type: 'command', command: command('session-start') }] }],
+    },
+  };
+}
+
+test('Claude install registers the shell hooks for Bash and PowerShell; the write group is unchanged', t => {
+  // kills: a shell matcher that does not cover PowerShell (the PowerShell modes would never run)
+  const { installer, readSettings, pelizzaiIds, settingsPath } = installerProject(t);
+  const result = installer();
+  assert.equal(result.status, 0, result.stderr);
+  const groups = readSettings().hooks.PreToolUse;
+  const shell = groups.filter(group => group.matcher === SHELL_MATCHER);
+  assert.equal(shell.length, 1);
+  assert.deepEqual(pelizzaiIds(shell[0]), ['guardrails', 'writegate']);
+  assert.equal(groups.some(group => group.matcher === 'Bash'), false, 'no PelizzAI group is left on the bare Bash matcher');
+  const write = groups.filter(group => group.matcher === WRITE_MATCHER);
+  assert.equal(write.length, 1);
+  assert.deepEqual(pelizzaiIds(write[0]), ['writegate']);
+  assert.equal((readFileSync(settingsPath, 'utf8').match(/pelizzai-(?:guardrails|writegate|cadence|session-start)\.mjs/g) ?? []).length, 5);
+  assert.equal(installer('--check').status, 0);
+});
+
+test('Claude --check on an old install (matcher Bash) fails and names the missing coverage and the fix', t => {
+  // kills: --check that accepts a Bash-only registration, or fails without saying how to fix it
+  const { installer, settingsPath } = installerProject(t);
+  mkdirSync(join(settingsPath, '..'), { recursive: true });
+  writeFileSync(settingsPath, JSON.stringify(oldStyleSettings()));
+  const result = installer('--check');
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /guardrails: missing coverage for PreToolUse\/Bash\|PowerShell/);
+  assert.match(result.stderr, /writegate: missing coverage for PreToolUse\/Bash\|PowerShell/);
+  assert.match(result.stderr, /run node scripts\/install-hooks\.mjs again with the same accepted hooks, including guardrails, writegate/);
+  // After migrating only the guardrails, the hint names the one still uncovered: the writegate.
+  assert.equal(installer('--only', 'guardrails').status, 0);
+  const partial = installer('--check');
+  assert.equal(partial.status, 1, partial.stdout);
+  assert.doesNotMatch(partial.stderr, /guardrails: missing coverage/);
+  assert.match(partial.stderr, /writegate: missing coverage/);
+  assert.match(partial.stderr, /again with the same accepted hooks, including writegate \(/);
+});
+
+test('Claude reinstall migrates in place: no duplicate PelizzAI handler, the user handler stays in the Bash group', t => {
+  // kills: a migration that duplicates a handler, or that carries the user's handler along
+  const { installer, readSettings, pelizzaiIds, settingsPath } = installerProject(t);
+  const user = { type: 'command', command: 'echo user-shell-audit' };
+  mkdirSync(join(settingsPath, '..'), { recursive: true });
+  writeFileSync(settingsPath, JSON.stringify(oldStyleSettings([user])));
+  assert.equal(installer('--check').status, 1);
+  const result = installer();
+  assert.equal(result.status, 0, result.stderr);
+  const settings = readSettings();
+  const groups = settings.hooks.PreToolUse;
+  const bash = groups.filter(group => group.matcher === 'Bash');
+  assert.equal(bash.length, 1);
+  assert.deepEqual(bash[0].hooks, [user], 'the Bash group survives with only the user handler');
+  const shell = groups.filter(group => group.matcher === SHELL_MATCHER);
+  assert.equal(shell.length, 1);
+  assert.deepEqual(pelizzaiIds(shell[0]), ['guardrails', 'writegate']);
+  assert.equal(shell[0].hooks.some(handler => handler.command === user.command), false, 'the user handler is not carried to the new group');
+  assert.equal((readFileSync(settingsPath, 'utf8').match(/pelizzai-(?:guardrails|writegate|cadence|session-start)\.mjs/g) ?? []).length, 5);
+  assert.deepEqual(settings.permissions, { deny: ['Bash(rm -rf:*)'] });
+  assert.equal(installer('--check').status, 0);
+  const again = readFileSync(settingsPath, 'utf8');
+  assert.equal(installer().status, 0);
+  assert.equal(readFileSync(settingsPath, 'utf8'), again, 'a second reinstall changes nothing');
+});
+
+test('Claude reinstall removes the Bash group that only PelizzAI handlers occupied', t => {
+  // kills: an empty leftover Bash group after the migration
+  const { installer, readSettings, settingsPath } = installerProject(t);
+  mkdirSync(join(settingsPath, '..'), { recursive: true });
+  writeFileSync(settingsPath, JSON.stringify(oldStyleSettings()));
+  assert.equal(installer().status, 0);
+  assert.equal(readSettings().hooks.PreToolUse.some(group => group.matcher === 'Bash'), false);
+});
+
+test('Claude --remove clears the PelizzAI registration in both matcher forms and leaves user handlers alone', t => {
+  // kills: a removal that leaves the old or the new form behind, or that touches a user handler
+  const { installer, readSettings, settingsPath } = installerProject(t);
+  const user = { type: 'command', command: 'echo user-shell-audit' };
+  mkdirSync(join(settingsPath, '..'), { recursive: true });
+  writeFileSync(settingsPath, JSON.stringify(oldStyleSettings([user])));
+  assert.equal(installer('--remove').status, 0);
+  assert.deepEqual(readSettings().hooks, { PreToolUse: [{ matcher: 'Bash', hooks: [user] }] });
+  writeFileSync(settingsPath, JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [user] }] } }));
+  assert.equal(installer().status, 0);
+  assert.equal(installer('--remove').status, 0);
+  assert.deepEqual(readSettings().hooks, { PreToolUse: [{ matcher: 'Bash', hooks: [user] }] });
+});
+
+test('Codex matchers stay exactly Bash and apply_patch', t => {
+  // kills: the PowerShell widening leaking into the Codex registration
+  const dir = fixture(t);
+  cpSync(join(root, '.claude/hooks'), join(dir, '.claude/hooks'), { recursive: true });
+  const result = spawnSync(process.execPath, [join(root, 'scripts/install-hooks.mjs'), '--project', dir, '--platform', 'codex'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  const matchers = JSON.parse(readFileSync(join(dir, '.codex/hooks.json'), 'utf8')).hooks.PreToolUse.map(group => group.matcher).sort();
+  assert.deepEqual(matchers, ['Bash', 'apply_patch']);
+});

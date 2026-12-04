@@ -165,6 +165,33 @@ To migrate an older absolute-path registration, rerun the installer with the sam
 `--only` list; other hooks remain intact. `--check --only <ids>` detects the old registration
 until migrated. Plain `--check` inventories nonstandard registrations without declaring them portable.
 
+**Claude Code: Bash and PowerShell.** The shell hooks (`guardrails`, and the shell registration of
+`writegate`) use the matcher `Bash|PowerShell`, so they cover both shell tools. The
+`Write|Edit|MultiEdit|NotebookEdit` group is unchanged, and Codex keeps `Bash` and `apply_patch`.
+The PowerShell tool needs Claude Code 2.1.84 or later. On Windows with it enabled, PowerShell is the
+primary shell, and without Git Bash the Bash tool is not registered at all, so a `Bash`-only
+registration never fires there; on Linux, macOS and WSL the tool is opt-in
+(`CLAUDE_CODE_USE_POWERSHELL_TOOL=1` and `pwsh` on the PATH). The guarantee is enforced in Claude
+Code only; no other tool changes. The `.ps1` hook variants still require PowerShell 7+.
+
+**Migrating an older Claude Code install** (registered with matcher `Bash` only): run
+`node scripts/install-hooks.mjs --check`; if it reports missing coverage, run the installer again
+with the same hooks. The reinstall moves the PelizzAI handlers to the `Bash|PowerShell` group
+without duplicating them, and a handler of your own that sat in the old `Bash` group stays there.
+`--remove` clears both forms and leaves your handlers alone. `--check` recognizes only the `.mjs`
+registrations the installer writes: if you registered the `.ps1` variants by hand, change their
+matcher from `Bash` to `Bash|PowerShell` yourself.
+
+The PowerShell modes are best-effort, like the Bash ones. The lists below are examples, not the
+full inventory: each hook's header is the complete list of gaps. The `writegate` does not follow,
+for example, .NET calls, `Invoke-Expression`, nested interpreters (`pwsh -Command`, `cmd /c`,
+`bash -c`), a command held in a variable, a script run by path, an untracked `Set-Location`,
+parameter abbreviation, splatting or `Start-Process`. The `guardrails` do not read, for example, a
+command or flag held in a variable or resolved at run time, splatting, `-EncodedCommand`, `ssh`,
+`node -e`, `python -c`, quoting nested more than one level, or text piped into an interpreter more
+than 16 pipeline elements back. They also block by design, fail-closed, a pipeline that only
+mentions a dangerous command while feeding an interpreter.
+
 **Registered is not running.** Codex also requires project trust and review of the current hook
 definitions; inspect `/hooks` in the CLI. The installer never grants or bypasses trust. Verify
 dispatch in the actual client before claiming enforcement. See the official
@@ -874,8 +901,8 @@ product writes on a protected branch or a detached HEAD; in a consumer, writing 
 `kickoff: ratified` in `state.md` — **Rule B**. Writing metadata in `pelizzai/` stays allowed even
 on a protected branch, otherwise reconciling the state itself would deadlock.
 
-On shell commands, the writegate recognizes a bounded set of writes, quoting and command
-substitutions covered by fixtures. It is not a complete shell interpreter or a security boundary:
+On shell commands (the Bash and PowerShell tools), the writegate recognizes a bounded set of
+writes, quoting and command substitutions covered by fixtures. It is not a complete shell interpreter or a security boundary:
 working-directory changes and complex quoting/heredocs still have known gaps (issues #62 and
 #87). Variables it cannot resolve and paths outside the repository are not classified as product.
 
@@ -916,7 +943,7 @@ stale anchors. They are gone.
   commits and a backdated ledger until it nudges and then snoozes (both legs byte-identical), and
   the SessionStart hook is proven to suppress the catalog nudge only behind the source-mode
   sentinel; the hook installer (merge, idempotence, `--only`, surgical
-  removal); a real consumer export (Cursor adapter carried, sentinel excluded, local suite preserved, nested
+  removal, the `Bash` to `Bash|PowerShell` migration); a real consumer export (Cursor adapter carried, sentinel excluded, local suite preserved, nested
   target rejected, exported consumer passes its own `--check`); a fresh `--build-dist` that must
   leave the committed `dist/` untouched; the handoff/review helpers in a temporary repo;
   `node --check` / `bash -n` / `-Help` of every script. *Structural:* the manifest is an exact set
@@ -1000,9 +1027,10 @@ committed-`dist/` check run on Ubuntu.
 - The authoring of `.cursor/rules/pelizzai.mdc` is manual — the sync distributes it to consumers,
   but does not generate it from `CLAUDE.md`, and no CI job compares it against the entrypoints.
 - The core requires Node.js 18+; the `.ps1` wrappers require PowerShell 7+ with UTF-8 encoding.
-- Hook registration supports Claude Code and Codex, opt-in. Registration and fixture success do
-  not prove host trust or live dispatch in a particular CLI/app build. Other platforms rely on
-  the skills unless their own hook adapter is implemented and verified.
+- Hook registration supports Claude Code and Codex, opt-in. In Claude Code the shell hooks cover
+  the Bash and PowerShell tools; nothing changes for other platforms. Registration and fixture
+  success do not prove host trust or live dispatch in a particular CLI/app build. Other platforms
+  rely on the skills unless their own hook adapter is implemented and verified.
 - The trigger and baseline runners are not in CI: they cost tokens and need a real agent
   credential. Historical rates do not validate the current changes; report the actual revision
   and runtime whenever a fresh behavioral evaluation is run.

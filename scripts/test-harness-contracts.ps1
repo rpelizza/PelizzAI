@@ -1234,6 +1234,7 @@ try {
         Run-Native { node scripts/install-hooks.mjs --project $hooksTemp --check } 'check confirms the hooks are registered'
         $installedSettings = Get-Content -LiteralPath $settingsPath -Raw -Encoding utf8
         Check ([regex]::Matches($installedSettings, 'pelizzai-(?:guardrails|writegate|cadence|session-start)\.mjs').Count -eq 5) 'installer does not duplicate PelizzAI handlers'
+        Check ($installedSettings -match '"matcher": "Bash\|PowerShell"' -and $installedSettings -notmatch '"matcher": "Bash"') 'installer registers the shell hooks for the Bash and PowerShell tools'
         Check ($installedSettings -match 'echo custom') 'installer preserves an existing hook'
         Check ($installedSettings -match 'Bash\(rm -rf:\*\)') 'installer preserves existing permissions'
         Run-Native { node scripts/install-hooks.mjs --project $hooksTemp --remove } 'installer removes only PelizzAI hooks'
@@ -1257,6 +1258,40 @@ try {
         $null = & node scripts/install-hooks.mjs --project $hooksTemp --only nonexistent 2>&1
         Check ($LASTEXITCODE -eq 1) 'installer rejects an unknown id in --only'
         Run-Native { node scripts/install-hooks.mjs --project $hooksTemp --remove } 'installer cleans up the partial state at the end'
+
+        # PowerShell coverage (Claude Code): the shell hooks are registered for the Bash AND PowerShell
+        # tools. An install written before that (matcher Bash only) must fail --check naming the missing
+        # coverage and the fix; a reinstall must migrate in place, without duplicating a PelizzAI handler
+        # and without moving a user handler out of the Bash group. Codex keeps its own matchers.
+        $guardCommand = 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/pelizzai-guardrails.mjs"'
+        $gateCommand = 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/pelizzai-writegate.mjs"'
+        $oldInstall = [ordered]@{ hooks = [ordered]@{ PreToolUse = @(
+            [ordered]@{ matcher = 'Bash'; hooks = @(
+                [ordered]@{ type = 'command'; command = $guardCommand },
+                [ordered]@{ type = 'command'; command = $gateCommand },
+                [ordered]@{ type = 'command'; command = 'echo user-shell-audit' }) },
+            [ordered]@{ matcher = 'Write|Edit|MultiEdit|NotebookEdit'; hooks = @([ordered]@{ type = 'command'; command = $gateCommand }) }) } }
+        $oldInstall | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $settingsPath -Encoding utf8
+        $oldCheck = (& node scripts/install-hooks.mjs --project $hooksTemp --check --only guardrails,writegate 2>&1) -join ' '
+        Check ($LASTEXITCODE -eq 1 -and $oldCheck -match 'missing coverage for PreToolUse/Bash\|PowerShell' -and $oldCheck -match 'again with the same accepted hooks') 'check fails an old Bash-only install and names the missing coverage and the fix'
+        Run-Native { node scripts/install-hooks.mjs --project $hooksTemp --only guardrails,writegate } 'reinstall migrates a Bash-only registration'
+        $migratedText = Get-Content -LiteralPath $settingsPath -Raw -Encoding utf8
+        $migratedGroups = @((ConvertFrom-Json -InputObject $migratedText).hooks.PreToolUse)
+        $migratedShell = @($migratedGroups | Where-Object { $_.matcher -ceq 'Bash|PowerShell' })
+        $migratedBash = @($migratedGroups | Where-Object { $_.matcher -ceq 'Bash' })
+        Check ($migratedShell.Count -eq 1 -and @($migratedShell[0].hooks).Count -eq 2) 'migration puts guardrails and writegate in one Bash|PowerShell group'
+        Check ($migratedBash.Count -eq 1 -and @($migratedBash[0].hooks).Count -eq 1 -and $migratedBash[0].hooks[0].command -ceq 'echo user-shell-audit') 'migration leaves the user handler alone in the Bash group'
+        Check ([regex]::Matches($migratedText, 'pelizzai-(?:guardrails|writegate)\.mjs').Count -eq 3) 'migration does not duplicate PelizzAI handlers'
+        Run-Native { node scripts/install-hooks.mjs --project $hooksTemp --check --only guardrails,writegate } 'check accepts the migrated registration'
+        Run-Native { node scripts/install-hooks.mjs --project $hooksTemp --remove } 'remove clears the PelizzAI handlers of both matcher forms'
+        $afterRemove = Get-Content -LiteralPath $settingsPath -Raw -Encoding utf8
+        Check ($afterRemove -notmatch 'pelizzai-' -and $afterRemove -match 'echo user-shell-audit') 'remove leaves the user handler in the Bash group'
+
+        git -C $hooksTemp init -q
+        Run-Native { node scripts/install-hooks.mjs --project $hooksTemp --platform codex } 'Codex install registers the hooks'
+        $codexConfig = Get-Content -LiteralPath (Join-Path $hooksTemp '.codex/hooks.json') -Raw -Encoding utf8 | ConvertFrom-Json
+        $codexMatchers = @($codexConfig.hooks.PreToolUse | ForEach-Object { $_.matcher })
+        Check ($codexMatchers.Count -eq 2 -and $codexMatchers -ccontains 'Bash' -and $codexMatchers -ccontains 'apply_patch') 'Codex matchers stay exactly Bash and apply_patch'
     } finally {
         if (Test-Path -LiteralPath $hooksTemp) { Remove-Item -LiteralPath $hooksTemp -Recurse -Force }
     }
