@@ -16,6 +16,17 @@
 #    /dev/null) and targets that resolve OUTSIDE the root (incl. $env:TEMP, %TEMP%,
 #    absolutes) are never product writes and never block.
 #
+# POWERSHELL MODE (activated ONLY by tool_name "PowerShell"; every other payload keeps the Bash
+# analysis bit for bit): tool_input.command is read with PowerShell's own quoting/escape rules and
+# the targets of Set-Content/Add-Content/Out-File/Tee-Object/New-Item/mkdir/Copy-Item/Move-Item/
+# Rename-Item/Remove-Item/Clear-Content/Set-Item/Export-Csv/Export-Clixml/Compress-Archive (and
+# their aliases), Invoke-WebRequest/Invoke-RestMethod -OutFile and the redirections > >> N> *>
+# are fed to the same Rules A/B. See "PowerShell mode" below.
+# KNOWN GAPS of that mode, accepted by the user: .NET calls ([IO.File]::WriteAllText),
+# Invoke-Expression, nested interpreters (pwsh/powershell -Command/-c, cmd /c, bash/sh -c: their
+# command line is not analysed), a command held in a variable (& $g), running a script by path, an
+# untracked Set-Location, parameter abbreviation, splatting, Expand-Archive and Start-Process.
+#
 # RULE A (invariant, both modes) - isolation before the first write:
 #   writing a PRODUCT path (outside pelizzai/) inside the root while on a protected branch
 #   (main/master/develop/dev, plus origin/HEAD's default) or on a detached HEAD -> BLOCKS.
@@ -78,11 +89,22 @@ $script:CI = ($env:OS -eq 'Windows_NT') -or $IsWindows -or $IsMacOS
 
 # git with the stdin cwd; '' on ANY failure (git missing, outside a repo, nonexistent ref).
 function Invoke-Git([string]$Cwd, [string[]]$GitArgs) {
+  # git prints UTF-8 paths, but PowerShell decodes a native command's output with the console's output
+  # code page (an accented repository path would arrive garbled and no longer match the cwd). So the
+  # output encoding is UTF-8 for the duration of the call and restored afterwards. If the encoding
+  # cannot be changed (no console attached), git still runs, decoded as before.
+  $previous = $null
   try {
+    try {
+      $previous = [Console]::OutputEncoding
+      [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    } catch { $previous = $null }
     $out = & git -C $Cwd @GitArgs 2>$null
     if ($LASTEXITCODE -ne 0) { return '' }
     return ($out | Out-String).Trim()
-  } catch { return '' }
+  } catch { return '' } finally {
+    if ($null -ne $previous) { try { [Console]::OutputEncoding = $previous } catch {} }
+  }
 }
 
 # Backslash is a path separator ONLY on Windows. On POSIX it is a legal filename character -
@@ -400,6 +422,527 @@ function Get-ShellTargets([string]$command, [int]$Depth = 0) {
   return @($clean)
 }
 
+# -- PowerShell mode ------------------------------------------------------------------------
+# Active ONLY when the payload carries tool_name "PowerShell" (see the entry below); every other
+# payload keeps the POSIX analysis above untouched. PowerShell is read with ITS rules, not bash's:
+# backtick is the escape (and, at end of line, the line continuation) - never a substitution;
+# single quotes are literal and '' is a quote inside them; double quotes escape with backtick and
+# "" is a quote; backslash is an ordinary character ("C:\x\" closes the string); #-comments and
+# <# #> blocks are not code; here-strings (@' '@ / @" "@) are opaque data. Smart quotes are
+# quote characters and en/em dashes are parameter dashes to PowerShell, so the lexer honours them.
+# ONE single-pass lexer produces statements; $( ), ( ) and { } recurse in the SAME pass, so there
+# is no second pass that could disagree about where a string ends (a desynchronized parse is a
+# bypass). Command position decides what is a command (`git rm x` is not Remove-Item).
+# Known gaps, accepted by the user: .NET calls ([IO.File]::WriteAllText), Invoke-Expression,
+# nested interpreters (pwsh/powershell -Command/-c, cmd /c, bash/sh -c are not analysed), a
+# command held in a variable (& $g), running a script by path, an untracked Set-Location,
+# parameter abbreviation, splatting, Expand-Archive and Start-Process.
+# Identical to the .mjs leg (psLex / psBind / extractPowerShellTargets): same decision, same text.
+function New-PsSet([string[]]$Items) { return , [System.Collections.Generic.HashSet[string]]::new($Items) }
+$script:PsSq = New-PsSet @("'", [string][char]0x2018, [string][char]0x2019, [string][char]0x201A, [string][char]0x201B)
+$script:PsDq = New-PsSet @('"', [string][char]0x201C, [string][char]0x201D, [string][char]0x201E)
+$script:PsDash = New-PsSet @('-', [string][char]0x2013, [string][char]0x2014, [string][char]0x2015)
+$script:PsWs = New-PsSet @(' ', "`t", [string][char]0x00A0, [string][char]0x0085)
+$script:PsSqChars = [char[]]@([char]0x27, [char]0x2018, [char]0x2019, [char]0x201A, [char]0x201B)
+$script:PsDqSpecial = [char[]]@([char]0x60, [char]0x24, [char]0x22, [char]0x201C, [char]0x201D, [char]0x201E)
+# A `$` that is NOT a live variable (single-quoted, backtick-escaped, here-string) travels as this
+# sentinel so Expand-ShellVars cannot expand it; restored after expansion.
+$script:PsLit = [string][char]0xE000
+# `%` is a plain character to PowerShell (`%TEMP%` is a literal word, not an expansion): it travels
+# as this sentinel through Expand-ShellVars, which would otherwise expand it cmd-style; restored after.
+$script:PsPct = [string][char]0xE001
+# Line breaks inside a here-string body (LF, and a lone CR: both end a line to PowerShell), plus
+# backtick and `$` in an expandable one.
+$script:PsLineBreak = [char[]]@([char]10, [char]13)
+$script:PsHereDqBreak = [char[]]@([char]10, [char]13, [char]0x60, [char]0x24)
+# Stands in for a ( ), $( ) or { } span inside a word: an unresolvable variable, so a target that
+# carries it is dropped (fail-open) exactly like an unset $env:NAME.
+$script:PsUnresolved = '$__PELIZZAI_UNRESOLVED__'
+$script:PsMaxDepth = 32 # deeper nesting is lexed flat (statement breaks), never skipped
+# Provider-qualified paths (Env:\X, Variable:x, HKCU:\...) are not files.
+$script:PsProvider = '^(?:env|variable|function|alias|hklm|hkcu|hkcr|hku|hkcc|cert|wsman):'
+
+# Parameters that take a value. A value is never a target unless the parameter is a path
+# parameter (or -Destination/-NewName/-OutFile/-Name, handled per command). Every other
+# parameter is a switch: it consumes no value, so a following word stays a positional.
+$script:PsPathParams = @('path', 'literalpath', 'filepath')
+$script:PsValueParams = New-PsSet (@(
+  'value', 'encoding', 'itemtype', 'name', 'filter', 'include', 'exclude', 'width', 'inputobject',
+  'stream', 'newname', 'destination', 'outfile', 'credential', 'variable', 'uri', 'headers', 'body',
+  'method', 'contenttype', 'infile', 'useragent', 'erroraction', 'warningaction', 'informationaction',
+  'errorvariable', 'warningvariable', 'informationvariable', 'outvariable', 'outbuffer',
+  'pipelinevariable', 'progressaction',
+  'ea', 'ev', 'wa', 'wv', 'iv', 'infa', 'ov', 'ob', 'pv', # aliases of the common parameters above
+  'delimiter', 'depth', 'quotefields', 'usequotes', 'compressionlevel', 'destinationpath') + $script:PsPathParams) # Export-Csv/Export-Clixml/Compress-Archive
+$script:PsCommands = @{}
+foreach ($c in @('set-content', 'sc', 'add-content', 'ac', 'out-file', 'tee-object', 'tee', 'remove-item', 'rm', 'del', 'erase', 'rd', 'ri', 'rmdir',
+    'clear-content', 'clc', 'set-item', 'si', 'export-csv', 'epcsv', 'export-clixml')) { $script:PsCommands[$c] = 'write' }
+foreach ($c in @('new-item', 'ni', 'mkdir', 'md')) { $script:PsCommands[$c] = 'new' }
+$script:PsCommands['compress-archive'] = 'archive'
+foreach ($c in @('copy-item', 'cp', 'copy', 'cpi')) { $script:PsCommands[$c] = 'copy' }
+foreach ($c in @('move-item', 'mv', 'move', 'mi')) { $script:PsCommands[$c] = 'move' }
+foreach ($c in @('rename-item', 'ren', 'rni')) { $script:PsCommands[$c] = 'rename' }
+foreach ($c in @('invoke-webrequest', 'iwr', 'invoke-restmethod', 'irm')) { $script:PsCommands[$c] = 'web' }
+$script:PsKeywords = New-PsSet @('return', 'throw', 'exit')
+
+# A token is { Text, Dash, Quoted, Op, Comma, Eqs }: Dash = starts with an unquoted dash, Quoted = any
+# part was quoted, Op = a lone &, Comma = an unquoted comma, Eqs = offsets in Text of its UNQUOTED `=`.
+# Sb accumulates the text until closed.
+function New-PsToken() {
+  return @{ Sb = [System.Text.StringBuilder]::new(); Text = ''; Dash = $false; Quoted = $false; Op = $false; Comma = $false; Eqs = [System.Collections.Generic.List[int]]::new() }
+}
+function New-PsPunct([string]$Text, [bool]$Op, [bool]$Comma) {
+  return @{ Sb = $null; Text = $Text; Dash = $false; Quoted = $false; Op = $Op; Comma = $Comma }
+}
+function Add-PsText($S, [string]$Text, [bool]$Literal) {
+  if ($Text.Length -eq 0) { return }
+  if ($null -eq $S.Tok) { $S.Tok = New-PsToken }
+  $t = $S.Tok
+  if ($t.Sb.Length -eq 0 -and -not $t.Quoted) { $t.Dash = $script:PsDash.Contains($Text.Substring(0, 1)) }
+  if ($Literal) { $Text = $Text.Replace('$', $script:PsLit) }
+  [void]$t.Sb.Append($Text)
+}
+# A plain, unquoted character. The offsets of the unquoted `=` are kept (Eqs): only those can be an
+# assignment operator, while a `=` inside quotes (`$h["a=b"]`) is part of the key.
+function Add-PsPlain($S, [string]$Ch) {
+  Add-PsText $S $Ch $false
+  if ($Ch -ceq '=') { [void]$S.Tok.Eqs.Add($S.Tok.Sb.Length - 1) }
+}
+function Start-PsQuoted($S) {
+  if ($null -eq $S.Tok) { $S.Tok = New-PsToken }
+  $S.Tok.Quoted = $true
+}
+function Close-PsToken($S) {
+  $t = $S.Tok
+  if ($null -eq $t) { return }
+  $t.Text = $t.Sb.ToString()
+  if ($S.Expect) { [void]$S.Redirects.Add($t); $S.Expect = $false } else { [void]$S.Tokens.Add($t) }
+  $S.Tok = $null
+}
+function Close-PsStatement($S, $Statements) {
+  Close-PsToken $S
+  if ($S.Tokens.Count -gt 0 -or $S.Redirects.Count -gt 0) { [void]$Statements.Add(@{ Tokens = $S.Tokens; Redirects = $S.Redirects }) }
+  $S.Tokens = [System.Collections.Generic.List[object]]::new()
+  $S.Redirects = [System.Collections.Generic.List[object]]::new()
+  $S.Expect = $false
+}
+# A nested script: its statements join the shared list; the word that holds it gets a marker.
+# Past the depth limit the opener degrades to a statement break and lexing stays FLAT in the
+# calling frame (never skipped: a write after a pile of parentheses must still be seen).
+function Enter-PsNested($S, [string]$Cmd, [int]$From, [string]$Close, [int]$Depth, $Statements) {
+  if ($Depth -ge $script:PsMaxDepth) {
+    Close-PsStatement $S $Statements
+    return $From
+  }
+  $next = Read-PsScript $Cmd $From $Close ($Depth + 1) $Statements
+  Add-PsText $S $script:PsUnresolved $false
+  return $next
+}
+
+# Lexes one script - the top level, or the inside of $( ) / ( ) / { } - from $I; returns the index
+# just after its closer. Nested scripts append their statements to the same list.
+function Read-PsScript([string]$Cmd, [int]$I, [string]$Closer, [int]$Depth, $Statements) {
+  $n = $Cmd.Length
+  $S = @{
+    Tok = $null; Expect = $false
+    Tokens = [System.Collections.Generic.List[object]]::new()
+    Redirects = [System.Collections.Generic.List[object]]::new()
+  }
+  while ($I -lt $n) {
+    $ch = $Cmd.Substring($I, 1)
+    $nx = if (($I + 1) -lt $n) { $Cmd.Substring($I + 1, 1) } else { '' }
+    if ($Closer.Length -gt 0 -and $ch -ceq $Closer) {
+      Close-PsStatement $S $Statements
+      return ($I + 1)
+    }
+    if ($ch -ceq ')' -or $ch -ceq '}') { # a stray closer: not ours
+      Close-PsToken $S
+      $I++
+      continue
+    }
+    if ($script:PsWs.Contains($ch)) { Close-PsToken $S; $I++; continue }
+    if ($ch -ceq "`n" -or $ch -ceq "`r") { Close-PsStatement $S $Statements; $I++; continue }
+    if ($null -eq $S.Tok -and $ch -ceq '#') { # comment to end of line
+      $e = $Cmd.IndexOfAny([char[]]@([char]10, [char]13), $I)
+      $I = if ($e -lt 0) { $n } else { $e }
+      continue
+    }
+    if ($null -eq $S.Tok -and $ch -ceq '<' -and $nx -ceq '#') { # block comment
+      $e = $Cmd.IndexOf('#>', $I + 2, [StringComparison]::Ordinal)
+      $I = if ($e -lt 0) { $n } else { $e + 2 }
+      continue
+    }
+    if ($ch -ceq '`') {
+      if ($nx.Length -eq 0) {
+        Add-PsText $S '`' $true
+        $I++
+      } elseif ($nx -ceq "`r" -or $nx -ceq "`n") {
+        $len = if ($nx -ceq "`r" -and ($I + 2) -lt $n -and $Cmd.Substring($I + 2, 1) -ceq "`n") { 3 } else { 2 }
+        if ($null -ne $S.Tok) { Add-PsText $S "`n" $true } # inside a word the escaped newline is part of it; between words it is a continuation
+        $I += $len
+      } else {
+        Add-PsText $S $nx $true
+        $I += 2
+      }
+      continue
+    }
+    if ($script:PsSq.Contains($ch)) { # 'literal' - '' is a quote
+      Start-PsQuoted $S
+      $I++
+      while ($I -lt $n) {
+        $e = $Cmd.IndexOfAny($script:PsSqChars, $I)
+        if ($e -lt 0) { Add-PsText $S $Cmd.Substring($I) $true; $I = $n; break }
+        if ($e -gt $I) { Add-PsText $S $Cmd.Substring($I, $e - $I) $true }
+        $I = $e
+        if (($I + 1) -lt $n -and $script:PsSq.Contains($Cmd.Substring($I + 1, 1))) {
+          Add-PsText $S "'" $true
+          $I += 2
+          continue
+        }
+        $I++
+        break
+      }
+      continue
+    }
+    if ($script:PsDq.Contains($ch)) { # "expandable" - backtick escapes, "" is a quote, $( ) executes
+      Start-PsQuoted $S
+      $I++
+      while ($I -lt $n) {
+        $e = $Cmd.IndexOfAny($script:PsDqSpecial, $I)
+        if ($e -lt 0) { Add-PsText $S $Cmd.Substring($I) $false; $I = $n; break }
+        if ($e -gt $I) { Add-PsText $S $Cmd.Substring($I, $e - $I) $false }
+        $I = $e
+        $c = $Cmd.Substring($I, 1)
+        $d = if (($I + 1) -lt $n) { $Cmd.Substring($I + 1, 1) } else { '' }
+        if ($c -ceq '`') {
+          if ($d.Length -eq 0) { $I++; break }
+          Add-PsText $S $d $true
+          $I += 2
+          continue
+        }
+        if ($script:PsDq.Contains($c)) {
+          if ($script:PsDq.Contains($d)) {
+            Add-PsText $S '"' $true
+            $I += 2
+            continue
+          }
+          $I++
+          break
+        }
+        if ($c -ceq '$' -and $d -ceq '(') {
+          if ($Depth -ge $script:PsMaxDepth) { # inside a string the opener stays text; the string must not break
+            Add-PsText $S '$(' $false
+            $I += 2
+          } else {
+            $I = Enter-PsNested $S $Cmd ($I + 2) ')' $Depth $Statements
+          }
+          continue
+        }
+        if ($c -ceq '$' -and $d -ceq '{') {
+          $close = $Cmd.IndexOf('}', $I + 2)
+          $stop = if ($close -lt 0) { $n } else { $close + 1 }
+          Add-PsText $S $Cmd.Substring($I, $stop - $I) $false
+          $I = $stop
+          continue
+        }
+        Add-PsText $S $c $false # a lone $
+        $I++
+      }
+      continue
+    }
+    if ($ch -ceq '@' -and ($script:PsSq.Contains($nx) -or $script:PsDq.Contains($nx))) { # here-string: @' ... '@  /  @" ... "@
+      # Opens only when followed by blanks and a line break ([ \t]*(\r\n?|\n)), checked by hand
+      # (Regex.Match with a start offset costs O(length of the command) per call, which made this
+      # branch quadratic).
+      $o = $I + 2
+      while ($o -lt $n -and ($Cmd[$o] -ceq ' ' -or $Cmd[$o] -ceq "`t")) { $o++ }
+      $opens = $false
+      if ($o -lt $n -and $Cmd[$o] -ceq "`r") {
+        $o++
+        if ($o -lt $n -and $Cmd[$o] -ceq "`n") { $o++ }
+        $opens = $true
+      } elseif ($o -lt $n -and $Cmd[$o] -ceq "`n") {
+        $o++
+        $opens = $true
+      }
+      if ($opens) {
+        $expandable = $script:PsDq.Contains($nx)
+        $closeSet = if ($expandable) { $script:PsDq } else { $script:PsSq }
+        $breaks = if ($expandable) { $script:PsHereDqBreak } else { $script:PsLineBreak }
+        $bodyStart = $o
+        # The body is lexed in sequence. The terminator (quote+@) must open a line; an expandable
+        # body EXECUTES its $( ) spans, which are lexed (recursively, so a here-string nested in
+        # one is consumed whole) BEFORE the terminator is looked for after them; a backtick
+        # escapes the next character, newline included, so the line after it does not open a line.
+        # LF, CRLF and a lone CR are all line breaks (a lone CR just before the terminator ends it).
+        $j = $bodyStart
+        $closeAt = $n
+        $lineStart = $true
+        while ($j -lt $n) {
+          if ($lineStart -and $closeSet.Contains($Cmd.Substring($j, 1)) -and ($j + 1) -lt $n -and $Cmd.Substring($j + 1, 1) -ceq '@') {
+            $closeAt = $j
+            break
+          }
+          $lineStart = $false
+          $e = $Cmd.IndexOfAny($breaks, $j)
+          if ($e -lt 0) { break }
+          $bc = $Cmd.Substring($e, 1)
+          if ($bc -ceq "`n" -or $bc -ceq "`r") {
+            $j = $e + 1
+            $lineStart = $true
+          } elseif ($bc -ceq '`') {
+            $j = $e + 2
+          } elseif (($e + 1) -lt $n -and $Cmd.Substring($e + 1, 1) -ceq '(' -and $Depth -lt $script:PsMaxDepth) {
+            $j = Read-PsScript $Cmd ($e + 2) ')' ($Depth + 1) $Statements
+          } else {
+            $j = $e + 1
+          }
+        }
+        Start-PsQuoted $S
+        Add-PsText $S $Cmd.Substring($bodyStart, [Math]::Min($closeAt, $n) - $bodyStart) $true
+        $I = [Math]::Min($closeAt + 2, $n)
+        continue
+      }
+    }
+    if ($ch -ceq '$' -and $nx -ceq '(') { $I = Enter-PsNested $S $Cmd ($I + 2) ')' $Depth $Statements; continue }
+    if ($ch -ceq '$' -and $nx -ceq '{') { # ${name} / ${env:NAME}: a variable, not a script block
+      $close = $Cmd.IndexOf('}', $I + 2)
+      $stop = if ($close -lt 0) { $n } else { $close + 1 }
+      Add-PsText $S $Cmd.Substring($I, $stop - $I) $false
+      $I = $stop
+      continue
+    }
+    if ($ch -ceq '(') { $I = Enter-PsNested $S $Cmd ($I + 1) ')' $Depth $Statements; continue }
+    if ($ch -ceq '{') { $I = Enter-PsNested $S $Cmd ($I + 1) '}' $Depth $Statements; continue }
+    if ($ch -ceq '>') { # > >> N> N>> *> and the stream dup N>&M
+      if ($null -ne $S.Tok -and -not $S.Tok.Quoted -and [regex]::IsMatch($S.Tok.Sb.ToString(), '^(?:[0-9]|\*)$')) { $S.Tok = $null } # the fd prefix
+      else { Close-PsToken $S }
+      $I++
+      while ($I -lt $n -and $Cmd.Substring($I, 1) -ceq '>') { $I++ }
+      if ($I -lt $n -and $Cmd.Substring($I, 1) -ceq '&') {
+        $I++
+        while ($I -lt $n -and [regex]::IsMatch($Cmd.Substring($I, 1), '[0-9-]')) { $I++ }
+      } else {
+        $S.Expect = $true
+      }
+      continue
+    }
+    if ($ch -ceq ';' -or $ch -ceq '|') { Close-PsStatement $S $Statements; $I++; continue } # ; | || end a statement
+    if ($ch -ceq '&') {
+      if ($nx -ceq '&') { Close-PsStatement $S $Statements; $I += 2; continue }
+      Close-PsToken $S
+      [void]$S.Tokens.Add((New-PsPunct '&' $true $false))
+      $I++
+      continue
+    }
+    if ($ch -ceq ',') {
+      Close-PsToken $S
+      [void]$S.Tokens.Add((New-PsPunct ',' $false $true))
+      $I++
+      continue
+    }
+    Add-PsPlain $S $ch
+    $I++
+  }
+  Close-PsStatement $S $Statements
+  return $n
+}
+
+function Test-PsParam($T) { return ($T.Dash -and [regex]::IsMatch($T.Text, '^.[A-Za-z?]')) }
+
+# Splits the arguments after the command into named parameters and positional groups. A group is
+# the list of words joined by unquoted commas (`a,b` is ONE array argument).
+function Get-PsBinding($Tokens, [int]$From) {
+  $groups = [System.Collections.Generic.List[object]]::new()
+  $join = $false
+  for ($k = $From; $k -lt $Tokens.Count; $k++) {
+    $t = $Tokens[$k]
+    if ($t.Comma) { $join = ($groups.Count -gt 0); continue }
+    if ($t.Op) { continue } # a trailing & (background)
+    if ($join) {
+      [void]$groups[$groups.Count - 1].Add($t)
+    } else {
+      $g = [System.Collections.Generic.List[object]]::new()
+      [void]$g.Add($t)
+      [void]$groups.Add($g)
+    }
+    $join = $false
+  }
+  $named = @{}
+  $pos = [System.Collections.Generic.List[object]]::new()
+  $ended = $false # after a bare `--` every word is positional
+  for ($gi = 0; $gi -lt $groups.Count; $gi++) {
+    $group = $groups[$gi]
+    $head = $group[0]
+    if (-not $ended -and -not $head.Quoted -and $group.Count -eq 1 -and $head.Text -ceq '--') {
+      $ended = $true
+      continue
+    }
+    if ($ended -or -not (Test-PsParam $head)) { [void]$pos.Add($group); continue }
+    $body = $head.Text.Substring(1)
+    $colon = $body.IndexOf(':')
+    $name = $body
+    if ($colon -ge 0) { $name = $body.Substring(0, $colon) }
+    $name = $name.ToLowerInvariant()
+    $values = [System.Collections.Generic.List[object]]::new()
+    $nextGroup = $null
+    if (($gi + 1) -lt $groups.Count) { $nextGroup = $groups[$gi + 1] }
+    if ($colon -ge 0) { # -Name:value - the value is attached (a comma list may follow it)
+      $attached = $body.Substring($colon + 1)
+      if ($attached -eq '' -and -not $head.Quoted -and $group.Count -eq 1 -and $null -ne $nextGroup -and -not (Test-PsParam $nextGroup[0])) {
+        $gi++ # `-Name: value` binds the NEXT word, as PowerShell does
+        foreach ($v in $nextGroup) { [void]$values.Add($v) }
+      } else {
+        [void]$values.Add(@{ Sb = $null; Text = $attached; Dash = $false; Quoted = $head.Quoted; Op = $false; Comma = $false })
+        for ($x = 1; $x -lt $group.Count; $x++) { [void]$values.Add($group[$x]) }
+      }
+    } elseif ($script:PsValueParams.Contains($name) -and $null -ne $nextGroup -and -not (Test-PsParam $nextGroup[0])) {
+      $gi++
+      foreach ($v in $nextGroup) { [void]$values.Add($v) }
+    }
+    if (-not $named.ContainsKey($name)) { $named[$name] = [System.Collections.Generic.List[object]]::new() }
+    foreach ($v in $values) { [void]$named[$name].Add($v) }
+  }
+  return @{ Named = $named; Pos = $pos }
+}
+
+# The words of the first free positional argument, when the named form did not supply them.
+function Get-PsSlot($Named, $Pos, [string[]]$Names) {
+  foreach ($nm in $Names) { if ($Named.ContainsKey($nm)) { return $Named[$nm] } }
+  if ($Pos.Count -gt 0) {
+    $g = $Pos[0]
+    $Pos.RemoveAt(0)
+    return $g
+  }
+  return @()
+}
+function New-PsPathToken([string]$Text, $Like) {
+  return @{ Sb = $null; Text = $Text; Dash = $false; Quoted = $Like.Quoted; Op = $false; Comma = $false }
+}
+function Join-PsPath([string]$Dir, [string]$Leaf) {
+  $sep = if ($script:IsWin) { '[\\/]+$' } else { '/+$' }
+  return (([regex]::Replace($Dir, $sep, '')) + '/' + $Leaf)
+}
+function Get-PsParent([string]$P) {
+  $rx = if ($script:IsWin) { '^(.*)[\\/][^\\/]*$' } else { '^(.*)/[^/]*$' }
+  $m = [regex]::Match($P, $rx)
+  if ($m.Success) { return $m.Groups[1].Value }
+  return ''
+}
+
+# Write targets of ONE recognized command statement, as tokens.
+function Get-PsCommandTargets([string]$Kind, $Named, $Pos) {
+  if ($Kind -eq 'write') { return @(Get-PsSlot $Named $Pos $script:PsPathParams) }
+  if ($Kind -eq 'web') { if ($Named.ContainsKey('outfile')) { return @($Named['outfile']) } else { return @() } }
+  if ($Kind -eq 'new') {
+    $base = @(Get-PsSlot $Named $Pos $script:PsPathParams)
+    $leaves = if ($Named.ContainsKey('name')) { @($Named['name']) } else { @() }
+    if ($leaves.Count -eq 0) { return $base }
+    if ($base.Count -eq 0) { return $leaves }
+    $joined = [System.Collections.Generic.List[object]]::new()
+    foreach ($b in $base) { foreach ($l in $leaves) { [void]$joined.Add((New-PsPathToken (Join-PsPath $b.Text $l.Text) $b)) } }
+    return @($joined)
+  }
+  $source = @(Get-PsSlot $Named $Pos $script:PsPathParams)
+  if ($Kind -eq 'archive') { # Compress-Archive: -Path/-LiteralPath (first positional) is the SOURCE; the archive is -DestinationPath or the next positional
+    if ($Named.ContainsKey('destinationpath')) { return @($Named['destinationpath']) }
+    if ($Pos.Count -gt 0) { $dest = @($Pos[0]); $Pos.RemoveAt(0); return $dest }
+    return @()
+  }
+  if ($Kind -eq 'rename') {
+    $leaves = @()
+    if ($Named.ContainsKey('newname')) { $leaves = @($Named['newname']) }
+    elseif ($Pos.Count -gt 0) { $leaves = @($Pos[0]); $Pos.RemoveAt(0) }
+    $out = [System.Collections.Generic.List[object]]::new()
+    foreach ($src in $source) { [void]$out.Add($src) }
+    foreach ($src in $source) {
+      $parent = Get-PsParent $src.Text
+      foreach ($l in $leaves) {
+        $p = if ($parent) { Join-PsPath $parent $l.Text } else { $l.Text }
+        [void]$out.Add((New-PsPathToken $p $src))
+      }
+    }
+    return @($out)
+  }
+  $destination = @()
+  if ($Named.ContainsKey('destination')) { $destination = @($Named['destination']) }
+  elseif ($Pos.Count -gt 0) { $destination = @($Pos[0]); $Pos.RemoveAt(0) }
+  if ($Kind -eq 'move') { return @($source + $destination) } # a move deletes its source and writes its destination
+  return @($destination) # a copy writes only its destination
+}
+
+# Where the command of a statement starts. Skips the call operators (`&`, `.`), the keywords
+# return/throw/exit, and an assignment: when the statement opens with a variable or a type
+# (`$x`, `$a, $b`, `$h['k']`, `[int]$x`), the first UNQUOTED `=` ends the target (the compound
+# operators `+= -= *= /= %= ??=` end in it too) and the command starts after it (repeatedly:
+# `$a = $b = New-Item x`). Only the unquoted `=` count (Eqs, recorded by the lexer): the `=` of a
+# key (`$h["a=b"]`) or of a quoted word is text. The operator is looked for in the tokens of this
+# statement only, and only when the statement opens that way, so an `=` in the arguments of a
+# command (`Write-Output = x`) and comparisons (`-eq`) never restart it.
+# Returns @{ Words; K }: the tokens (a glued `$x=New-Item` is split) and the index of the command.
+function Get-PsCommandStart($Tokens) {
+  $words = [System.Collections.Generic.List[object]]::new()
+  foreach ($t in $Tokens) { [void]$words.Add($t) }
+  $k = 0
+  while ($true) {
+    while ($k -lt $words.Count -and ($words[$k].Op -or (-not $words[$k].Quoted -and ($words[$k].Text -ceq '.' -or $script:PsKeywords.Contains($words[$k].Text.ToLowerInvariant()))))) { $k++ }
+    if ($k -ge $words.Count) { return $null }
+    if (-not [regex]::IsMatch($words[$k].Text, '^[$\[]')) { return @{ Words = $words; K = $k } }
+    $hit = -1
+    for ($j = $k; $j -lt $words.Count -and $hit -lt 0; $j++) {
+      if (-not $words[$j].Op -and -not $words[$j].Comma -and $words[$j].Eqs.Count -gt 0) { $hit = $j }
+    }
+    if ($hit -lt 0) { return @{ Words = $words; K = $k } }
+    $at = $words[$hit].Eqs[0]
+    $rest = $words[$hit].Text.Substring($at + 1)
+    if ($rest) {
+      $later = [System.Collections.Generic.List[int]]::new()
+      for ($x = 1; $x -lt $words[$hit].Eqs.Count; $x++) { [void]$later.Add($words[$hit].Eqs[$x] - $at - 1) }
+      $words[$hit] = @{ Sb = $null; Text = $rest; Dash = $false; Quoted = $false; Op = $false; Comma = $false; Eqs = $later } # `$x=New-Item y`
+      $k = $hit
+    } else {
+      $k = $hit + 1
+    }
+  }
+}
+
+# Write targets of a PowerShell command (tool_name "PowerShell"). Best-effort and honest, like
+# Get-ShellTargets: what it cannot resolve does not block.
+function Get-PsTargets([string]$command) {
+  $found = [System.Collections.Generic.List[object]]::new()
+  $statements = [System.Collections.Generic.List[object]]::new()
+  [void](Read-PsScript $command 0 '' 0 $statements)
+  foreach ($st in $statements) {
+    foreach ($r in $st.Redirects) { [void]$found.Add($r) }
+    $start = Get-PsCommandStart $st.Tokens
+    if ($null -eq $start) { continue }
+    $tokens = $start.Words
+    $k = $start.K
+    $name = $tokens[$k].Text.ToLowerInvariant()
+    $slash = $name.LastIndexOf('\')
+    if ($slash -gt 0 -and [regex]::IsMatch($name.Substring(0, $slash), '^[\w.]+$')) { $name = $name.Substring($slash + 1) } # Module\Cmdlet
+    $kind = $script:PsCommands[$name]
+    if (-not $kind) { continue }
+    $bound = Get-PsBinding $tokens ($k + 1)
+    foreach ($t in @(Get-PsCommandTargets $kind $bound.Named $bound.Pos)) { [void]$found.Add($t) }
+  }
+  # Same tail as the POSIX path, minus the flag filter (a quoted '-x' is a real file name):
+  # provider paths and null sinks drop, variables expand (`%` stays literal: PowerShell does not
+  # expand it), unresolvable targets drop.
+  $clean = [System.Collections.Generic.List[string]]::new()
+  foreach ($t in $found) {
+    $p = [regex]::Replace($t.Text, '\$\{env:([A-Za-z_][A-Za-z0-9_]*)\}', '$$env:$1', 'IgnoreCase') # ${env:NAME} is $env:NAME
+    if (-not $p) { continue }
+    if ([regex]::IsMatch($p, $script:PsProvider, 'IgnoreCase')) { continue }
+    if (Test-NullSink $p) { continue }
+    $expanded = Expand-ShellVars $p.Replace('%', $script:PsPct)
+    if (-not $expanded) { continue }
+    if (Test-NullSink $expanded) { continue }
+    [void]$clean.Add($expanded.Replace($script:PsLit, '$').Replace($script:PsPct, '%'))
+  }
+  return @($clean)
+}
+
 # Blocks: reason + safe path on stderr and exit 2.
 function Invoke-Block([string]$reason) {
   [Console]::Error.WriteLine("PelizzAI writegate: write redirected - $reason")
@@ -425,7 +968,12 @@ function Invoke-WarnOnce([string]$gitRoot, [string]$message) {
 }
 
 try {
-  $raw = [Console]::In.ReadToEnd()
+  # The payload is UTF-8 JSON: decode the raw stdin bytes as UTF-8, whatever the console code page is
+  # (this file requires PowerShell 7+; the console's own encoding is left alone). Reading
+  # through [Console]::In would decode with the OEM code page and garble every non-ASCII character
+  # (a smart quote, an accented path), so this leg would decide differently from the .mjs leg.
+  $reader = [System.IO.StreamReader]::new([Console]::OpenStandardInput(), [System.Text.UTF8Encoding]::new($false))
+  $raw = $reader.ReadToEnd()
   if (-not $raw) { exit 0 }
   $data = $null
   try { $data = $raw | ConvertFrom-Json } catch { exit 0 } # unreadable payload -> no lock-up
@@ -447,7 +995,9 @@ try {
       if ($line -match '^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$') { [void]$targets.Add($Matches[1]) }
     }
   } elseif (($command -is [string]) -and $command) {
-    foreach ($x in (Get-ShellTargets $command)) { [void]$targets.Add($x) }
+    # The PowerShell tool is read with PowerShell's rules; every other payload keeps the POSIX analysis.
+    $shellTargets = if ($data.tool_name -ceq 'PowerShell') { Get-PsTargets $command } else { Get-ShellTargets $command }
+    foreach ($x in $shellTargets) { [void]$targets.Add($x) }
   }
   if ($targets.Count -eq 0) { exit 0 } # nothing to guard (e.g. read-only Bash)
 
