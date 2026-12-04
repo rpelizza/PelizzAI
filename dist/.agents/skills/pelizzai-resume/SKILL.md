@@ -26,7 +26,9 @@ git stash list
 
 Read `project`, `branch`, `base-ref`, `base-sha`, `validated-head`, `confirm`, `isolation`,
 `worktree-path`, `phase`, the progress, and `next` from the consumer `state.md` or the native
-execution record. Missing state in source mode is normal. Separate:
+execution record. While a worktree exists, the cursor copy inside `worktree-path` is the live one
+and the main checkout's copy may lag (provisional arrangement, see `pelizzai-isolate` §5). Missing
+state in source mode is normal. Separate:
 
 | Class | Example | Conduct |
 | --- | --- | --- |
@@ -122,11 +124,13 @@ bypass the hook.
 
 ## 5. Reconcile the record
 
-Update only proven fields. Before the commit:
+Update only proven fields. A cursor-only recovery makes no commit; before any commit that WIP
+makes necessary:
 
 - be on a safe, non-protected branch; if needed, use `pelizzai-isolate` without losing the
   rescue ref;
-- consumer: stage only `pelizzai/data/state.md` when the recovery is cursor-only;
+- consumer: a cursor-only recovery is a local file write — the cursor is git-ignored, so it is never
+  staged and produces no commit;
 - source mode: update only the native execution record; do not create state or a cursor commit;
 - if legitimate WIP will also be consolidated, return it to the normal lifecycle for
   review/proof/commit; do not mix unreviewed content into a “recovery commit”.

@@ -50,10 +50,11 @@ reconciliation only stamps the outcome:
   seal, and the index line gets `— abandoned <YYYY-MM-DD> — <reason ≤10 words>`.
 ```
 
-Metadata writes in `pelizzai/` are allowed on any branch; the commit still requires a task
-branch. That is why the reconciliation **reads** on the current branch (even a protected one) and
-**writes** the reconciled metadata, but it is only **committed in the first commit of the NEW
-task branch** — never a commit on a protected branch. Source mode: the same observation applies
+Metadata writes in `pelizzai/` are allowed on any branch; a commit still requires a task branch.
+That is why the reconciliation **reads** on the current branch (even a protected one) and
+**writes** the reconciled metadata. The cursor is local and git-ignored, so its `done` stamp is
+never committed; the observation appended to the versioned history file is **committed in the
+first commit of the NEW task branch** — never a commit on a protected branch. Source mode: the same observation applies
 in the native execution record, without creating `pelizzai/` or `history/` runtime.
 
 **Stale cursor — the delivery bypassed the closeout.** A cursor whose phase is EARLIER than
@@ -75,8 +76,9 @@ recovery as ONE atomic movement, in this order:
    does: the versioned record carries the integration evidence, not only the cursor. The
    integration is already observed, so this is the reconciliation's stamp — not a seal, and not
    a `delivered` this recovery would invent: `pelizzai-finish` never ran for this delivery.
-4. Commit cursor, history file, and the knowledge files the user ratified in the SAME metadata
-   commit — on the new task branch, as always (never a commit on a protected branch). Only then
+4. Commit the history file and the knowledge files the user ratified in the SAME metadata
+   commit — on the new task branch, as always (never a commit on a protected branch); the cursor
+   is local and never part of it. Only then
    free slug/branch/base-*/validated-head/confirm for the new task.
 ```
 

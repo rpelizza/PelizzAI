@@ -439,7 +439,7 @@ flowchart LR
     T --> R["review"]
     R --> V["Verification"]
     V --> S["validated-head<br/>SHA of the approved content"]
-    S --> M["one metadata-only commit<br/>state.md + history/ → delivered"]
+    S --> M["one metadata-only commit<br/>history/ → delivered"]
     M --> X["destination confirmed"]
     X --> DN["done observed later,<br/>against Git"]
 ```
@@ -465,10 +465,12 @@ validated content commit.
 `pelizzai-finish` requires `HEAD == validated-head` — **what you receive is exactly what was
 reviewed**. Before sealing, it runs one last coverage net: the real diff is crossed against the
 overlays that ran, and an uncovered surface generates a single offer (accepting it drops the seal
-and reruns the validation — never a patch after the seal). It then creates a single metadata-only
-commit to seal the task in `phase: delivered` and record `confirm:`, the observable condition that
-will become `done`. In that seal, the task's intact block migrates to `pelizzai/data/history/` and
-the cursor returns to template size.
+and reruns the validation — never a patch after the seal). It then seals the task in
+`phase: delivered` and records `confirm:` — the observable condition that will become `done` — in
+the local cursor, and creates a single metadata-only commit with the history file (plus any
+knowledge files you ratified at closeout). In that seal, the task's intact block migrates to
+`pelizzai/data/history/` and the cursor returns to template size. The cursor itself is never
+committed: it is local per dev and git-ignored.
 
 `done` is never declared at closeout: it is **observed** at the opening of the next task or on
 resumption, by checking `confirm:` against Git. If the observation fails — a PR closed without a
@@ -507,7 +509,11 @@ pelizzai/
 ```
 
 `state.md` is a **cursor, not a stamp file**: the discovery, spec, domain skills, and plan
-approvals live in the plan header, with dates — not in the cursor. Main fields:
+approvals live in the plan header, with dates — not in the cursor. It is also **never staged or
+committed**: progress, `phase: delivered`, and `confirm:` are plain local writes. When a task runs in
+a worktree, the harness copies the cursor into the worktree when it creates it, uses that copy
+while the worktree exists, and copies it back to the main checkout before removing the worktree — a
+provisional arrangement until a shared task record replaces it. Main fields:
 
 | Field | Use |
 | --- | --- |
@@ -783,7 +789,10 @@ stale anchors. They are gone.
   sentinel; the hook installer (merge, idempotence, `--only`, surgical
   removal); a real consumer export (Cursor adapter carried, sentinel excluded, local suite preserved, nested
   target rejected, exported consumer passes its own `--check`); a fresh `--build-dist` that must
-  leave the committed `dist/` untouched; the handoff/review helpers in a temporary repo;
+  leave the committed `dist/` untouched; the handoff/review helpers in a temporary repo; the
+  closure of the git-ignored task cursor (the real ignore block and the real closure `git add --`
+  line run in a temporary repository: only the history file is staged and committed, the tree ends
+  clean, and staging the cursor is refused), with no Git command or guard in the docs naming it;
   `node --check` / `bash -n` / `-Help` of every script. *Structural:* the manifest is an exact set
   with no duplicates; `.agents/` and `dist/` mirror `.claude/skills` by paths and hashes; every
   `pelizzai-*` token in the skills, `CLAUDE.md`, and the Cursor adapter resolves to a skill, a

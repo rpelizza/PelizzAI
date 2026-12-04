@@ -268,7 +268,7 @@ else buys one bounded fix or escalates.
   execution record. In the consumer, log the blockage in `## Progress` → `pending` (task, stage,
   number of failed rounds, the distinct rejection reasons
   IN ORDER, the fixes attempted, the pattern — independent issues / same recurring issue /
-  structural conflict — and the breaker's verdict); commit ONLY the cursor in the consumer (source mode creates no cursor commit); escalate to the
+  structural conflict — and the breaker's verdict); this is a local cursor write, never a commit (the cursor is git-ignored; source mode has no cursor file); escalate to the
   human with an ACTIONABLE message (what was done + each reason + fixes + pattern + verdict + options:
   clarify the spec via pelizzai-plan / split the task / revise the plan);
   leave the working tree INTACT (never git reset --hard). If the human says to continue,
@@ -284,32 +284,36 @@ else buys one bounded fix or escalates.
   finish, read its output and its own exit code, then commit in a SEPARATE tool call.
   Never chain proof and commit (`tests | tail -1 && git commit` masks the test's failure);
   a running background job is pending, even when its launch command succeeded.
-- The coordinator stages the task's exact paths and, in the consumer, the state; inspects
+- The coordinator stages the task's exact paths only — plus, in the first commit of a new task
+  branch, the `pelizzai/data/history/` file stamped by the previous delivery's reconciliation;
+  the git-ignored cursor is never staged; inspects
   `git diff --cached` and never uses `git add -A`.
 - To allow safe reuse of the review in a single-task bounded delivery, require that no
   unstaged/untracked content of the task remains, capture `reviewed-tree = git write-tree` before
   the commit, and compare it afterward with `git rev-parse HEAD^{tree}`. Divergence invalidates
   the reuse.
-- Granular: one DEFINITIVE commit per task. In the consumer, the cursor touch goes into the SAME
-  commit; in source mode, the native execution record advances with no file. History is kept.
+- Granular: one DEFINITIVE commit per task. In the consumer, the cursor advances as a local file
+  write that no commit carries; in source mode, the native execution record advances with no file.
+  History is kept.
 - Squash-final: one WORK commit per task (`wip(<slug>): <task>`) — never accumulate the entire
   working tree without a commit until the end (a crash would lose everything). After the tasks and
   overlays, `pelizzai-execute` consolidates the WIPs into a single commit **before** the
   final review and `validated-head`. `pelizzai-finish` does not rewrite history. In the
-  consumer the cursor goes into the WIP; in source mode there is no cursor commit.
+  consumer the cursor advances locally and no WIP carries it; in source mode there is no cursor file.
 ```
 
 ## 7. Advancing the cursor
 
 In the consumer, before the task's commit update `pelizzai/data/state.md` (in `## Progress`, append
 **one line** `T<n> ✅ <sha|date> — <note ≤1 line>` — a long report goes to
-`pelizzai/data/reports/` with only the link —, adjust `next` and `pending`, keep `phase: exec`) and
-include it in the stage along with the task's exact paths. The definitive commit (granular) or wip
-(squash-final) carries the cursor — including Task 1, which carries the state written at setup:
-**there is no metadata-only commit to start the task**. On concluding the plan and sealing the
-content, `pelizzai-finish` seals `phase: delivered` in the single metadata-only closure
-commit, migrating the task's intact block to `data/history/` — the cursor returns to template size
-and `done` is observed afterward.
+`pelizzai/data/reports/` with only the link —, adjust `next` and `pending`, keep `phase: exec`).
+The cursor is local per dev and git-ignored: this is a plain file write, outside the task's stage
+and outside every commit — the definitive commit (granular) or wip (squash-final) carries only the
+task's exact paths, and **there is no metadata-only commit to start the task**. On concluding the
+plan and sealing the content, `pelizzai-finish` seals `phase: delivered` in the cursor and makes the
+single metadata-only closure commit, which carries the `data/history/` file the migration of the
+task's intact block produced (plus any ratified knowledge files) — the cursor returns to template
+size and `done` is observed afterward.
 
 In source mode, advance the native execution record after the commit and do not create
 state/closure.

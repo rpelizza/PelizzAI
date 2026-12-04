@@ -701,6 +701,88 @@ try {
     $ps1Denial = Get-GuardrailStderr $hooks[1] 'git reset --hard'
     Check -Condition ($mjsDenial -ne '' -and $mjsDenial -eq $ps1Denial) -Name 'guardrails: both legs emit an identical denial message' -Detail "mjs=$(($mjsDenial -split "`n")[0])"
 
+    # -- The task cursor (pelizzai/data/state.md) is local per dev: no closure step may stage or commit it. --
+    # (a) static: no Git command line in the skills or the README names the cursor path.
+    $cursorGitLines = [System.Collections.Generic.List[string]]::new()
+    $cursorDocs = @(Get-ChildItem -LiteralPath (Join-Path $root '.claude/skills') -Recurse -File -Filter '*.md') +
+        @(Get-Item -LiteralPath (Join-Path $root 'README.md'))
+    foreach ($cursorDoc in $cursorDocs) {
+        $cursorLineNo = 0
+        foreach ($cursorLine in (Get-Content -LiteralPath $cursorDoc.FullName -Encoding utf8)) {
+            $cursorLineNo++
+            if ($cursorLine -cmatch 'git\s.*pelizzai/data/state\.md') {
+                $cursorGitLines.Add("$($cursorDoc.Name):$cursorLineNo")
+            }
+        }
+    }
+    Check ($cursorGitLines.Count -eq 0) 'no skill or README Git command line names the local cursor state.md' ($cursorGitLines -join ', ')
+
+    # (a2) static: the closure guards of pelizzai-finish (2b through 3, fenced blocks only) may not
+    # name the cursor in a `#` comment either - a guard written in prose counts as a guard.
+    # Delimited from the "### 2b." heading to the "## 4." heading; fences are tracked line by line.
+    function Get-CursorGuardComments([string]$FinishText) {
+        $section = [regex]::Match(($FinishText -replace "`r`n", "`n"), '(?s)### 2b\..*?(?=\n## 4\.)')
+        if (-not $section.Success) { return $null }
+        $hits = [System.Collections.Generic.List[string]]::new()
+        $inFence = $false
+        foreach ($sectionLine in ($section.Value -split "`n")) {
+            if ($sectionLine -match '^\s*```') { $inFence = -not $inFence; continue }
+            if ($inFence -and $sectionLine -match '^\s*#' -and $sectionLine -cmatch 'state\.md') { $hits.Add($sectionLine.Trim()) }
+        }
+        return , $hits
+    }
+    $guardComments = Get-CursorGuardComments (Text '.claude/skills/pelizzai-finish/SKILL.md')
+    Check ($null -ne $guardComments -and $guardComments.Count -eq 0) 'finish closure guards (2b-3) do not name the cursor in a comment' $(if ($null -eq $guardComments) { 'section 2b-4 not found' } else { $guardComments -join ' | ' })
+
+    # (b) executed: the real ignore block (pelizzai-onboard) plus the real `git add --` line of the
+    # closure (pelizzai-finish 2b), run in a temporary repository holding a cursor and a history file.
+    $curTemp = Join-Path ([IO.Path]::GetTempPath()) ("pelizzai-cursor-{0}-{1}" -f $PID, [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $curTemp | Out-Null
+    try {
+        $onboardText = (Text '.claude/skills/pelizzai-onboard/SKILL.md') -replace "`r`n", "`n"
+        $ignoreMatch = [regex]::Match($onboardText, '(?s)Mandatory content of `pelizzai/\.gitignore`:\s*```gitignore\n(.*?)```')
+        $finishText = (Text '.claude/skills/pelizzai-finish/SKILL.md') -replace "`r`n", "`n"
+        $sealMatch = [regex]::Match($finishText, '(?s)### 2b\..*?(?=\n## 3\.)')
+        $addLine = $null
+        if ($sealMatch.Success) {
+            $addLine = @($sealMatch.Value -split "`n" | Where-Object { $_ -match '^git add -- ' }) | Select-Object -First 1
+        }
+        Check ($ignoreMatch.Success -and [bool]$addLine) 'cursor closure: the ignore block and the closure git add line are both extractable from the skills'
+        if ($ignoreMatch.Success -and $addLine) {
+            git -C $curTemp init -q
+            git -C $curTemp config user.email 'contract@pelizzai.local'
+            git -C $curTemp config user.name 'PelizzAI Contract'
+            New-Item -ItemType Directory -Path (Join-Path $curTemp 'pelizzai/data/history') -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $curTemp 'pelizzai/.gitignore') -Value $ignoreMatch.Groups[1].Value -Encoding utf8
+            Set-Content -LiteralPath (Join-Path $curTemp 'seed.txt') -Value 'base' -Encoding utf8
+            git -C $curTemp add seed.txt pelizzai/.gitignore
+            git -C $curTemp commit -q -m 'test: base'
+            Set-Content -LiteralPath (Join-Path $curTemp 'pelizzai/data/state.md') -Value '- phase: delivered' -Encoding utf8
+            $historyRel = 'pelizzai/data/history/2026-12-04-cursor-fixture.md'
+            Set-Content -LiteralPath (Join-Path $curTemp $historyRel) -Value 'migrated block' -Encoding utf8
+
+            $addArgs = @((($addLine -replace '<YYYY-MM-DD>', '2026-12-04' -replace '<slug>', 'cursor-fixture').Trim()) -split '\s+' | Select-Object -Skip 1)
+            $null = git -C $curTemp @addArgs 2>&1
+            $addExit = $LASTEXITCODE
+            $stagedNames = @(git -C $curTemp diff --cached --name-only)
+            Check ($addExit -eq 0 -and $stagedNames.Count -eq 1 -and $stagedNames[0] -eq $historyRel) `
+                'cursor closure: the 2b git add exits 0 and stages only the history file' "exit=$addExit staged=$($stagedNames -join ',')"
+            $null = git -C $curTemp commit -q -m 'chore: seal task as delivered' 2>&1
+            $commitExit = $LASTEXITCODE
+            $closureDirt = @(git -C $curTemp status --porcelain --untracked-files=all)
+            Check ($commitExit -eq 0 -and $closureDirt.Count -eq 0) `
+                'cursor closure: the commit lands and leaves the working tree clean' "commit=$commitExit dirt=$($closureDirt -join ',')"
+
+            # (c) negative control: the ignore really blocks the cursor, so (b) proves something.
+            $null = git -C $curTemp add -- pelizzai/data/state.md 2>&1
+            Check ($LASTEXITCODE -ne 0) 'cursor closure: staging the ignored cursor explicitly is refused (negative control)'
+        }
+    } finally {
+        if ((Test-Path -LiteralPath $curTemp) -and (Split-Path -Leaf $curTemp) -like 'pelizzai-cursor-*') {
+            Remove-Item -LiteralPath $curTemp -Recurse -Force
+        }
+    }
+
     # -- Real consumer export: Cursor adapter included; sentinel and contract suite excluded. --
     $exportTemp = Join-Path ([IO.Path]::GetTempPath()) ("pelizzai-export-test-" + [guid]::NewGuid().ToString('N'))
     try {

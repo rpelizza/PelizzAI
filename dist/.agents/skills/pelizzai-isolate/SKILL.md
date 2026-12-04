@@ -187,20 +187,30 @@ git switch -c <type>/<slug> --no-track <base-ref>
 
 In a consumer, immediately record `project`, `branch`, `base-ref`, `base-sha`,
 `validated-head: <none>`, `isolation: <pending>`, and `worktree-path: <none>`. In source mode,
-return these values to the execution record without creating state. Persistent specs/plans and the
-consumer state are now born on the branch that will later feed the worktree.
+return these values to the execution record without creating state. Persistent specs/plans are now
+born on the branch that will later feed the worktree; the consumer cursor is a local, git-ignored
+file and does not travel with the branch.
 
 For a direct flow without planning, apply the isolation choice right away:
 
 - Branch: use the command above and record `isolation: branch`.
-- Worktree: `git worktree add -b <branch> <path-outside-the-repo> <base-ref>` and record the path.
+- Worktree: `git worktree add -b <branch> <path-outside-the-repo> <base-ref>`, record the path, and
+  place the cursor in the worktree as described under "Cursor in a worktree" below.
 
 In a consumer, **write** the `state.md` with your file tools and move on — writing is enough. **Do
-not create a metadata-only commit** (`chore: start task <slug>`): the cursor travels in the task's
-first content commit, alongside the exact paths it describes. It is harness metadata, not delivery
-content — if it shows up in Task 1's review package, it is known noise, never a reason for an
-extra commit. In source mode, there is no state and no setup commit; branch/worktree + execution
-record suffice.
+not create a metadata-only commit** (`chore: start task <slug>`): the cursor is local per dev and
+git-ignored, so it is never staged or committed — not in a setup commit, not in Task 1's commit.
+In source mode, there is no state and no setup commit; branch/worktree + execution record
+suffice.
+
+**Cursor in a worktree (provisional arrangement, until a shared task record replaces it).** The
+git-ignored cursor does not exist in a freshly created worktree, so right after creating one:
+record `isolation: worktree` and `worktree-path` in the cursor of the main checkout, then
+**copy** that file to `pelizzai/data/state.md` inside the worktree (create `pelizzai/data/` there
+if it is absent). From then on the copy inside the worktree is the live cursor — the one the hooks
+and the task cycle read and advance, because they run from the worktree. `pelizzai-finish` §4
+copies it back to the main checkout before removing the worktree. Both copies are plain files:
+nothing here is staged or committed.
 
 ## 6. Apply the chosen isolation after the plan
 
@@ -212,19 +222,23 @@ here.
 
 Confirm that `git branch --show-current` is the recorded branch and, in a consumer, record
 `isolation: branch` plus the gate decisions. Before Task 1, checkpoint the intentional
-planning/state artifacts with exact paths and require a clean working tree. In source mode,
+planning artifacts with exact paths — including the `pelizzai/data/history/` file that the
+reconciliation of the previous delivery stamped, when there is one — and require a clean working
+tree. In source mode,
 checkpoint only a persistent plan the user explicitly asked for; a native plan generates no file.
 Do not recreate the branch or recompute the base.
 
 ### Move the existing branch to a worktree
 
 1. On the task branch, checkpoint **only when there are** intentional persistent planning
-   artifacts (`plan`, spec/ADR and, in a consumer, `state.md`). Use exact paths; never
-   `git add -A`. A native plan in source mode creates no empty commit.
+   artifacts (`plan`, spec/ADR, and the `pelizzai/data/history/` file stamped by the previous
+   delivery's reconciliation, when there is one). The cursor is not one of them: it is git-ignored
+   and never staged. Use exact paths; never `git add -A`. A native plan in source mode creates no empty commit.
 2. If there are artifacts, inspect `git diff --cached` and create the commit. If the user does not
    authorize that checkpoint, keep `isolation: branch`; uncommitted changes do not cross
    worktrees. With or without a new commit, capture `checkpoint-sha = git rev-parse HEAD`.
-3. Require an empty `git status --porcelain`. A strange or third-party change triggers a
+3. Require an empty `git status --porcelain` (the stamped history file was checkpointed in step 1,
+   so it is not a leftover). A strange or third-party change triggers a
    handoff/human decision; do not auto-stash.
 4. Free the branch in the main working tree:
    - existing local base: `git switch <local-base-name>`;
@@ -239,9 +253,11 @@ git worktree add <path-outside-the-repo> <type>/<slug>
 
 6. Inside it, confirm the branch, `HEAD == checkpoint-sha`, and the presence of the persistent
    artifacts, when they exist.
-7. In a consumer, record `isolation: worktree` and `worktree-path` in the `state.md` inside the
-   worktree — no metadata commit; that touch goes into the first content commit. Before Task 1,
-   require that nothing besides it is dirty. In source mode, update only the native execution
+7. In a consumer, record `isolation: worktree` and `worktree-path` in the cursor of the main
+   checkout — together with the gate decisions (`kickoff: ratified`, `execution-mode`,
+   `commit-strategy`, `executor-tier`), which are written BEFORE the copy — and then copy it into
+   the worktree (see "Cursor in a worktree" in §5); every later write goes to the worktree's copy.
+   No commit of any kind. Before Task 1, require a clean working tree inside the worktree. In source mode, update only the native execution
    record; do not create state.
 
 The path stays outside the repository tree. If the environment blocks the creation, report it and

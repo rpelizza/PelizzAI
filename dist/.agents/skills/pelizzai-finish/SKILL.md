@@ -20,7 +20,7 @@ observed, not declared — the observation happens at the next opening/resumptio
 skill:
 
 ```text
-consumer: validated-head → closure `delivered` (state.md + history/ from the migration) → delivery-head
+consumer: validated-head → closure `delivered` (history/ from the migration) → delivery-head
 source:   validated-head ──────────────────────────────────→ delivery-head
                                      (done observed later, outside this skill)
 ```
@@ -46,15 +46,15 @@ The state/closure sections below apply only to consumer projects.
 ```text
 - One task/state represents a single Git repository.
 - On entry, HEAD == validated-head.
-- The only dirt allowed is pelizzai/data/state.md with the seal not yet committed.
+- The working tree is clean: the cursor is git-ignored, so the seal written to it is not dirt.
 - After the seal, no squash/rebase/reset, overlay, formatter, codegen, snapshot-writing test,
   doc generator, or fix runs.
 - A coverage gap (security, UI, documentation) becomes an explicit offer in §1.5, never silence;
   accepting it returns the task to the validation cycle — it never becomes a post-seal patch.
 - In consumer mode only, the single new commit touches only harness metadata:
-  pelizzai/data/state.md, the
-  pelizzai/data/history/<YYYY-MM-DD>-<slug>.md the seal's migration just generated, and — only
+  the pelizzai/data/history/<YYYY-MM-DD>-<slug>.md the seal's migration just generated, and — only
   when §1.6 ratified them — pelizzai/data/verification-standard.md and pelizzai/data/learnings.md.
+  The cursor is local per dev and git-ignored: it never enters a stage, a commit, or a guard.
   Source mode (sentinel scripts/pelizzai-source-repo.txt, the sole criterion) creates no
   pelizzai/ and makes no closure commit: delivery-head = validated-head.
 - Every §1.6 write is recommend-and-ratify: nothing lands in verification-standard.md or
@@ -85,7 +85,7 @@ Stop and go back to the validating flow when any item fails:
 - branch empty/protected (`main`, `master`, `develop`, `dev`, or the `base-ref` name) or different from the state;
 - `validated-head` missing, abbreviated, invalid, or different from `git rev-parse HEAD`;
 - staged change;
-- modified/untracked file other than `pelizzai/data/state.md`;
+- any modified or untracked file (the git-ignored cursor does not appear in the status);
 - evidence of review/checklist/verification predating the last fix;
 - an overlay recorded in `overlays:` that never ran — the plan promised and did not deliver; go
   back and run it there. A touched surface nobody ever recorded does **not** stop here: it falls
@@ -263,7 +263,9 @@ criterion) there is no cursor, no migration, and no closure commit: skip this wh
 `delivery-head = validated-head` — and execute the destination (§3) directly.
 
 `delivered` = content sealed + destination executed; it is recorded BEFORE leaving the task branch
-(it rides along in the PR). In the `pelizzai/data/state.md` already modified by the seal:
+(the history file rides along in the PR). The cursor is **local per dev and git-ignored**: every
+cursor edit below is a plain file write that is never staged or committed. In the
+`pelizzai/data/state.md` already carrying the seal:
 
 1. **Migrate the intact block and deflate the cursor** along the boundary defined in
    `pelizzai-execute` → §State and resumption: copy the task fields + the
@@ -285,17 +287,16 @@ criterion) there is no cursor, no migration, and no closure commit: skip this wh
    merge/`done` yet — that stamp comes from the later observation.
 4. Update the date.
 
-Stage **only** the harness metadata — the cursor, the history file the migration just generated,
-and the `pelizzai/data/` files §1.6 ratified, when any (all of it travels in this same closure,
-never in an extra commit):
+Stage **only** the history file the migration just generated and the `pelizzai/data/` knowledge
+files §1.6 ratified, when any (all of it travels in this same closure, never in an extra commit):
 
 ```bash
-git add -- pelizzai/data/state.md pelizzai/data/history/<YYYY-MM-DD>-<slug>.md
+git add -- pelizzai/data/history/<YYYY-MM-DD>-<slug>.md
 # only when §1.6 ratified writes to them:
 git add -- pelizzai/data/verification-standard.md pelizzai/data/learnings.md
 
 # PRE-COMMIT guard — read and judge BEFORE git commit: the staged set must equal
-# EXACTLY state.md + the history file + the §1.6 allowlist, nothing more. A knowledge
+# EXACTLY the history file + the §1.6 allowlist, nothing more. A knowledge
 # file staged but NOT on the allowlist is an unratified write: unstage it and stop —
 # the guard interrupts the action; it does not report it after the fact.
 git diff --cached --name-only
@@ -312,7 +313,7 @@ Before executing the destination, prove the three guards:
 
 ```bash
 # second guard, after the commit: the committed set must repeat the staged set —
-# state.md + the history file + the §1.6 allowlist, nothing more; a knowledge file
+# the history file + the §1.6 allowlist, nothing more; a knowledge file
 # here that the allowlist does not name is an unratified write that got past the
 # pre-commit guard — the closeout is invalid.
 git diff --name-only <validated-head>..HEAD
@@ -324,7 +325,7 @@ git diff <validated-head>..HEAD -- pelizzai/data/verification-standard.md pelizz
 
 # no product difference outside the harness metadata (the two knowledge files are excluded
 # here because the allowlist check above already judges them — excluded is not exempt)
-git diff --quiet <validated-head>..HEAD -- . ':(exclude)pelizzai/data/state.md' ':(exclude)pelizzai/data/history/*' ':(exclude)pelizzai/data/verification-standard.md' ':(exclude)pelizzai/data/learnings.md'
+git diff --quiet <validated-head>..HEAD -- . ':(exclude)pelizzai/data/history/*' ':(exclude)pelizzai/data/verification-standard.md' ':(exclude)pelizzai/data/learnings.md'
 
 # must be empty
 git status --porcelain --untracked-files=all
@@ -348,8 +349,8 @@ git status --porcelain --untracked-files=all
 ```
 
 In a consumer, also repeat `git diff --name-only <validated-head>..<delivery-head>` and require
-only the closure metadata files: `pelizzai/data/state.md`, the
-`pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` generated by the seal's migration, and the
+only the closure metadata files: the
+`pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` generated by the seal's migration and the
 knowledge files on the §1.6 allowlist — nothing more. A knowledge file in the diff that the
 allowlist does not name is an unratified write: stop, do not publish. Repeat the per-hunk
 judgment as well: `git diff <validated-head>..<delivery-head> --
@@ -391,7 +392,7 @@ Push and PR creation are separate checkpoints. If the push was confirmed and `gh
 fails, record/report `delivery-status: partial`, the remote branch + SHA, and the PR error: the
 content is already published, but the PR was not created. On resumption, reconcile the remote
 branch and any existing PR; skip the already-confirmed push and repeat only the PR creation. Do
-not revalidate content, do not create another state commit, and do not change the destination on
+not revalidate content, do not create another closure commit, and do not change the destination on
 your own.
 
 ### 3c. Keep local
@@ -411,16 +412,22 @@ Ask for the literal confirmation `discard`. Even confirmed, the harness never fo
 
 ## 4. Worktree
 
-After publishing or keeping the branch safe, offer to remove the worktree. Confirm again, exit to
-the main repository, verify it is clean, and use only:
+After publishing or keeping the branch safe, offer to remove the worktree. Confirm again.
+
+**Provisional arrangement (until a shared task record replaces it).** The cursor is git-ignored,
+so it does not travel with the branch, and while the worktree exists the copy inside it
+(`<worktree-path>/pelizzai/data/state.md`, copied there by `pelizzai-isolate`) is the one that
+counts. Before removing the worktree, copy that file back over `pelizzai/data/state.md` of the
+main checkout — a plain file copy, no Git — so the `delivered` seal, `confirm:`, and the progress
+survive the removal. Then exit to the main repository, verify it is clean, and use only:
 
 ```bash
 git worktree remove <path>
 ```
 
-Failure means stop and report. Do not use `--force`. Do not create another commit to clear
-`worktree-path`; the state sealed in `delivered` is already lean (the intact block went to
-`history/`) and the next opening stamps `done` on the index before overwriting.
+Failure means stop and report; the copy-back is harmless to repeat. Do not use `--force`. Nothing
+here is committed: the cursor is local, and the state sealed in `delivered` is already lean (the
+intact block went to `history/`); the next opening stamps `done` on the index before overwriting.
 
 ## 5. Maintenance nudge (read-only)
 
@@ -466,7 +473,8 @@ Source mode, or no hook and no ledger: silent no-op.
 - Declaring `phase: done` here (`pelizzai-finish` closes in `delivered`; `done` is observed later).
 - Squash/reset/rebase/amend after validated-head.
 - `git add -A` in the closure commit.
-- A second cursor commit to record the destination.
+- A second commit to record the destination, or any stage/commit/guard that names the local cursor.
+- Removing a worktree before copying its cursor back to the main checkout.
 - Pushing HEAD without comparing it to delivery-head, or pushing directly onto the base.
 - Force-push, branch -D, worktree --force, automatic stash/reset.
 - Treating multiple repositories as a single task.

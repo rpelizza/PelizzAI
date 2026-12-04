@@ -83,12 +83,13 @@ open no gates: apply the briefing and escalate to the coordinator whatever requi
    Do not self-classify a behavior change as "cosmetic"/"config" to skip the test.
 3. Prove the working tree — run the proof selected above and, when there is executable code, the
    project's relevant suite. Fix before consolidating.
-3.5. Commit the **content** with exact paths and a definitive message
+3.5. Commit the **content** with exact paths (plus the `pelizzai/data/history/` file stamped by the
+   previous delivery's reconciliation, if one is pending) and a definitive message
    `<type>(<scope>): <description>`. A quick-fix already produces a single commit; do not create
    WIP nor leave a squash for `pelizzai-finish`.
 4. Seal and close — run `pelizzai-verify` against that HEAD, record
    `validated-head` only after success, and invoke `pelizzai-finish`: a consumer adds
-   only the metadata closure (state + the task's history file);
+   only the metadata closure (the task's history file; the cursor stays local);
    source mode closes the execution record without a closure file/commit.
 ```
 

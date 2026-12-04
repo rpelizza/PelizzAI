@@ -123,7 +123,9 @@ session's model executes); in subagents/team, applying anything before the tier'
 Task 1 without a ratified tier:
 branch checkpoints the persistent setup when it exists and keeps the current branch; worktree
 captures `checkpoint-sha` after the optional checkpoint, frees the branch in the main working
-tree, adds the worktree with the **existing branch**, and records the new path before Task 1.
+tree, adds the worktree with the **existing branch**, and records the new path before Task 1 —
+copying the git-ignored cursor (already carrying the gate decisions) into the worktree, where that
+copy becomes the live one.
 Both start implementation with a clean working tree. Worktree does not authorize concurrent
 writers on paths that overlap — parallel writing inside the single worktree requires DISJOINT
 PATHS (canonical rule in "Isolation and parallelism"). Any `squash-final` happens **before** final review/tests/`validated-head`;
@@ -131,7 +133,9 @@ PATHS (canonical rule in "Isolation and parallelism"). Any `squash-final` happen
 
 **Record (only after completing the gate).** Write isolation/execution-mode/commit-strategy and the
 marker `kickoff: ratified <YYYY-MM-DD>` to the consumer state (`pelizzai/data/state.md`) or, in
-source mode, to the native execution record with the same keywords. On a real resumption with
+source mode, to the native execution record with the same keywords. With a worktree, these gate
+decisions go to the main checkout's cursor BEFORE it is copied into the worktree; afterwards every
+write goes to the worktree's live copy. On a real resumption with
 values already ratified and recorded (`kickoff: ratified`), honor them without re-asking.
 Writes/review/commit on the working tree are serialized.
 
@@ -271,7 +275,7 @@ flowchart TD
     RV --> Q{Approved by both?}
     Q -- No --> FX[Fix and re-review\ncircuit breaker: 5 rounds/stage]
     FX --> RV
-    Q -- Yes --> CM[Coordinator advances the cursor AND consolidates\na single commit, cursor included]
+    Q -- Yes --> CM[Coordinator advances the local cursor AND consolidates\na single task commit, cursor not included]
     CM --> MORE{More tasks?}
     MORE -- Yes --> CY
     MORE -- No --> OV[Overlays that may write\nsecurity + frontend + docs]
@@ -333,8 +337,8 @@ with two lenses, circuit breaker, and commit as a gate — lives in
    issue twice jumps to the round-4 regime on the 2nd; a structural rejection goes straight to
    the breaker; on overflow → record phase: blocked and escalate with an actionable message.
 5. Both verdicts approved? The COORDINATOR consolidates: stage the task's EXACT paths and, in the
-   consumer, update/stage state in the same commit; in source mode advance the execution record
-   without a file. Inspect `git diff --cached` and commit (granular: definitive; squash-final:
+   consumer, advance the local git-ignored cursor (never staged); in source mode advance the
+   execution record without a file. Inspect `git diff --cached` and commit (granular: definitive; squash-final:
    wip). Never use `git add -A`.
 ```
 
@@ -401,14 +405,16 @@ Common invariants:
 
 **Consumer:** the cursor lives in `pelizzai/data/state.md` (template in
 [templates/state.md](templates/state.md)) — the template carries the fields; the doctrine is this
-section. Advance it in the same commit as the task; the only cursor-only commits are
-`phase: blocked` and the final closure. After compaction, trust the state + `git log` (never
+section. The cursor is **local per dev and git-ignored**: advance it with a plain file write after
+each task; it is never staged and never committed — not with the task, not for `phase: blocked`,
+not at the closure. The closure commit carries only the history file and the ratified knowledge
+files. After compaction, trust the state + `git log` (never
 post-compaction memory, which re-dispatches an already completed task) and rebuild from the
 state, the `plan:` file, and Git.
 
 **Who writes the cursor.** The file is created by the first among `pelizzai-router` /
 `pelizzai-isolate` / this skill that needs to write — writing is enough, **there is no
-commit just to initialize it**: it travels in the task's first content commit. Then:
+commit just to initialize it**: it is a local file, outside every commit. Then:
 `pelizzai-router` (initial route decisions), `pelizzai-isolate` (branch/base-ref/base-sha/
 isolation/worktree-path), this skill (`kickoff: ratified`, cursor/progress, and the
 `delivered`→`done` reconciliation), and `pelizzai-finish` (`delivered` seal + `confirm:`).
@@ -546,10 +552,11 @@ to the loop.
 ### 4. Seal and hand off to `pelizzai-finish`
 
 With everything approved and HEAD still equal to `candidate-head`, in a consumer write
-`validated-head: <full SHA of candidate-head>` to the state, without committing; that is the only
-dirt allowed. In source mode, write the SHA to the execution record and keep the working tree
-clean. Call `pelizzai-finish`: the consumer closes with a metadata-only commit (state + the
-`data/history/` file generated by the seal migration); source mode creates no closure. No code,
+`validated-head: <full SHA of candidate-head>` to the state, without committing; the cursor is
+git-ignored, so the working tree stays clean. In source mode, write the SHA to the execution record and
+keep the working tree clean. Call `pelizzai-finish`: the consumer closes with a metadata-only
+commit (the `data/history/` file generated by the seal migration, plus any ratified knowledge
+files); source mode creates no closure. No code,
 config, or doc may change after the seal.
 
 ---
@@ -589,9 +596,9 @@ config, or doc may change after the seal.
 - Stopping for a material gap and returning an open-ended question ("what do you prefer?")
   instead of naming the gap with 2–3 options and the recommended one per `pelizzai-interview`.
 - Making the subagent read the whole plan file (paste the task's text).
-- An orphan commit just to move the cursor DURING execution (legitimate exceptions: the circuit
-  breaker's phase: blocked record and the metadata-only closure of pelizzai-finish in the
-  consumer — which happens under both commit strategies).
+- Any commit just to move the cursor: it is local and git-ignored (the only metadata-only commit
+  is the closure of pelizzai-finish in the consumer, which carries the history file and ratified
+  knowledge files — under both commit strategies).
 - Trusting state.md without validating it against git on resumption.
 - Concurrent writing under `isolation: branch`, or on paths that overlap inside the worktree,
   making `--working-tree` impossible to scope.
