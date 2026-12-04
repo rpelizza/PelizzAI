@@ -139,7 +139,9 @@ try {
     $knownTokens = @($dirNames) + $hookNames + @('pelizzai-core-skills', 'pelizzai-source-repo')
     $referenceDocs = @(Get-ChildItem -LiteralPath $skillRoot -Recurse -File -Filter '*.md') +
         @(Get-Item -LiteralPath (Join-Path $root 'CLAUDE.md')) +
-        @(Get-Item -LiteralPath (Join-Path $root '.cursor/rules/pelizzai.mdc'))
+        @(Get-Item -LiteralPath (Join-Path $root '.cursor/rules/pelizzai.mdc')) +
+        @(Get-Item -LiteralPath (Join-Path $root '.github/CONTRIBUTING.md')) +
+        @(Get-Item -LiteralPath (Join-Path $root '.github/SECURITY.md'))
     $danglingRefs = [System.Collections.Generic.List[string]]::new()
     foreach ($doc in $referenceDocs) {
         $content = Get-Content -LiteralPath $doc.FullName -Raw -Encoding utf8
@@ -148,7 +150,18 @@ try {
         }
     }
     $danglingRefs = @($danglingRefs | Sort-Object -Unique)
-    Check ($danglingRefs.Count -eq 0) 'skills and entry files cite no nonexistent pelizzai-*' ($danglingRefs -join '; ')
+    Check ($danglingRefs.Count -eq 0) 'skills, entry files and the community docs cite no nonexistent pelizzai-*' ($danglingRefs -join '; ')
+
+    # Review shape: per task there is ONE dispatch with both verdicts; the blind spec lens runs on
+    # the final range. The retired two-stage vocabulary (Stage 1/2, the split/combined profiles)
+    # must not come back, and the router eval must keep the one-stop setup of a tweak.
+    $reviewShapeFiles = @(Get-ChildItem -LiteralPath (Join-Path $skillRoot 'pelizzai-review') -Recurse -File -Filter '*.md') +
+        @(Get-Item -LiteralPath (Join-Path $skillRoot 'pelizzai-execute/references/task-cycle.md'))
+    $retiredReviewVocab = @($reviewShapeFiles | Where-Object {
+        (Get-Content -LiteralPath $_.FullName -Raw -Encoding utf8) -cmatch 'Stage [12]|`split`|`combined`|combined/split|split/combined'
+    } | ForEach-Object { $_.Name })
+    Check ($retiredReviewVocab.Count -eq 0) 'review skill and task-cycle carry no Stage 1/2 or split/combined profile vocabulary' ($retiredReviewVocab -join '; ')
+    Check ((Text '.claude/skills/pelizzai-router/evals/adaptive-user-control.md') -notmatch '(?i)two\s+stops') 'router eval states one stop before the first write for a tweak, not two'
 
     # The router's table is the single home of the head-skills catalog: every head it routes must
     # exist as a skill, and every skill that declares itself routed by the router must have a row.

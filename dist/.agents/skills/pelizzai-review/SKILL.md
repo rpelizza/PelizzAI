@@ -242,8 +242,8 @@ then debugging consolidates the content, runs Verification against the HEAD, and
 `pelizzai-finish`. The tweak track (`pelizzai-quick-fix`) waives formal review as long as it stays trivial.
 
 **Standalone change review** (a bug outside a plan, or a tweak reclassified before the commit): use
-`review-package --working-tree` (staged + unstaged + untracked) and apply **Stage 2**
-(quality) with the `Verification` block, **without** the per-task / final-review /
+`review-package --working-tree` (staged + unstaged + untracked) and apply the
+**quality/evidence** rubric with the `Verification` block, **without** the per-task / final-review /
 circuit-breaker machinery.
 
 A valid quick-fix does not enter this procedure. If the diff raises the risk, reclassify through the

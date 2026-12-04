@@ -1,8 +1,8 @@
-# Spec lens reviewer prompt template — blind (Stage 1)
+# Spec lens reviewer prompt template — blind (final range)
 
-Use when dispatching the SPEC reviewer (first stage, per task). It is a **pure** compliance verdict — **do NOT run tests or fill Verification** (that belongs to Stage 2). The reviewer receives fabricated context, never the session history.
+Use when dispatching the blind SPEC reviewer on the FINAL range, in its own dispatch, before the quality/evidence lens. It is a **pure** compliance verdict — **do NOT run tests or fill Verification** (that belongs to the quality/evidence lens, `code-reviewer.md`). Per task, the spec verdict is formed inside `task-reviewer.md` instead (one dispatch, both verdicts). The reviewer receives fabricated context, never the session history.
 
-This lens is **blind** by design. In the `split` profile — the **recommended default**, where it runs in its own dispatch — the anchor holds: **The spec lens reviewer does NOT receive the implementer's report — it judges the code against the contract, without the author's narrative.** Do not paste the report into this briefing. (In `combined`, an exception the user ratifies at the gate, a single reviewer merges this rubric and the quality/evidence one into a single briefing, and the report enters through the quality/evidence rubric — never through here.)
+This lens is **blind** by design, and it is the only one that is: **The spec lens reviewer does NOT receive the implementer's report — it judges the code against the contract, without the author's narrative.** Do not paste the report into this briefing. The report goes only to the quality/evidence lens (`code-reviewer.md`).
 
 Blindness is **not** lack of project context: this lens receives the diff, the task's spec/plan, **and the area's domain skills**. What it does not receive is the author's narrative.
 
@@ -39,8 +39,8 @@ This is the blind lens. You do not have the author's narrative about what they c
 and that is intentional: judge the code against the CONTRACT (what was asked above), without being
 anchored by optimistic claims. VERIFY everything independently by actually reading the code.
 
-The implementer has NOT committed — the code is in the working tree (`git diff`, `git diff --staged`,
-and new files via `git status`). Read that code and check:
+The work is already committed — read the final range (`git diff <BASE_SHA>..<HEAD_SHA>`, or the review
+package you were given), including the files the range adds. Read that code and check:
 
 - Missing: did they implement everything that was asked? Skipped/forgot any requirement?
 - Extra/unnecessary: built what was not asked? Over-engineering? "Nice to haves" outside the spec?

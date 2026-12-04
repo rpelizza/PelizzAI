@@ -13,7 +13,7 @@ distributes are these, and that is where the real risk lives:
 | `scripts/task-brief.*` and `scripts/review-package.*` | when you (or the agent) dispatch a task briefing or a review package | read the repository's plan/diff and write files under `pelizzai/data/handoffs/` (or the system temp) |
 
 The hooks are **opt-in**: they are copied on install, but they only start running once registered —
-either with `--install-hooks` or by answering "yes" to the `pelizzai-audit` proposal. You can see
+either with `--install-hooks` or by answering "yes" to the `pelizzai-onboard` proposal. You can see
 what is registered with `node scripts/install-hooks.mjs --check` and undo it with `--remove`.
 
 The skills themselves execute nothing on their own: they are text that guides an agent. But they

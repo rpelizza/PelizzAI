@@ -83,7 +83,7 @@ it no longer holds (and the fixture should be removed with justification). There
 Each skill lives in `.claude/skills/<name>/SKILL.md` and follows these rules:
 
 - **Frontmatter only in `SKILL.md`.** It needs `name` and `description`, and `name` has to equal
-  the directory name. Files under `references/`, `templates/`, `evals/`, and `techniques/` take
+  the directory name. Files under `references/`, `templates/`, and `evals/` take
   **no** frontmatter.
 - **The `description` is the discovery mechanism.** It is how the agent finds the skill. Write the
   real usage triggers, including the colloquial phrases a person would use ("it doesn't work",
@@ -91,10 +91,10 @@ Each skill lives in `.claude/skills/<name>/SKILL.md` and follows these rules:
 - **Every pointer must exist.** `references/...`, `templates/...`, and every `pelizzai-*` name
   cited in prose are verified; a dead pointer breaks the sync.
 - **Cross-references are qualified.** When citing a file that lives in another skill, write
-  `pelizzai-execution-plans` → `references/task-cycle.md`, never a bare `references/task-cycle.md`
+  `pelizzai-execute` → `references/task-cycle.md`, never a bare `references/task-cycle.md`
   — otherwise the reader searches the wrong directory.
 
-There is a skill dedicated to this: `pelizzai-writing-skills`, with
+There is a skill dedicated to this: `pelizzai-skill-lab`, with
 `references/skill-authoring.md`. Worth reading before writing your first one.
 
 ## Touching the hooks
@@ -122,7 +122,7 @@ messages, and PR descriptions.
 The brand is spelled exactly **PelizzAI** in prose — never "Pelizzai", "pelizzAI", or "PELIZZAI".
 
 Write instruction, not an essay: short sentences, active voice, the criterion before the example.
-The skill `pelizzai-writing-clearly-and-concisely` is the project's style guide.
+The skill `pelizzai-prose` is the project's style guide.
 
 ## Opening a PR
 
@@ -140,6 +140,6 @@ The skill `pelizzai-writing-clearly-and-concisely` is the project's style guide.
 The harness classifies, reasons, investigates, and recommends; **the user decides the product**.
 When proposing a change, check that it does not authorize the agent to decide scope, UX,
 architecture, data, accepted risk, or acceptance criteria on its own. A material gap found during
-the work must lead to `pelizzai-interview-me` — never to a silent default.
+the work must lead to `pelizzai-interview` — never to a silent default.
 
 A contribution that breaks this principle will be rejected even if the code is impeccable.
