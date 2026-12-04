@@ -79,9 +79,10 @@ function Get-AdditionalContext([string]$Stdout) {
     try { return [string](($Stdout | ConvertFrom-Json).hookSpecificOutput.additionalContext) } catch { return '' }
 }
 
-function Invoke-Guardrail([string]$Hook, [string]$Command) {
-    $payload = @{ tool_input = @{ command = $Command } } | ConvertTo-Json -Compress
-    return Invoke-Hook $Hook $payload
+function Invoke-Guardrail([string]$Hook, [string]$Command, [string]$ToolName = '') {
+    $body = @{ tool_input = @{ command = $Command } }
+    if ($ToolName) { $body['tool_name'] = $ToolName }
+    return Invoke-Hook $Hook ($body | ConvertTo-Json -Compress)
 }
 
 function Invoke-Writegate([string]$Hook, [hashtable]$ToolInput, [string]$Cwd, [string]$ToolName = '') {
@@ -1007,12 +1008,141 @@ try {
             $exit = Invoke-Guardrail $hook $command
             Check ($exit -eq 2) "$label blocks: $command" "exit $exit"
         }
+        # The same lists with tool_name "PowerShell": the lexer reads quotes, backticks and here-strings
+        # and the SAME rules then decide - every one of these decides as in POSIX mode (none of the
+        # lists above relies on quoted text that PowerShell reads differently).
+        foreach ($command in ($safe + $safeByDesign)) {
+            $exit = Invoke-Guardrail $hook $command 'PowerShell'
+            Check ($exit -eq 0) "$label (PowerShell mode) allows: $command" "exit $exit"
+        }
+        foreach ($command in $blocked) {
+            $exit = Invoke-Guardrail $hook $command 'PowerShell'
+            Check ($exit -eq 2) "$label (PowerShell mode) blocks: $command" "exit $exit"
+        }
+    }
+
+    # PowerShell mode proper. Backtick continuation, quoted flags and smart quotes defeat a text split;
+    # a quoted argument WITH whitespace is one value (never a flag or a subcommand).
+    $lq = [string][char]0x2018; $rq = [string][char]0x2019; $ldq = [string][char]0x201C; $rdq = [string][char]0x201D
+    $nl = [string][char]10; $bt = [string][char]0x60
+    $psBlocked = @(
+        # kills: the naive text split - the newline after a backtick is a continuation, not a statement break
+        "git push $bt${nl}--force origin main", "git push $bt$([char]13)${nl}--force origin main",
+        # kills: the naive text read - a quoted flag keeps its quote and escapes (^|\s)--hard
+        "git reset '--hard'", 'git push "--force" origin main', "git clean '-fd'", 'git checkout "."', "git branch '-D' topic",
+        # kills: reading smart quotes as plain text (and the OEM-decoded stdin of the .ps1 leg)
+        "git reset ${lq}--hard${rq}", "git push ${ldq}--force${rdq} origin main",
+        "git reset --ha${bt}rd", "git reset --har${bt}d", "git reset --ha'rd'", 'git reset --ha""rd',
+        "& 'git' reset --hard", "g${bt}it reset --hard", 'git status; git reset "--hard"', 'if ($true) { git reset ''--hard'' }',
+        # Interpreters that run an argument as a script: the SAME rules run over its de-quoted text, with the
+        # text split (block on doubt). kills: reading the quoted script as one inert value.
+        'pwsh -Command "git reset --hard"', "powershell -c 'git push --force origin main'", 'cmd /c "git clean -fd"', "bash -c 'git reset --hard'",
+        'Invoke-Expression "git reset --hard"', "iex 'git checkout .'", 'pwsh -NoProfile -com "git reset --hard"', 'cmd /k "git clean -fd"', "bash -lc 'git reset --hard'",
+        # kills: a command word whose blanks were made inert before the edge blanks were trimmed (Windows drops them and runs it)
+        '& "git " reset --hard', '& " git" reset --hard', '& "pwsh " -c "git reset --hard"', '& "cmd " /c "git reset --hard"',
+        # kills: an iex that reads only its own arguments (a pipe feeds it, a parenthesis holds the string), and a pwsh/powershell
+        # script switch outside the -Command list (pwsh -cwa/-CommandWithArgs; the first positional of powershell 5.1 is -Command)
+        '"git reset --hard" | iex', '"git reset --hard" | Invoke-Expression', 'iex("git reset --hard")', 'iex ("git reset --hard")', 'echo "git reset --hard" | bash',
+        'pwsh -cwa "git reset --hard"', 'pwsh -CommandWithArgs "git reset --hard"', 'powershell "git reset --hard"', 'powershell -NoProfile "git reset --hard"',
+        # Decision 16: the git executors, Start-Process, the sibling shells, wsl, cmd /r and `-c --` (the same rules over the text)
+        'git submodule foreach "git reset --hard"', 'git rebase -x "git reset --hard" main', 'git rebase --exec "git push --force" main', 'git rebase --exec="git reset --hard" main',
+        'git bisect run git clean -fd', 'git -c alias.x="!git reset --hard" x', 'git -c alias.nuke="reset --hard" nuke', 'git config alias.nuke "!git clean -fd"',
+        'git config --global alias.nuke "reset --hard"', 'Start-Process git -ArgumentList "reset --hard"', 'saps git -ArgumentList "reset","--hard"', 'Start-Process git "reset --hard"',
+        'zsh -c "git reset --hard"', "dash -c 'git clean -fd'", "ksh -c 'git reset --hard'", 'wsl bash -c "git reset --hard"', 'wsl --exec git reset --hard',
+        'cmd /r "git clean -fd"', 'bash -c -- "git reset --hard"', "sh -c -- 'git push -f origin main'",
+        # Round 2. kills: Start-Process arguments read in order of appearance (named parameters take any order: the program is
+        # -FilePath, or the first positional that is no parameter value) ...
+        'Start-Process -ArgumentList "reset --hard" -FilePath git', 'Start-Process -ArgumentList "reset --hard" git', 'Start-Process -Args "reset --hard" -FilePath git',
+        'Start-Process -ArgumentList "push --force origin main" -FilePath "C:\Program Files\Git\cmd\git.exe"', 'Start-Process -ArgumentList "reset", "--hard" -FilePath git',
+        # ... and an interpreter inside the { } of a pipeline element that reads only its own statement (the scriptblock inherits what is piped in)
+        '"git reset --hard" | ForEach-Object { iex $_ }', '"git reset --hard" | % { Invoke-Expression $_ }', '"git reset --hard" | ForEach-Object -Process { iex $_ }',
+        '"git reset --hard" | ForEach-Object { bash -c $_ }', '"git reset --hard" | % { if ($true) { iex $_ } }',
+        # Round 3. kills: a Start-Process switch missing from the list (it swallows the next word and the program is lost): Verbose
+        # (prefix verbo..), Debug (any prefix), and the exact aliases vb, db, nnw, lup, cf, wi
+        'Start-Process -Debug -ArgumentList "reset --hard" git', 'Start-Process -d -ArgumentList "reset --hard" git', 'Start-Process -Verbo -ArgumentList "reset --hard" git',
+        'Start-Process -vb -ArgumentList "reset --hard" git', 'Start-Process -db -ArgumentList "reset --hard" git', 'Start-Process -nnw -ArgumentList "reset --hard" git',
+        'Start-Process -Lup -ArgumentList "reset --hard" git', 'Start-Process -cf -ArgumentList "reset --hard" git', 'Start-Process -wi -ArgumentList "reset --hard" git',
+        # Round 4 (decision 18). kills: a list of the known Start-Process switches (prefixes of ALIASES are switches too: -nn, -lu; -wa is
+        # the exact alias of the value parameter WarningAction; a future switch fails the same way). Start-Process is read WITHOUT a list:
+        # every word that is no parameter name and no part of -ArgumentList is a candidate program.
+        'Start-Process -nn -ArgumentList "reset --hard" git', 'Start-Process -lu -ArgumentList "reset --hard" git', 'Start-Process -wa SilentlyContinue -ArgumentList "reset --hard" git',
+        'Start-Process -FutureSwitch -ArgumentList "reset --hard" git', 'Start-Process -FutureSwitch -ArgumentList "clean -fd" -AnotherOne -FilePath git', 'Start-Process "reset --hard" -FilePath git',
+        # Round 5. kills: ONE grouped text polluted by the value of another parameter: the restore rule's exception (--staged, -S) has no left
+        # anchor, so --staged, x--staged.txt or git--staged as a value turned a destructive restore . into a non-match. The canonical script
+        # "git <ArgumentList>" (and "<interpreter> <ArgumentList>") has no other word in it.
+        'Start-Process git -ArgumentList "restore ." -RedirectStandardOutput:--staged -NoNewWindow -Wait', 'Start-Process git -ArgumentList "restore ." -RedirectStandardOutput x--staged.txt -NoNewWindow -Wait',
+        'Start-Process git -ArgumentList "restore ." -RedirectStandardOutput:git--staged', 'Start-Process bash -ArgumentList "-c","git restore ." -RedirectStandardOutput:--staged',
+        'Start-Process cmd -ArgumentList "/c git restore ." -RedirectStandardOutput:--staged'
+    )
+    $psSafe = @('git commit -m "docs: git reset --hard"', 'git log --grep "reset --hard"', 'git reset "--hard x"', 'Write-Output "git reset --hard"', 'git status # git reset --hard',
+        'pwsh -Command "git status"', "bash -c 'echo hi'", 'cmd /c echo hi', 'pwsh -NoProfile -File build.ps1',
+        # pwsh 7 reads its first positional as a script FILE, and -File on powershell 5.1 does the same
+        'pwsh -NoProfile "git reset --hard"', 'powershell -NoProfile -File build.ps1 "git reset --hard"',
+        # controls for the git executors, Start-Process and the shells (a message that only mentions them stays allowed)
+        'git submodule foreach "git status"', 'git config alias.st status', 'git -c alias.st="status -sb" st', 'git rebase -i main', 'git commit -m "rebase -x ''git reset --hard''"',
+        'Start-Process notepad -ArgumentList "a.txt"', 'zsh -c "echo hi"', 'wsl ls -la', 'bash -c -- "echo hi"',
+        'Start-Process -FilePath code -ArgumentList "--wait","README.md"', 'Start-Process git -ArgumentList "status" -NoNewWindow -Wait', 'Start-Process -ArgumentList "status" -Wait git',
+        'Get-ChildItem | ForEach-Object { $_.Name }', '"a","b" | % { Write-Output $_ }', 'Get-Content a.txt | % { iex $_ }',
+        'Start-Process -Verbose notepad a.txt', 'Start-Process -Verb RunAs pwsh', 'Start-Process -Wait -FilePath msiexec -ArgumentList "/i","x.msi"',
+        'start https://example.com', 'Start-Process -FutureSwitch notepad -ArgumentList "reset --hard"',
+        'Start-Process git -ArgumentList "restore --staged ." -NoNewWindow', 'Start-Process git -ArgumentList "restore --staged ." -RedirectStandardOutput x.txt')
+    # Known gaps, accepted - this list is the $safeByDesign of PowerShell mode (same idea as above: the fixtures keep
+    # the narrowing deliberate and visible). Each row names why the guard cannot see it:
+    #   command or flag held in a variable, and splatting: resolved at run time;
+    #   one-level quoting: a quote nested inside the interpreter's own quotes is not removed again, so it stays next to the flag;
+    #   ssh, node -e, python -c: programs that run text the guard has no reading for;
+    #   a text held in a variable piped into iex, and git --config-env=alias.<x>=<ENV>: the value is in a variable or an
+    #   environment variable, not in the command (the same family as the variable gap);
+    #   a method-form ForEach, a foreach statement and a Start-Process argument list built from $_: the script arrives through a variable;
+    #   one-level quoting inside a Start-Process -ArgumentList string: the canonical interpreter text is raw, so the
+    #   interpreter's positional word ($0) stays beside the script (decision of 2026-12-04, fix-round limit).
+    # Flip a row to blocked only if a rule for it is ratified.
+    $psGaps = @('$g="git"; & $g reset --hard', '$f = "--hard"; git reset $f', '$a = @("reset", "--hard"); git @a',
+        'pwsh -c "git reset ''--hard''"', 'iex "git reset `"--hard`""', 'bash -c "git reset \"--hard\""',
+        'ssh host "git reset --hard"', 'node -e "require(''child_process'').execSync(''git reset --hard'')"', 'python -c "import os; os.system(''git reset --hard'')"',
+        '$c = "git reset --hard"; $c | iex', 'git --config-env=alias.nuke=NUKE_CMD nuke',
+        '("git reset --hard").ForEach({ iex $_ })', 'foreach ($x in "git reset --hard") { iex $x }', '"git reset --hard" | % { Start-Process pwsh -ArgumentList "-c", $_ }',
+        'Start-Process -FilePath bash -ArgumentList "-c ''git restore . '' --staged" -NoNewWindow -Wait')
+    # A DOCUMENTED FALSE POSITIVE of the pipe extension (fail-closed by design; do NOT narrow it): the text piped into an
+    # interpreter is read raw, so a pipeline that only MENTIONS a dangerous command is blocked when it feeds one.
+    # Decision 18 adds one: Start-Process is read without a switch list, so a word that is literally git and is not the program
+    # (the value of another parameter) still pairs with a destructive -ArgumentList.
+    $psFalsePositives = @('git log --grep "reset --hard" | bash -c "wc -l"', 'Write-Output "git reset --hard" | pwsh -File x.ps1',
+        'Start-Process notepad -WorkingDirectory git -ArgumentList "reset --hard"',
+        # the value of another parameter can satisfy a rule's target (. for restore): the text in order of appearance reads it
+        'Start-Process git -ArgumentList "restore file.txt" -WorkingDirectory .')
+    foreach ($hook in $hooks) {
+        $label = Split-Path -Leaf $hook
+        foreach ($command in $psBlocked) {
+            $exit = Invoke-Guardrail $hook $command 'PowerShell'
+            Check ($exit -eq 2) "$label (PowerShell mode) blocks: $command" "exit $exit"
+        }
+        foreach ($command in $psFalsePositives) {
+            $exit = Invoke-Guardrail $hook $command 'PowerShell'
+            Check ($exit -eq 2) "$label (PowerShell mode) blocks (documented false positive of the pipe extension): $command" "exit $exit"
+        }
+        foreach ($command in ($psSafe + $psGaps)) {
+            $exit = Invoke-Guardrail $hook $command 'PowerShell'
+            Check ($exit -eq 0) "$label (PowerShell mode) allows: $command" "exit $exit"
+        }
+        # The same payloads WITHOUT tool_name keep the text split: a quoted flag and a backtick continuation pass.
+        foreach ($command in @("git reset '--hard'", "git push $bt${nl}--force origin main")) {
+            $exit = Invoke-Guardrail $hook $command
+            Check ($exit -eq 0) "$label (POSIX mode) keeps the text split: $command" "exit $exit"
+        }
+        # A payload that starts with a BOM is not JSON to the .mjs leg (JSON.parse fails, fail-open); the .ps1 leg
+        # must not strip the BOM and decide differently.
+        $bomPayload = ([string][char]0xFEFF) + (@{ tool_name = 'PowerShell'; tool_input = @{ command = 'git reset --hard' } } | ConvertTo-Json -Compress)
+        $exit = Invoke-Hook $hook $bomPayload
+        Check ($exit -eq 0) "$label (BOM-prefixed payload) decides as the .mjs leg: fail-open" "exit $exit"
     }
 
     # Parity is more than exit codes: the agent READS the denial, so the two legs must say the
     # same thing. Compare the full stderr of one blocked command, normalized only for EOL.
-    function Get-GuardrailStderr([string]$Hook, [string]$Command) {
-        $payload = @{ tool_input = @{ command = $Command } } | ConvertTo-Json -Compress
+    function Get-GuardrailStderr([string]$Hook, [string]$Command, [string]$ToolName = '') {
+        $body = @{ tool_input = @{ command = $Command } }
+        if ($ToolName) { $body['tool_name'] = $ToolName }
+        $payload = $body | ConvertTo-Json -Compress
         $errFile = Join-Path ([IO.Path]::GetTempPath()) ("pelizzai-stderr-{0}.txt" -f [guid]::NewGuid().ToString('N'))
         try {
             if ($Hook.EndsWith('.mjs')) { $null = $payload | & node $Hook 2>$errFile }
@@ -1025,6 +1155,10 @@ try {
     $mjsDenial = Get-GuardrailStderr $hooks[0] 'git reset --hard'
     $ps1Denial = Get-GuardrailStderr $hooks[1] 'git reset --hard'
     Check -Condition ($mjsDenial -ne '' -and $mjsDenial -eq $ps1Denial) -Name 'guardrails: both legs emit an identical denial message' -Detail "mjs=$(($mjsDenial -split "`n")[0])"
+    # The same in PowerShell mode: full stderr of one block, compared between the legs.
+    $mjsPsDenial = Get-GuardrailStderr $hooks[0] "git reset '--hard'" 'PowerShell'
+    $ps1PsDenial = Get-GuardrailStderr $hooks[1] "git reset '--hard'" 'PowerShell'
+    Check -Condition ($mjsPsDenial -ne '' -and $mjsPsDenial -eq $ps1PsDenial) -Name 'guardrails: both legs emit an identical denial message in PowerShell mode' -Detail "mjs=$(($mjsPsDenial -split "`n")[0]) ps1=$(($ps1PsDenial -split "`n")[0])"
 
     # -- Real consumer export: Cursor adapter included; sentinel and contract suite excluded. --
     $exportTemp = Join-Path ([IO.Path]::GetTempPath()) ("pelizzai-export-test-" + [guid]::NewGuid().ToString('N'))
