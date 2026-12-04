@@ -796,15 +796,24 @@ stale anchors. They are gone.
   name length, kebab-case, `name` matching the directory, description length, no angle brackets.
   A real YAML parser rejects invalid quoting, duplicate keys and non-string names/descriptions,
   while accepting folded scalar descriptions. The harness-only H1 check detects obsolete skill
-  names without imposing harness titles on domain skills. Use `--skills-root <directory>` to
+  names without imposing harness titles on domain skills. The `broken-link` rule walks every
+  `.md` file under each skill directory, not only `SKILL.md`, and reports each relative Markdown
+  link `[text](target)` whose target does not exist, resolved from the folder of the file that
+  holds it (so `../other-skill/file.md` works). It ignores links inside fenced blocks and inline
+  code, URLs with a scheme (`https:`, `mailto:`), `#anchor` and `/absolute` targets, and targets
+  with a template marker (`<`, `>`, `{`, `}`) or a space; a `#fragment` or `?query` is dropped and
+  `%xx` decoded before the lookup. Any violation exits 1. Use `--skills-root <directory>` to
   validate a consumer's domain catalogue; an empty catalogue is not a successful validation.
   No size rules, no allowance.
+
+  Migration: the rule applies to domain skills too, so a consumer whose skill links a missing file
+  now fails `validate-skills` until the link is fixed or turned into plain text.
 - **Mutation suite** (`tests/mutation`, Ubuntu): plants a defect in a disposable copy of the
   repo — a description that loses its trigger, a skill renamed in its frontmatter but not on
   disk, a route declaring a file that moved, a head skill linking an unbudgeted reference, a
-  skill missing from the manifest, a deleted managed-block marker — and asserts the named
-  instrument **catches** it. A checker that no mutation can turn red is theater; a mutation whose
-  anchor drifted counts as a miss, never a pass.
+  reference linking a page that does not exist, a skill missing from the manifest, a deleted
+  managed-block marker — and asserts the named instrument **catches** it. A checker that no
+  mutation can turn red is theater; a mutation whose anchor drifted counts as a miss, never a pass.
 - **Drift** (`scripts/measure-hotpath.mjs`): the one size-adjacent failure. A reference linked by
   a head skill must be budgeted in its route or declared on-demand; a declared file must exist.
   That is how the hot path grows without anyone measuring it, so it fails the build.

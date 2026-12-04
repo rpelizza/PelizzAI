@@ -17,7 +17,7 @@ Run long or dynamic executions as a **macro loop** in which every iteration rest
 
 ## When to avoid
 
-- Short single-action task — plain [ReAct](react.md) is enough there.
+- Short single-action task — plain ReAct is enough there.
 - Deterministic bug with direct repro→fix→verify — OODA is not a diagnostic technique and does not replace ReAct/RCA.
 - Purely analytical work over static inputs (nothing changes between "iterations") — there is nothing to re-observe.
 - When a specific circuit breaker already governs the loop (the task cycle's fix→re-review) — OODA is the lens, not a second counter.
@@ -72,4 +72,4 @@ Run long or dynamic executions as a **macro loop** in which every iteration rest
 - `pelizzai-execute` — the per-task macro loop IS an OODA loop (observe evidence → orient against the plan → decide the next task/fix → act via the recorded strategy + review).
 - `pelizzai-router` (Sync & delta) — the task-start Observe: the git delta since the last task.
 - `pelizzai-diagnose` — uses OODA only as a macro lens when the investigation genuinely requires rounds; a direct cause or a short deterministic bug does not need it.
-- [ReAct](react.md) — the micro-cycle inside Act. [Verification](verification.md) — confirms the DoD before leaving the loop.
+- ReAct — the micro-cycle inside Act. Verification — confirms the DoD before leaving the loop.

@@ -89,6 +89,14 @@ const MUTATIONS = [
     expect: /DRIFT/,
   },
   {
+    defect: 'a reference links a page that does not exist (a validator that reads only SKILL.md and follows no reference stays green)',
+    file: '.claude/skills/pelizzai-loop/references/ooda.md',
+    edit: (t) => t + '\nSee [the removed page](removed-page.md) for details.\n',
+    tool: (s) => runTool(s, 'validate-skills.mjs'),
+    status: 1,
+    expect: /ooda\.md \[broken-link\] — removed-page\.md/,
+  },
+  {
     defect: 'a core skill disappears from the manifest but not from disk',
     file: 'scripts/pelizzai-core-skills.txt',
     edit: (t) => t.replace(/^pelizzai-evolve\r?\n/m, ''),

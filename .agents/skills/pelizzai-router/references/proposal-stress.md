@@ -5,7 +5,7 @@
 Use Proposal Stress to **stress-test a new request before routing**: expose the assumptions, the
 material gaps, the risks, and the alternatives the solution would depend on, producing the
 **Proposal Analysis** that `pelizzai-router` presents to the user. It is
-[Assumption Tracking](assumption-tracking.md) applied with a scope-premortem lens — not a new
+Assumption Tracking applied with a scope-premortem lens — not a new
 technique, but the standardized routine on top of the same assumption machine.
 
 > The Proposal Analysis is a presented result, not a question; it feeds the discovery gate
@@ -49,7 +49,7 @@ Given a request:
 
 1. **List the assumptions** the plan would depend on to proceed (functional, architectural, data,
    security, integration, compatibility). Use the hidden-assumption signals from
-   [Assumption Tracking](assumption-tracking.md).
+   Assumption Tracking.
 2. **Classify each assumption** by impact × uncertainty (the same criticality matrix).
 3. **Mark as MATERIAL** the assumptions whose wrong reading would change a requirement, scope, UX,
    architecture, security, data, or acceptance. A reversible product decision still belongs to the
@@ -94,9 +94,9 @@ discovery gate: apply the briefing and escalate to the coordinator the scope dec
 
 | Technique                                      | Role relative to Proposal Stress                                          |
 | ---------------------------------------------- | ------------------------------------------------------------------------- |
-| [Assumption Tracking](assumption-tracking.md)  | The assumption machine (identify, classify, validate) this routine applies |
-| [Constraint Satisfaction](constraint-satisfaction.md) | Separates the mandatory from the desirable among the gaps found      |
-| [Decision Making](decision-making.md)          | Compares the materially different alternatives when the gate opens        |
+| Assumption Tracking                            | The assumption machine (identify, classify, validate) this routine applies |
+| Constraint Satisfaction                        | Separates the mandatory from the desirable among the gaps found      |
+| Decision Making                                | Compares the materially different alternatives when the gate opens        |
 | [pelizzai-interview](../../pelizzai-interview/SKILL.md) | Sister skill that resolves the material gaps once discovery is accepted |
 
 ## Anti-patterns
