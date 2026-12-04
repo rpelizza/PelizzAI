@@ -219,3 +219,27 @@ test('PowerShell advisory root discovery times out and preserves the original me
     }
   }
 });
+
+test('cadence reads each ledger date from the label own line, using the real ledger template',t=>{
+  const dir=fixture(t);mkdirSync(join(dir,'pelizzai/data'),{recursive:true});
+  const local=offset=>{const d=new Date();d.setDate(d.getDate()+offset);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+  // The model header cites both labels (without a date) above the real fields. A review dated today
+  // plus a full scan dated 30 days ago must report ONLY the stale scan; reading the scan date from
+  // the review line (or from any later line) would stay silent.
+  const template=readFileSync(join(root,'.claude/skills/pelizzai-skill-lab/templates/review-domain-skills.md'),'utf8');
+  const dates=[local(0),local(-30)];
+  const ledger=template.replace('- **last-review:** <YYYY-MM-DD>',`- **last-review:** ${dates[0]}`).replace('- **last-full-scan:** <YYYY-MM-DD>',`- **last-full-scan:** ${dates[1]}`);
+  assert.ok(ledger.includes(`last-review:** ${dates[0]}`)&&ledger.includes(`last-full-scan:** ${dates[1]}`),'the template fields were not replaced');
+  const ledgerPath=join(dir,'pelizzai/data/review-domain-skills.md'), state=join(dir,'pelizzai/data/.cadence-state.json');
+  for(const [eol,content] of [['LF',ledger],['CRLF',ledger.replace(/\n/g,'\r\n')]]) {
+    writeFileSync(ledgerPath,content);
+    for(const [executable,args] of [[process.execPath,[join(root,'.claude/hooks/pelizzai-cadence.mjs')]],['pwsh',['-NoProfile','-File',join(root,'.claude/hooks/pelizzai-cadence.ps1')]]]) {
+      writeFileSync(state,'{"count":9,"snoozeUntil":0}');
+      const result=spawnSync(executable,args,{cwd:dir,input:JSON.stringify({cwd:dir}),encoding:'utf8'});
+      const label=`${eol} ${args[args.length-1]}`;
+      assert.equal(result.status,0,`${label}: ${result.stderr}`);
+      const context=JSON.parse(result.stdout||'{}').hookSpecificOutput?.additionalContext||'';
+      assert.match(context,/^PelizzAI \(cadence\): (29|30|31) day\(s\) since the last full repo-scan\. /,`${label}: ${result.stdout}`);
+    }
+  }
+});
