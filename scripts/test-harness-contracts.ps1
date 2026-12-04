@@ -971,6 +971,360 @@ try {
     } finally {
         Pop-Location
     }
+
+    # -- review-package and task-brief, both legs, one set of fixtures. --
+    # Sentinels are fabricated strings, never real secrets. The `sh` leg runs only where a usable
+    # bash exists (the WSL launcher is not one), exactly like the parse checks above.
+    $helperLegs = @('ps1')
+    if ($bashUsable) { $helperLegs += 'sh' }
+    $rootFwd = $root.Replace('\', '/')
+    function Invoke-HelperLeg([string]$Leg, [string]$Script, [string[]]$HelperArgs) {
+        if ($Leg -eq 'ps1') {
+            $out = @(& pwsh -NoProfile -File (Join-Path $root "scripts/$Script.ps1") @HelperArgs 2>&1)
+        } else {
+            $out = @(& bash "$rootFwd/scripts/$Script.sh" @HelperArgs 2>&1)
+        }
+        $code = $LASTEXITCODE
+        $path = [string](@($out | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] }) | Select-Object -Last 1)
+        return @{ Exit = $code; Path = $path; Raw = (($out | ForEach-Object { [string]$_ }) -join "`n") }
+    }
+
+    $rpRepo = Join-Path ([IO.Path]::GetTempPath()) ("pelizzai-contract-rp-{0}-{1}" -f $PID, [guid]::NewGuid().ToString('N'))
+    $rpHandoff = Join-Path ([IO.Path]::GetTempPath()) ("pelizzai-contract-rph-{0}-{1}" -f $PID, [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $rpRepo, $rpHandoff | Out-Null
+    $envHandoffBefore = $env:PELIZZAI_HANDOFF_DIR
+    $env:PELIZZAI_HANDOFF_DIR = $rpHandoff.Replace('\', '/')
+    Push-Location $rpRepo
+    try {
+        git init -q
+        git config user.email 'contract@pelizzai.local'
+        git config user.name 'PelizzAI Contract'
+        git config core.autocrlf false
+        function Write-RpFile([string]$Path, [string[]]$Lines) {
+            $dir = Split-Path -Parent $Path
+            if ($dir) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+            Set-Content -LiteralPath $Path -Value $Lines -Encoding utf8
+        }
+        Write-RpFile '.env' @('ENV_BASE=1')
+        Write-RpFile 'credentials.json' @('deleted-credential-sentinel-1', 'deleted-credential-sentinel-2')
+        Write-RpFile 'old.pem' @('renamed-pem-sentinel-1', 'renamed-pem-sentinel-2', 'renamed-pem-sentinel-3', 'renamed-pem-sentinel-4', 'renamed-pem-sentinel-5', 'tail-original')
+        Write-RpFile 'notes.txt' @('renamed-notes-sentinel-1', 'renamed-notes-sentinel-2', 'renamed-notes-sentinel-3', 'renamed-notes-sentinel-4', 'renamed-notes-sentinel-5', 'tail-original')
+        Write-RpFile 'a.txt' @('base')
+        git add -A
+        git commit -q -m 'test: base'
+        $rpBase = (git rev-parse HEAD).Trim()
+
+        # Unstaged: modify a sensitive file, delete one, edit a plain file. Staged: add a sensitive
+        # file, rename a sensitive name away (old name sensitive) and a plain name into one (new name sensitive).
+        Add-Content -LiteralPath '.env' -Value 'modified-env-sentinel' -Encoding utf8
+        Remove-Item -LiteralPath 'credentials.json'
+        Add-Content -LiteralPath 'a.txt' -Value 'visible-change-sentinel' -Encoding utf8
+        Write-RpFile 'keys/id_rsa' @('added-key-sentinel')
+        git add keys/id_rsa
+        git mv old.pem harmless.txt
+        Write-RpFile 'harmless.txt' @('renamed-pem-sentinel-1', 'renamed-pem-sentinel-2', 'renamed-pem-sentinel-3', 'renamed-pem-sentinel-4', 'renamed-pem-sentinel-5', 'tail-edited')
+        git add harmless.txt
+        git mv notes.txt .env.production
+        Write-RpFile '.env.production' @('renamed-notes-sentinel-1', 'renamed-notes-sentinel-2', 'renamed-notes-sentinel-3', 'renamed-notes-sentinel-4', 'renamed-notes-sentinel-5', 'tail-edited')
+        git add .env.production
+        # Built from code points so the check does not depend on how this file is decoded.
+        $accentName = "relat$([char]0xF3)rio-a$([char]0xE7)$([char]0xE3)o.md"
+        Write-RpFile $accentName @('unicode-name-sentinel')
+
+        $secretSentinels = @('modified-env-sentinel', 'added-key-sentinel', 'deleted-credential-sentinel', 'renamed-pem-sentinel', 'renamed-notes-sentinel')
+        $omissions = @(
+            'diff omitted \(M\): \.env_',
+            'diff omitted \(A\): keys/id_rsa',
+            'diff omitted \(D\): credentials\.json',
+            'diff omitted \(R\d+\): old\.pem -> harmless\.txt',
+            'diff omitted \(R\d+\): notes\.txt -> \.env\.production'
+        )
+        function Test-SensitiveOmitted([string]$Package) {
+            $leaked = @($secretSentinels | Where-Object { $Package -match [regex]::Escape($_) })
+            $missing = @($omissions | Where-Object { $Package -notmatch $_ })
+            return @{ Ok = ($leaked.Count -eq 0 -and $missing.Count -eq 0 -and $Package -match 'visible-change-sentinel'); Detail = "leaked=[$($leaked -join ',')] missingOmission=[$($missing -join ' | ')]" }
+        }
+
+        foreach ($leg in $helperLegs) {
+            $wt = Invoke-HelperLeg $leg 'review-package' @('--working-tree')
+            $wtText = if ($wt.Exit -eq 0 -and (Test-Path -LiteralPath $wt.Path)) { Get-Content -LiteralPath $wt.Path -Raw -Encoding utf8 } else { '' }
+            $wtVerdict = Test-SensitiveOmitted $wtText
+            Check ($wt.Exit -eq 0 -and $wtVerdict.Ok) "review package ($leg) working-tree omits the diff of tracked sensitive paths (modified, added, deleted, renamed)" "exit=$($wt.Exit) $($wtVerdict.Detail)"
+            Check ($wtText -match 'unicode-name-sentinel' -and $wtText -match [regex]::Escape($accentName) -and $wtText -notmatch '\\303') "review package ($leg) lists a non-ASCII untracked file by name with its content" "exit=$($wt.Exit)"
+        }
+
+        git add -A
+        git commit -q -m 'test: sensitive changes'
+        $rpHead = (git rev-parse HEAD).Trim()
+        foreach ($leg in $helperLegs) {
+            $rg = Invoke-HelperLeg $leg 'review-package' @($rpBase, $rpHead)
+            $rgText = if ($rg.Exit -eq 0 -and (Test-Path -LiteralPath $rg.Path)) { Get-Content -LiteralPath $rg.Path -Raw -Encoding utf8 } else { '' }
+            $rgVerdict = Test-SensitiveOmitted $rgText
+            Check ($rg.Exit -eq 0 -and $rgVerdict.Ok) "review package ($leg) range omits the diff of tracked sensitive paths (modified, added, deleted, renamed)" "exit=$($rg.Exit) $($rgVerdict.Detail)"
+        }
+
+        # task-brief: a task runs from its `Task N` heading (any level) to the next `Task M` heading of the
+        # same level or a heading of a higher level, outside code fences; same-level headings that are not
+        # a task (e.g. "Acceptance criteria") and deeper headings stay inside it. The fixtures live
+        # outside the repo under test.
+        $planA = Join-Path $rpHandoff 'plan-a.md'
+        @'
+# Plan A
+
+**Global Constraints:**
+- global-brief-sentinel
+
+---
+
+### Task 1: first
+
+- task-one-sentinel
+
+### Acceptance criteria
+
+- acceptance-sentinel
+
+#### Deeper under one
+
+- deeper-one-sentinel
+
+### Task 2: second
+
+- task-two-sentinel
+
+```text
+### Task 9: inside a fence
+```
+
+- after-fence-sentinel
+
+### Task 3: third
+
+- task-three-sentinel
+
+### Task 10: tenth
+
+- task-ten-sentinel
+
+## Plan quality gates
+
+- gates-sentinel
+'@ | Set-Content -LiteralPath $planA -Encoding utf8
+        $planB = Join-Path $rpHandoff 'plan-b.md'
+        @'
+# Plan B
+
+## Task 10: tenth, listed first
+
+- b-ten-sentinel
+
+## Task 1: one
+
+- b-one-sentinel
+
+### Sub
+
+- b-sub-sentinel
+
+#### Deeper
+
+- b-deeper-sentinel
+
+## Task 2: two
+
+- b-two-sentinel
+'@ | Set-Content -LiteralPath $planB -Encoding utf8
+        function Get-BriefText([string]$Leg, [string]$Plan, [string]$Number) {
+            $r = Invoke-HelperLeg $Leg 'task-brief' @($Plan.Replace('\', '/'), $Number)
+            if ($r.Exit -eq 0 -and (Test-Path -LiteralPath $r.Path)) { return (Get-Content -LiteralPath $r.Path -Raw -Encoding utf8) }
+            return "[task-brief exit=$($r.Exit)] $($r.Raw)"
+        }
+        foreach ($leg in $helperLegs) {
+            $t1 = Get-BriefText $leg $planA '1'
+            Check ($t1 -match 'global-brief-sentinel' -and $t1 -match 'task-one-sentinel' -and $t1 -match 'Acceptance criteria' -and $t1 -match 'acceptance-sentinel' -and $t1 -match 'deeper-one-sentinel' -and $t1 -notmatch 'task-two-sentinel') `
+                "task-brief ($leg) keeps a same-level non-task heading and its subtitles inside the task" $t1.Substring(0, [Math]::Min(160, $t1.Length))
+            $t2 = Get-BriefText $leg $planA '2'
+            Check ($t2 -match 'task-two-sentinel' -and $t2 -match 'after-fence-sentinel' -and $t2 -notmatch 'task-three-sentinel') `
+                "task-brief ($leg) does not end a task at a Task heading inside a code fence" $t2.Substring(0, [Math]::Min(160, $t2.Length))
+            $t3 = Get-BriefText $leg $planA '3'
+            Check ($t3 -match 'task-three-sentinel' -and $t3 -notmatch 'task-ten-sentinel') `
+                "task-brief ($leg) ends a task at the next Task heading even when its number has two digits" $t3.Substring(0, [Math]::Min(160, $t3.Length))
+            $t10 = Get-BriefText $leg $planA '10'
+            Check ($t10 -match 'task-ten-sentinel' -and $t10 -notmatch 'gates-sentinel') `
+                "task-brief ($leg) ends the last task at a heading of a higher level" $t10.Substring(0, [Math]::Min(160, $t10.Length))
+            $b1 = Get-BriefText $leg $planB '1'
+            Check ($b1 -match 'b-one-sentinel' -and $b1 -match 'b-sub-sentinel' -and $b1 -match 'b-deeper-sentinel' -and $b1 -notmatch 'b-two-sentinel' -and $b1 -notmatch 'b-ten-sentinel') `
+                "task-brief ($leg) runs a level-2 task through its deeper subtitles to the next level-2 task; Task 10 is not Task 1" $b1.Substring(0, [Math]::Min(160, $b1.Length))
+        }
+
+        # review-package hardening, one throwaway repo per scenario (inside the handoff dir, outside the repo above).
+        function New-ScenarioRepo([string]$Name) {
+            $dir = Join-Path $rpHandoff $Name
+            New-Item -ItemType Directory -Path $dir | Out-Null
+            git -C $dir init -q
+            git -C $dir config user.email 'contract@pelizzai.local'
+            git -C $dir config user.name 'PelizzAI Contract'
+            git -C $dir config core.autocrlf false
+            return $dir
+        }
+        function Get-PackageText([string]$Leg, [string[]]$PackageArgs) {
+            $r = Invoke-HelperLeg $Leg 'review-package' $PackageArgs
+            $text = if ($r.Exit -eq 0 -and (Test-Path -LiteralPath $r.Path)) { Get-Content -LiteralPath $r.Path -Raw -Encoding utf8 } else { '' }
+            return @{ Exit = $r.Exit; Text = $text; Raw = $r.Raw }
+        }
+
+        # A sensitive file renamed in the index and then edited unstaged: the unstaged diff sees only the plain
+        # new name, so the rename seen against HEAD must exclude it from that block too.
+        $s1 = New-ScenarioRepo 's1'
+        Push-Location $s1
+        try {
+            Write-RpFile '.env' @('staged-rename-sentinel-1', 'staged-rename-sentinel-2', 'staged-rename-sentinel-3', 'staged-rename-sentinel-4', 'staged-rename-sentinel-5', 'tail-original')
+            git add -A
+            git commit -q -m 'test: base'
+            git mv .env plain.txt
+            Write-RpFile 'plain.txt' @('staged-rename-sentinel-1', 'staged-rename-sentinel-2', 'staged-rename-sentinel-3', 'staged-rename-sentinel-4', 'staged-rename-sentinel-5', 'tail-edited')
+            foreach ($leg in $helperLegs) {
+                $p = Get-PackageText $leg @('--working-tree')
+                Check ($p.Exit -eq 0 -and $p.Text -notmatch 'staged-rename-sentinel' -and $p.Text -match 'diff omitted \(R\d+\): \.env -> plain\.txt') `
+                    "review package ($leg) working-tree omits a sensitive rename edited again unstaged" "exit=$($p.Exit) leaked=$($p.Text -match 'staged-rename-sentinel') omission=$($p.Text -match 'diff omitted \(R\d+\): \.env -> plain\.txt')"
+                # The rename is announced under Staged; the Unstaged block has no change of a sensitive path behind it.
+                $unstagedBlock = [regex]::Match($p.Text, '(?s)## Unstaged.*?## New files').Value
+                Check ($unstagedBlock.Length -gt 0 -and $unstagedBlock -notmatch 'diff omitted') `
+                    "review package ($leg) unstaged block has no omission line for a change that exists only in the index" "block=$($unstagedBlock.Length) omission=$($unstagedBlock -match 'diff omitted')"
+            }
+        } finally { Pop-Location }
+
+        # A changed path with a line break cannot be listed safely line by line: both legs must refuse, not guess.
+        # The path exists only in the object database (a file system cannot hold it on every platform).
+        $s2 = New-ScenarioRepo 's2'
+        Push-Location $s2
+        try {
+            Write-RpFile 'a.txt' @('base')
+            git add -A
+            git commit -q -m 'test: base'
+            $nlBase = (git rev-parse HEAD).Trim()
+            $nlBlob = ('newline-path-sentinel' | git hash-object -w --stdin).Trim()
+            # protectNTFS=false: on Windows git refuses to add that path to the index otherwise.
+            git -c core.protectNTFS=false update-index --add --cacheinfo "100644,$nlBlob,x`ny/.env"
+            $nlIndexOk = ($LASTEXITCODE -eq 0)
+            $nlTree = (git write-tree).Trim()
+            $nlHead = (git commit-tree $nlTree -p $nlBase -m 'test: path with a line break').Trim()
+            Check ($nlIndexOk -and $nlHead.Length -ge 40) 'fixture: a commit holding a path with a line break' "index=$nlIndexOk"
+            foreach ($leg in $helperLegs) {
+                $p = Invoke-HelperLeg $leg 'review-package' @($nlBase, $nlHead)
+                $leakFiles = @(Get-ChildItem -LiteralPath $rpHandoff -Filter 'review-*.md' -File | Select-String -SimpleMatch 'newline-path-sentinel' -List)
+                Check ($p.Exit -ne 0 -and $p.Raw -match 'line break' -and $p.Raw -notmatch 'newline-path-sentinel' -and $leakFiles.Count -eq 0) `
+                    "review package ($leg) refuses a diff holding a path with a line break" "exit=$($p.Exit) leakedFiles=$($leakFiles.Count) raw=$($p.Raw.Substring(0, [Math]::Min(120, $p.Raw.Length)))"
+            }
+        } finally { Pop-Location }
+
+        # diff.relative=true and a subdirectory as cwd: names in the listing and in the diff must not be relative.
+        $s3 = New-ScenarioRepo 's3'
+        Push-Location $s3
+        try {
+            git config diff.relative true
+            Write-RpFile '.env' @('rootenv-base')
+            Write-RpFile 'sub/.env' @('subenv-base')
+            Write-RpFile 'sub/a.txt' @('base')
+            git add -A
+            git commit -q -m 'test: base'
+            $relBase = (git rev-parse HEAD).Trim()
+            Add-Content -LiteralPath '.env' -Value 'rootenv-sentinel' -Encoding utf8
+            Add-Content -LiteralPath 'sub/.env' -Value 'subenv-sentinel' -Encoding utf8
+            Add-Content -LiteralPath 'sub/a.txt' -Value 'sub-visible-sentinel' -Encoding utf8
+            Push-Location 'sub'
+            try {
+                foreach ($leg in $helperLegs) {
+                    $p = Get-PackageText $leg @('--working-tree')
+                    Check ($p.Exit -eq 0 -and $p.Text -notmatch 'rootenv-sentinel|subenv-sentinel' -and $p.Text -match 'sub-visible-sentinel' -and $p.Text -match 'diff omitted \(M\): sub/\.env_') `
+                        "review package ($leg) working-tree ignores diff.relative from a subdirectory" "exit=$($p.Exit) leaked=$($p.Text -match 'rootenv-sentinel|subenv-sentinel') visible=$($p.Text -match 'sub-visible-sentinel')"
+                }
+            } finally { Pop-Location }
+            git commit -q -a -m 'test: change'
+            $relHead = (git rev-parse HEAD).Trim()
+            Push-Location 'sub'
+            try {
+                foreach ($leg in $helperLegs) {
+                    $p = Get-PackageText $leg @($relBase, $relHead)
+                    Check ($p.Exit -eq 0 -and $p.Text -notmatch 'rootenv-sentinel|subenv-sentinel' -and $p.Text -match 'sub-visible-sentinel' -and $p.Text -match 'diff omitted \(M\): sub/\.env_') `
+                        "review package ($leg) range ignores diff.relative from a subdirectory" "exit=$($p.Exit) leaked=$($p.Text -match 'rootenv-sentinel|subenv-sentinel') visible=$($p.Text -match 'sub-visible-sentinel')"
+                }
+            } finally { Pop-Location }
+        } finally { Pop-Location }
+
+        # GIT_LITERAL_PATHSPECS=1 in the environment turns the exclusion pathspecs into plain file names: the
+        # package must still show the plain changes and still hide the secret.
+        $s4 = New-ScenarioRepo 's4'
+        Push-Location $s4
+        $literalBefore = $env:GIT_LITERAL_PATHSPECS
+        try {
+            Write-RpFile '.env' @('literal-env-base')
+            Write-RpFile 'a.txt' @('base')
+            git add -A
+            git commit -q -m 'test: base'
+            Add-Content -LiteralPath '.env' -Value 'literal-env-sentinel' -Encoding utf8
+            Add-Content -LiteralPath 'a.txt' -Value 'literal-visible-sentinel' -Encoding utf8
+            $env:GIT_LITERAL_PATHSPECS = '1'
+            foreach ($leg in $helperLegs) {
+                $p = Get-PackageText $leg @('--working-tree')
+                Check ($p.Exit -eq 0 -and $p.Text -notmatch 'literal-env-sentinel' -and $p.Text -match 'literal-visible-sentinel' -and $p.Text -match 'diff omitted \(M\): \.env_') `
+                    "review package ($leg) is not fooled by GIT_LITERAL_PATHSPECS" "exit=$($p.Exit) leaked=$($p.Text -match 'literal-env-sentinel') visible=$($p.Text -match 'literal-visible-sentinel')"
+            }
+        } finally {
+            $env:GIT_LITERAL_PATHSPECS = $literalBefore
+            Pop-Location
+        }
+
+        # An untracked name with a line break must abort too: read line by line it would become fragments, and
+        # a fragment such as ../outside-notes.txt would be read as a file outside the repository. A file system
+        # cannot hold such a name on every platform, so a stand-in `git` (a script on PATH for the sh leg, a
+        # function in the session for the ps1 leg) answers `ls-files` with it and forwards everything else.
+        $s5 = New-ScenarioRepo 's5'
+        Set-Content -LiteralPath (Join-Path $rpHandoff 'outside-notes.txt') -Value 'outside-file-sentinel' -Encoding utf8
+        $fakeBin = Join-Path $rpHandoff 'fakebin'
+        $realGit = (Get-Command git -CommandType Application | Select-Object -First 1).Source.Replace('\', '/')
+        $pathBefore = $env:PATH
+        Push-Location $s5
+        try {
+            Write-RpFile 'a.txt' @('base')
+            git add -A
+            git commit -q -m 'test: base'
+            New-Item -ItemType Directory -Path $fakeBin | Out-Null
+            $fakeLines = @('#!/bin/sh', 'for a in "$@"; do', '  if [ "$a" = ls-files ]; then printf ''a\n../outside-notes.txt\0''; exit 0; fi', 'done', 'exec "$FAKE_REAL_GIT" "$@"')
+            [IO.File]::WriteAllText((Join-Path $fakeBin 'git'), (($fakeLines -join "`n") + "`n"))
+            $env:FAKE_REAL_GIT = $realGit
+            foreach ($leg in $helperLegs) {
+                if ($leg -eq 'ps1') {
+                    $fakeCmd = @(
+                        ('$realGit = ''' + $realGit + ''''),
+                        'function git { if ($args -contains ''ls-files'') { ''a''; "../outside-notes.txt`0"; return }; & $realGit @args }',
+                        ('& ''' + $rootFwd + '/scripts/review-package.ps1'' --working-tree'),
+                        'exit $LASTEXITCODE'
+                    ) -join "`n"
+                    $out = @(& pwsh -NoProfile -Command $fakeCmd 2>&1)
+                } else {
+                    $env:PATH = "$fakeBin$([IO.Path]::PathSeparator)$pathBefore"
+                    $out = @(& bash "$rootFwd/scripts/review-package.sh" '--working-tree' 2>&1)
+                }
+                $code = $LASTEXITCODE
+                $env:PATH = $pathBefore
+                $raw = ($out | ForEach-Object { [string]$_ }) -join "`n"
+                $leakFiles = @(Get-ChildItem -LiteralPath $rpHandoff -Filter 'review-*.md' -File | Select-String -SimpleMatch 'outside-file-sentinel' -List)
+                Check ($code -ne 0 -and $raw -match 'line break' -and $raw -notmatch 'outside-file-sentinel' -and $leakFiles.Count -eq 0) `
+                    "review package ($leg) refuses an untracked name with a line break" "exit=$code leakedFiles=$($leakFiles.Count) raw=$($raw.Substring(0, [Math]::Min(120, $raw.Length)))"
+            }
+        } finally {
+            $env:PATH = $pathBefore
+            Remove-Item Env:FAKE_REAL_GIT -ErrorAction SilentlyContinue
+            Pop-Location
+        }
+    } finally {
+        Pop-Location
+        $env:PELIZZAI_HANDOFF_DIR = $envHandoffBefore
+        foreach ($d in @($rpRepo, $rpHandoff)) {
+            if ((Test-Path -LiteralPath $d) -and (Split-Path -Leaf $d) -like 'pelizzai-contract-rp*') { Remove-Item -LiteralPath $d -Recurse -Force }
+        }
+    }
 } catch {
     Check $false 'suite execution' $_.Exception.Message
 } finally {
