@@ -739,7 +739,7 @@ PelizzAI/
 │   ├── project-memory.mjs        project evidence retrieval and optional derived index
 │   ├── vendor/                  pinned YAML parser, license and provenance
 │   ├── test-harness-contracts.ps1  executed fixtures and structural checks (no prose regexes)
-│   ├── measure-hotpath.mjs       hot-path cost report per route (bytes vs. target; reported, not enforced)
+│   ├── measure-hotpath.mjs       hot-path cost report per route and per skill (bytes vs. target; reported, not enforced)
 │   ├── validate-skills.mjs       platform-spec validation of the skills (hard errors, no size rules)
 │   ├── pelizzai-source-repo.txt  source mode sentinel (NEVER copy to consumers)
 │   ├── task-brief.ps1|.sh
@@ -860,7 +860,10 @@ stale anchors. They are gone.
 - **Hot-path report** (`scripts/measure-hotpath.mjs` + `scripts/harness-budget.json`): the number
   that matters is not the corpus on disk — it is what the doctrine mandates reading before the
   first line of work, including the frontmatter of every skill, permanently resident. Each route
-  prints bytes, ~tokens, and the gap to its `targetBytes`. There is no ceiling: the previous
+  prints bytes, ~tokens, and the gap to its `targetBytes`. A second section lists every
+  `SKILL.md` by size, largest first, and marks those at or above `skillSizeAdvisoryBytes`
+  (20,000 B); `--json` adds `skillSizeAdvisoryBytes` and `skills: [{ path, bytes, overAdvisory }]`.
+  The mark is advisory: it never changes `ok` or the exit code. There is no ceiling: the previous
   ratchet was raised 94 times across 23 commits and sat with zero slack, which is to say it
   enforced nothing and taxed every legitimate change.
 

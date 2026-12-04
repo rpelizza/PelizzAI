@@ -158,7 +158,7 @@
     ".claude/skills/pelizzai-verify/SKILL.md": "3dbfe3fdb5bcba87dd03e3ef5c90813118706440c06ae72e77aafc9828b3a02a",
     ".claude/skills/pelizzai-verify/evals/proof-before-commit.md": "14843d0cd4ebacbedd04bd578fd4c90b2fa1a3629373224c4f3351a4cfce1a02",
     ".cursor/rules/pelizzai.mdc": "6e65b904bc5dbf0981a7014ab8244edcc4812d16bc083e57ffccea5d70485369",
-    "scripts/harness-budget.json": "04a5af5be3076f75dc47c0e5c67a6bdcbbb7ed509cc210f17160b9427f79f864",
+    "scripts/harness-budget.json": "9469bbf7ef682ddaac7a339a886ba5a0b25d2cd8107137003c90f8d52ab67bd3",
     "scripts/install-hooks.mjs": "2a10effb7be486fa6e32019d4a1322a443926ed690aebbc72bf0d90f057bde51",
     "scripts/pelizzai-core-skills.txt": "46bfeac6cadd9569f1d471ea57644ee441a87f6950dcc88f1715b585848501ff",
     "scripts/project-memory.mjs": "d3c8edefdb6f8b0de60add1ab609ac60200d6d7234a1f17c1cc9442291c4b2a9",

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, mkdirSync, writeFileSync, rmSync} from 'node:fs';
+import {mkdtempSync, mkdirSync, writeFileSync, rmSync, copyFileSync, readFileSync, readdirSync, statSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
@@ -112,4 +112,89 @@ test('broken-link: fenced blocks, inline code, anchors, externals, absolute and 
 test('broken-link: the line after a closed fence is scanned again',t=>{
   const dir=linkFixture(t,{'app-auth/references/a.md':'```\n[in](nope.md)\n```\n[out](nope2.md)\n'});
   assert.deepEqual(brokenLinks(dir).found.map(x=>x.detail),['nope2.md (line 4)']);
+});
+
+// Skill size advisory in the hot-path report: reported, never enforced.
+const meter=fileURLToPath(new URL('../../scripts/measure-hotpath.mjs',import.meta.url));
+const repoRoot=fileURLToPath(new URL('../..',import.meta.url));
+// A disposable root holding a copy of the meter, a minimal budget and one SKILL.md per entry of
+// `sizes` (name -> exact bytes). The meter resolves its budget beside itself, so the sandbox is how
+// a test supplies a different advisory without adding a CLI option.
+function meterFixture(t,sizes,budgetPatch={}) {
+  const dir=fixture(t);mkdirSync(join(dir,'scripts'));
+  copyFileSync(meter,join(dir,'scripts/measure-hotpath.mjs'));
+  writeFileSync(join(dir,'scripts/harness-budget.json'),JSON.stringify({
+    metadataFrom:'.claude/skills',fragments:{},
+    routes:[{id:'conceptual',label:'x',fragments:[],metadata:true,head:[],targetBytes:1}],
+    skillSizeAdvisoryBytes:20000,...budgetPatch,
+  }));
+  for(const [name,bytes] of Object.entries(sizes)) {
+    mkdirSync(join(dir,'.claude/skills',name),{recursive:true});
+    const head=`---\nname: ${name}\ndescription: Use for ${name}.\n---\n`;
+    writeFileSync(join(dir,'.claude/skills',name,'SKILL.md'),head+'x'.repeat(bytes-head.length));
+  }
+  return dir;
+}
+const meterRun=(dir,...flags)=>spawnSync(process.execPath,[join(dir,'scripts/measure-hotpath.mjs'),...flags],{encoding:'utf8',cwd:dir});
+const SIZES={'sk-small':5000,'sk-below':19999,'sk-at':20000,'sk-above':20001};
+
+// kills: the `skills` list or `skillSizeAdvisoryBytes` missing from --json; the advisory not read from the budget.
+test('hot-path --json lists every skill by size, descending, flagging those at or above the advisory',t=>{
+  const dir=meterFixture(t,SIZES);
+  const result=meterRun(dir,'--json');assert.equal(result.status,0,result.stderr);
+  const report=JSON.parse(result.stdout);
+  assert.equal(report.skillSizeAdvisoryBytes,20000);
+  assert.deepEqual(report.skills,[
+    {path:'.claude/skills/sk-above/SKILL.md',bytes:20001,overAdvisory:true},
+    {path:'.claude/skills/sk-at/SKILL.md',bytes:20000,overAdvisory:true},
+    {path:'.claude/skills/sk-below/SKILL.md',bytes:19999,overAdvisory:false},
+    {path:'.claude/skills/sk-small/SKILL.md',bytes:5000,overAdvisory:false},
+  ]);
+});
+// kills: the section missing from the text report; the threshold marked with > instead of >=; bytes not listed.
+test('hot-path text report has a skill-size section that marks skills at or above the advisory',t=>{
+  const dir=meterFixture(t,SIZES);
+  const result=meterRun(dir);assert.equal(result.status,0,result.stderr);
+  const lines=result.stdout.split('\n');
+  const start=lines.findIndex(l=>/skill size/i.test(l));
+  assert.notEqual(start,-1,result.stdout);
+  const rows=lines.slice(start+1).filter(l=>l.includes('SKILL.md'));
+  assert.deepEqual(rows.map(l=>/sk-[a-z]+/.exec(l)[0]),['sk-above','sk-at','sk-below','sk-small']);
+  assert.deepEqual(rows.map(l=>/advisory/.test(l.replace(/^.*SKILL\.md/,''))),[true,true,false,false]);
+  assert.match(rows[0],/20,001/);assert.match(rows[3],/5,000/);
+});
+// kills: size influencing `ok` or the exit code (an advisory low enough that every skill is over it).
+test('hot-path exit code and ok do not depend on skill size',t=>{
+  const dir=meterFixture(t,SIZES,{skillSizeAdvisoryBytes:1});
+  for(const flags of [[],['--json']]) {
+    const result=meterRun(dir,...flags);assert.equal(result.status,0,result.stderr);
+  }
+  const report=JSON.parse(meterRun(dir,'--json').stdout);
+  assert.equal(report.ok,true);
+  assert.equal(report.skills.every(s=>s.overAdvisory),true);
+});
+// kills: a missing or non-numeric advisory silently becoming NaN/undefined and flagging nothing.
+test('hot-path treats an unusable skillSizeAdvisoryBytes as an unusable budget (exit 2)',t=>{
+  for(const bad of [undefined,0,-1,'20000',null]) {
+    const dir=meterFixture(t,SIZES,{skillSizeAdvisoryBytes:bad});
+    const result=meterRun(dir,'--json');assert.equal(result.status,2,String(bad));
+    assert.match(result.stderr,/skillSizeAdvisoryBytes/);
+  }
+});
+// kills: a skill missing from the list; a marked set that differs from the real file sizes.
+test('hot-path on the real repo lists every SKILL.md and marks exactly the ones at or above the advisory',()=>{
+  const result=spawnSync(process.execPath,[meter,'--json'],{encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+  const report=JSON.parse(result.stdout);
+  const advisory=JSON.parse(readFileSync(join(repoRoot,'scripts/harness-budget.json'),'utf8')).skillSizeAdvisoryBytes;
+  assert.equal(report.skillSizeAdvisoryBytes,advisory);
+  const expected=readdirSync(join(repoRoot,'.claude/skills'))
+    .map(name=>join(repoRoot,'.claude/skills',name,'SKILL.md'))
+    .filter(file=>{try{return statSync(file).isFile();}catch{return false;}})
+    .map(file=>({path:file.slice(repoRoot.length).replaceAll('\\','/').replace(/^\//,''),bytes:statSync(file).size}));
+  assert.ok(expected.length>0);
+  assert.deepEqual(report.skills.map(s=>s.path).sort(),expected.map(s=>s.path).sort());
+  const over=report.skills.filter(s=>s.overAdvisory).map(s=>s.path).sort();
+  assert.deepEqual(over,expected.filter(s=>s.bytes>=advisory).map(s=>s.path).sort());
+  for(const s of report.skills) assert.equal(s.bytes,expected.find(e=>e.path===s.path).bytes);
 });
