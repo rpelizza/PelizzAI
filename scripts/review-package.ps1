@@ -10,6 +10,10 @@
 # Prints the written path. The reviewer reads the FILE - the diff is never pasted into
 # the coordinator's context.
 #
+# A path whose NAME looks sensitive (.env, keys, credentials...) never has its content in the
+# package, whether it is untracked or a modified, added, deleted or renamed path of a diff
+# (staged or not, working-tree or range mode): an omission line with path and status replaces it.
+#
 # Blocks use a 4-backtick fence: diffs of .md files contain ``` and would break
 # a 3-backtick fence.
 #
@@ -26,6 +30,8 @@ $Head = if ($args.Count -ge 2) { [string]$args[1] } else { '' }
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+# git writes UTF-8; without this the console code page would garble non-ASCII names and diff text.
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 function Fail([string]$Message) {
   [Console]::Error.WriteLine("review-package: $Message")
@@ -72,16 +78,19 @@ while (Test-Path -LiteralPath $outPath) {
 }
 $now = Get-Date -Format 'yyyy-MM-dd HH:mm'
 
-function Add-Block([System.Collections.Generic.List[string]]$List, [string]$Title, [string]$Fence, $Body) {
+# $After: lines placed right after the closing fence (the omission lines of a diff block).
+function Add-Block([System.Collections.Generic.List[string]]$List, [string]$Title, [string]$Fence, $Body, $After = @()) {
   $List.Add("## $Title")
   $List.Add('')
   $List.Add('````' + $Fence)
   foreach ($l in @($Body)) { if ($null -ne $l) { $List.Add([string]$l) } }
   $List.Add('````')
+  foreach ($l in @($After)) { $List.Add([string]$l) }
   $List.Add('')
 }
 
-function Test-SensitiveUntracked([string]$Path) {
+# Sensitive by NAME, for every path the package would show: untracked content and every changed path of a diff.
+function Test-SensitivePath([string]$Path) {
   $leaf = [IO.Path]::GetFileName($Path).ToLowerInvariant()
   if ($leaf -in @('.env.example', '.env.sample', '.env.template')) { return $false }
   if ($leaf -eq '.env' -or $leaf.StartsWith('.env.')) { return $true }
@@ -90,19 +99,80 @@ function Test-SensitiveUntracked([string]$Path) {
   return ([IO.Path]::GetExtension($leaf) -in @('.pem', '.key', '.p12', '.pfx'))
 }
 
+# NUL-separated git output (-z) as an array of fields; names come out raw, never quoted.
+function Split-Nul($Output) {
+  return @((@($Output) -join "`n") -split "`0" | Where-Object { $_ -ne '' -and $_ -ne "`n" })
+}
+
+# Every `git diff` of the package goes through here: raw names (quotepath off), paths relative to the root
+# whatever diff.relative says, and pathspec magic honoured whatever GIT_LITERAL_PATHSPECS says (the exclusions
+# below are `:(top,exclude,literal)` pathspecs; a literal-pathspecs environment would turn them into file names).
+function Invoke-GitDiff([string[]]$GitArgs) {
+  git --no-literal-pathspecs -c core.quotepath=off -c diff.relative=false diff @GitArgs
+}
+
+# Lists the changed paths of `git diff -M <Selector>` (NUL-separated name-status, rename detection forced on,
+# so a rename is ONE change: if either name is sensitive both are excluded, otherwise the plain name would show
+# the file as new content) and, for each sensitive change, adds its pathspecs to $Excludes and an omission line
+# (path and status, never content) to $Omitted. Changes already excluded by an earlier scan add nothing, and
+# a $Quiet scan only adds exclusions: the omission line belongs to the block that shows the change.
+# A path holding a line break (or any unexpected field) aborts: the listing could no longer be trusted.
+function Add-SensitiveScan([string[]]$Selector, $Excludes, $Omitted, [bool]$Quiet = $false) {
+  $raw = @(Invoke-GitDiff (@('-z', '-M', '--name-status') + $Selector))
+  if ($raw.Count -gt 1) { Fail 'a changed path contains a line break; the diff cannot be filtered safely' }
+  $fields = Split-Nul $raw
+  $i = 0
+  while ($i -lt $fields.Count) {
+    $st = $fields[$i]
+    if ($st -notmatch '^[ACDMRTUX][0-9]*$') { Fail 'unexpected git diff listing; the diff cannot be filtered safely' }
+    $count = if ($st -match '^[RC]') { 2 } else { 1 }
+    if ($i + $count -ge $fields.Count) { Fail 'unexpected git diff listing; the diff cannot be filtered safely' }
+    $paths = @($fields[($i + 1)..($i + $count)])
+    $i += $count + 1
+    if (@($paths | Where-Object { Test-SensitivePath $_ }).Count -gt 0) {
+      $added = $false
+      foreach ($p in $paths) {
+        $spec = ":(top,exclude,literal)$p"
+        if (-not $Excludes.Contains($spec)) { $Excludes.Add($spec); $added = $true }
+      }
+      if ($added -and -not $Quiet) { $Omitted.Add("_potentially sensitive path — diff omitted ($st): $($paths -join ' -> ')_") }
+    }
+  }
+}
+
+# Runs `git diff -M <Format> <Selector>` WITHOUT the sensitive paths and returns the diff lines plus the
+# omission lines. When $ExtraScan names a revision, the changes against it are scanned too (unstaged block).
+function Get-GuardedDiff([string]$Format, [string[]]$Selector = @(), [string]$ExtraScan = '') {
+  $excludes = [System.Collections.Generic.List[string]]::new()
+  $omitted = [System.Collections.Generic.List[string]]::new()
+  Add-SensitiveScan $Selector $excludes $omitted
+  if ($ExtraScan) { Add-SensitiveScan @($ExtraScan) $excludes $omitted $true }
+  $lines = @(Invoke-GitDiff (@('-M', $Format) + $Selector + @('--') + @($excludes)))
+  return @{ Lines = $lines; Omitted = @($omitted) }
+}
+
 $content = [System.Collections.Generic.List[string]]::new()
 if ($workingTree) {
   $content.Add('# Review package - working tree')
   $content.Add('')
   $content.Add("> Generated at $now. Working-tree changes not yet committed.")
   $content.Add('')
-  Add-Block $content 'git status --short' 'text' (git status --short)
-  Add-Block $content 'Staged - git diff --cached -U10' 'diff' (git diff --cached -U10)
-  Add-Block $content 'Unstaged - git diff -U10' 'diff' (git diff -U10)
+  Add-Block $content 'git status --short' 'text' (git -c core.quotepath=off status --short)
+  $staged = Get-GuardedDiff '-U10' @('--cached')
+  Add-Block $content 'Staged - git diff --cached -U10' 'diff' $staged.Lines $staged.Omitted
+  # The unstaged diff only knows the index names: a sensitive file renamed in the index and edited again would
+  # show up under its plain new name. The changes against HEAD pair the rename, so they are scanned too.
+  git rev-parse --verify --quiet HEAD *> $null
+  $unstaged = Get-GuardedDiff '-U10' @() $(if ($LASTEXITCODE -eq 0) { 'HEAD' } else { '' })
+  Add-Block $content 'Unstaged - git diff -U10' 'diff' $unstaged.Lines $unstaged.Omitted
   $content.Add('## New files (untracked) - content')
   $content.Add('')
   # Excludes the handoff directory itself (the package being written does not go into the package).
-  $untracked = @(git ls-files --others --exclude-standard | Where-Object { $_ -notlike 'pelizzai/data/handoffs/*' })
+  # NUL-separated (-z): names with non-ASCII bytes come out raw instead of quoted with octal escapes.
+  # A name with a line break aborts (same guard as the diff listing; the .sh would read it in fragments).
+  $untrackedRaw = @(git ls-files --others --exclude-standard -z)
+  if ($untrackedRaw.Count -gt 1) { Fail 'a changed path contains a line break; the diff cannot be filtered safely' }
+  $untracked = @(Split-Nul $untrackedRaw | Where-Object { $_ -notlike 'pelizzai/data/handoffs/*' })
   if ($untracked.Count -gt 0) {
     foreach ($f in $untracked) {
       $content.Add("### $f")
@@ -114,7 +184,7 @@ if ($workingTree) {
         $content.Add('')
         continue
       }
-      if (Test-SensitiveUntracked $f) {
+      if (Test-SensitivePath $f) {
         $content.Add('_potentially sensitive file — content omitted; review the path locally._')
         $content.Add('')
         continue
@@ -144,8 +214,10 @@ if ($workingTree) {
   $content.Add("> Generated at $now. Final range: BASE = base-sha persisted in the state - never HEAD~1.")
   $content.Add('')
   Add-Block $content "Commits ($Base..$Head)" 'text' (git log --oneline "$Base..$Head")
-  Add-Block $content 'git diff --stat' 'text' (git diff --stat "$Base" "$Head")
-  Add-Block $content 'git diff -U10' 'diff' (git diff -U10 "$Base" "$Head")
+  $stat = Get-GuardedDiff '--stat' @($Base, $Head)
+  Add-Block $content 'git diff --stat' 'text' $stat.Lines $stat.Omitted
+  $range = Get-GuardedDiff '-U10' @($Base, $Head)
+  Add-Block $content 'git diff -U10' 'diff' $range.Lines $range.Omitted
 }
 
 Set-Content -LiteralPath $outPath -Value ($content -join "`n") -Encoding utf8
