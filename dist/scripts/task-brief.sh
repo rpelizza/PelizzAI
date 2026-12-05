@@ -4,8 +4,7 @@
 # Usage: sh scripts/task-brief.sh <plan-path> <N>
 #
 # Extracts from the plan (pelizzai/plans/*.md) the text of Task N — from the
-# "### Task N: ..." header to the next "Task M" header of the same level, a header of a
-# higher level, or EOF —
+# "### Task N: ..." header to the next header of the same (or higher) level or EOF —
 # PLUS the "Global Constraints" block from the plan header (every task inherits it),
 # and writes it to the safe handoff dir (gitignored in the consumer; temp in source mode).
 # Prints the written path. Fails with a clear message if the plan does not exist
@@ -53,22 +52,15 @@ GC=$(awk '
   in_block { print }
 ' "$PLAN")
 
-# Task N: from its "Task N" header (any level, 1-6; the plan template uses ###) to the next "Task M" header
-# of the SAME level, or the next header of a HIGHER level (fewer #), or EOF — all OUTSIDE code fences.
-# Same-level headers that are not a task (e.g. "### Acceptance criteria") and deeper headers stay inside the task.
+# Task N: from the "### Task N" header to the next header of level <= 3 (OUTSIDE code fences) or EOF.
 TASK=$(awk -v n="$N" '
-  function heading_level(s) {
-    if (match(s, /^#+/) && RLENGTH <= 6 && substr(s, RLENGTH + 1, 1) ~ /[ \t]/) return RLENGTH
-    return 0
-  }
   /^```/ { in_fence = !in_fence }
-  { lvl = in_fence ? 0 : heading_level($0) }
-  in_task && lvl > 0 && (lvl < task_lvl || (lvl == task_lvl && $0 ~ /^#+[ \t]+Task[ \t]+[0-9]+([^0-9]|$)/)) { exit }
-  !in_task && lvl > 0 && $0 ~ ("^#+[ \t]+Task[ \t]+" n "([^0-9]|$)") { in_task = 1; task_lvl = lvl }
+  in_task && !in_fence && ($0 ~ /^# / || $0 ~ /^## / || $0 ~ /^### /) { exit }
+  !in_task && !in_fence && $0 ~ ("^###[ \t]+Task[ \t]+" n "([^0-9]|$)") { in_task = 1 }
   in_task { print }
 ' "$PLAN")
 
-[ -n "$TASK" ] || fail "Task $N not found in $PLAN (expected a header like '### Task $N: ...')"
+[ -n "$TASK" ] || fail "Task $N not found in $PLAN (expected a header '### Task $N: ...')"
 
 OUT_DIR=$(handoff_dir)
 mkdir -p "$OUT_DIR"

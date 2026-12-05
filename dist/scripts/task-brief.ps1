@@ -4,8 +4,7 @@
 # Usage: pwsh scripts/task-brief.ps1 <plan-path> <N>
 #
 # Extracts from the plan (pelizzai/plans/*.md) the text of Task N - from the
-# "### Task N: ..." header to the next "Task M" header of the same level, a header of a
-# higher level, or EOF -
+# "### Task N: ..." header to the next header of the same (or higher) level or EOF -
 # PLUS the "Global Constraints" block from the plan header (every task inherits it),
 # and writes it to the safe handoff dir: pelizzai/data/handoffs when the bootstrap proved the ignore,
 # or the system temp (source mode/project without bootstrap).
@@ -67,26 +66,21 @@ foreach ($line in $lines) {
   if ($inGc) { $gc.Add($line) }
 }
 
-# Task N: from its "Task N" header (any level, 1-6; the plan template uses ###) to the next "Task M" header
-# of the SAME level, or the next header of a HIGHER level (fewer #), or EOF - all OUTSIDE code fences.
-# Same-level headers that are not a task (e.g. "### Acceptance criteria") and deeper headers stay inside the task.
+# Task N: from the "### Task N" header to the next header of level <= 3 (OUTSIDE code fences) or EOF.
 $task = [System.Collections.Generic.List[string]]::new()
 $inTask = $false
-$taskLevel = 0
 $inFence = $false
 foreach ($line in $lines) {
   if ($line -match '^```') { $inFence = -not $inFence }
-  $level = 0
-  if (-not $inFence -and $line -match '^(#{1,6})[ \t]') { $level = $Matches[1].Length }
   if (-not $inTask) {
-    if ($level -gt 0 -and $line -match "^#+[ \t]+Task[ \t]+$TaskNumber(\D|$)") { $inTask = $true; $taskLevel = $level; $task.Add($line) }
+    if (-not $inFence -and $line -match "^###\s+Task\s+$TaskNumber\b") { $inTask = $true; $task.Add($line) }
     continue
   }
-  if ($level -gt 0 -and ($level -lt $taskLevel -or ($level -eq $taskLevel -and $line -match '^#+[ \t]+Task[ \t]+[0-9]+(\D|$)'))) { break }
+  if (-not $inFence -and $line -match '^#{1,3}\s') { break }
   $task.Add($line)
 }
 
-if (-not $inTask) { Fail "Task $TaskNumber not found in $PlanPath (expected a header like '### Task ${TaskNumber}: ...')" }
+if (-not $inTask) { Fail "Task $TaskNumber not found in $PlanPath (expected a header '### Task ${TaskNumber}: ...')" }
 
 $outDir = Get-HandoffDir
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
