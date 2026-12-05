@@ -129,7 +129,7 @@ Algorithm:
 4. Without an unambiguous candidate, show the existing refs and ask for the base. Never create
    `develop` as a harness convention.
 5. With an unambiguous, current candidate, present ref + SHA with a recommendation and ask one
-   question: "Confirm this base?". Wait. In the light tracks (tweak/bug), do not open a separate
+   question: "Confirm this base?". Wait. In the light tracks (tweak/bug/spike), do not open a separate
    question: hand the recommended base (ref + SHA) and the suggested name to the head skill's
    compact confirm, which ratifies everything in a single line; a base without an unambiguous
    candidate (step 4) still stops here. A materially different base is an explicit restart;
@@ -160,7 +160,7 @@ present the local ref's age/limitation and ask for confirmation; do not pretend 
 
 After ratifying the base, derive `<type>/<kebab-slug>` (ASCII, lowercase, up to 50 characters).
 Present the recommended name with the reason and ask a single question: "Confirm this name?". In
-the light tracks (tweak/bug), the recommended name travels in the head skill's compact confirm
+the light tracks (tweak/bug/spike), the recommended name travels in the head skill's compact confirm
 instead of a separate question — the line's "ok" IS the ratification of base + name. Only create
 the branch after an affirmative answer. Never lock in name/base silently. The type comes from the
 real effect:
@@ -174,6 +174,7 @@ real effect:
 | tests only | `test` |
 | tooling/config/deps | `chore`, `build`, or `ci` |
 | performance | `perf` |
+| spike (throwaway probe) | `spike` |
 
 ## 5. Open the branch before planning
 

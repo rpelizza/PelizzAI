@@ -114,8 +114,10 @@ swap the ratified mode on your own.
 
 **If the user explicitly asked for teammates but the feature is disabled:** explain how to enable it and offer the fallback. Do not enable it on your own without confirmation.
 
+Detection never reads the global `~/.claude/settings.json`; if the user wants the flag there, they add it themselves (a safe merge would require reading it).
+
 ```json
-// .claude/settings.json (or ~/.claude/settings.json)
+// .claude/settings.json
 {
 	"env": {
 		"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"

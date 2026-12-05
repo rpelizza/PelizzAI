@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Run long or dynamic executions as a **macro loop** in which every iteration restarts from **current reality** — not from the previous iteration's snapshot. It is the formal lens of the harness's execution loop (`pelizzai-loop`, `pelizzai-execute`) and of the `pelizzai-router`'s Sync & delta.
+Run long or dynamic executions as a **macro loop** in which every iteration restarts from **current reality** — not from the previous iteration's snapshot. It is the formal lens of the harness's execution loop (`pelizzai-loop`, `pelizzai-execute`) and of the `pelizzai-router`'s task-start observation (§6, "observe reality before proposing").
 
 ## Core principle
 
@@ -70,6 +70,6 @@ Run long or dynamic executions as a **macro loop** in which every iteration rest
 
 - `pelizzai-loop` — the DoD and the stop-on-doubt rule are this loop's boundaries.
 - `pelizzai-execute` — the per-task macro loop IS an OODA loop (observe evidence → orient against the plan → decide the next task/fix → act via the recorded strategy + review).
-- `pelizzai-router` (Sync & delta) — the task-start Observe: the git delta since the last task.
+- `pelizzai-router` §6 (observe reality before proposing) — the task-start Observe: the git delta since the last task.
 - `pelizzai-diagnose` — uses OODA only as a macro lens when the investigation genuinely requires rounds; a direct cause or a short deterministic bug does not need it.
 - ReAct — the micro-cycle inside Act. Verification — confirms the DoD before leaving the loop.

@@ -4,16 +4,16 @@ The protocol each task follows during the execution of a plan, valid in all thre
 subagents, inline). The proof and the shape of the review vary by artifact and risk; the scope,
 quality, and evidence gates remain observable.
 
-1. [Autonomy between tasks and the material-gap stop](#0-autonomy-between-tasks-and-the-material-gap-stop)
-2. [Self-sufficient briefing](#1-self-sufficient-briefing-by-file-when-the-scripts-exist-by-pasting-otherwise)
-3. [Choosing the strategy by artifact](#2-choosing-the-strategy-by-artifact) — including test scope
-4. [Task review: one independent reviewer, both verdicts](#3-task-review-one-independent-reviewer-both-verdicts)
-5. [Member status](#4-member-status)
-6. [Review-loop circuit breaker](#5-review-loop-circuit-breaker) — five rounds, then adjudication
-7. [Commit as a gate](#6-commit-as-a-gate)
-8. [Advancing the cursor](#7-advancing-the-cursor)
-9. [Model selection per role](#8-model-selection-per-role) — tier by role, ratified
-10. [Phase timing](#9-phase-timing-lightweight-instrumentation)
+0. [Autonomy between tasks and the material-gap stop](#0-autonomy-between-tasks-and-the-material-gap-stop)
+1. [Self-sufficient briefing](#1-self-sufficient-briefing-by-file-when-the-scripts-exist-by-pasting-otherwise)
+2. [Choosing the strategy by artifact](#2-choosing-the-strategy-by-artifact) — including test scope
+3. [Task review: one independent reviewer, both verdicts](#3-task-review-one-independent-reviewer-both-verdicts)
+4. [Member status](#4-member-status)
+5. [Review-loop circuit breaker](#5-review-loop-circuit-breaker) — five rounds, then adjudication
+6. [Commit as a gate](#6-commit-as-a-gate)
+7. [Advancing the cursor](#7-advancing-the-cursor)
+8. [Model selection per role](#8-model-selection-per-role) — tier by role, ratified
+9. [Phase timing](#9-phase-timing-lightweight-instrumentation)
 
 ## 0. Autonomy between tasks and the material-gap stop
 

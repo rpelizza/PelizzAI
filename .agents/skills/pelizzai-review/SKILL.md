@@ -180,7 +180,10 @@ These rules protect the review's independence (the other skills reference this s
 
 ```text
 - NEVER instruct the reviewer about what NOT to flag, nor pre-classify severity in the prompt —
-  if the prompt you are writing contains "do not flag…", you are pre-judging the review.
+  if the prompt you are writing contains "do not flag…", you are pre-judging the review. The
+  template's own standing valves (e.g. skipping what lint/formatter already enforce) are the same
+  for every review and are not this rule's target: the rule stops the coordinator from tailoring
+  the exclusions to this diff.
 - A finding caused by the plan ITSELF (the implementation followed what the plan mandated) goes up
   to the human — whoever wrote the plan does not grade their own work.
 - Minors accumulate in a LEDGER and are triaged at the final review — a roll-up nobody reads is a

@@ -120,7 +120,7 @@ What exists — never a license to route from here; the choice belongs to `peliz
 Overlays do not replace the head skill:
 
 - UI/UX/CSS/component/screen → `pelizzai-interface`;
-- auth/input/SQL/upload/secret/dependency/sensitive surface → `pelizzai-security` at review;
+- any sensitive surface in `pelizzai-security` §When (auth, input, queries, secrets, uploads, dependencies, …) → `pelizzai-security` before final validation (review can also promote it);
 - project patterns → domain skills from the catalog (when in doubt whether a domain skill applies to the task, include it: the cost of including is lower than the cost of ignoring a project rule);
 - new human documentation → `pelizzai-docs` when it is part of the scope.
 

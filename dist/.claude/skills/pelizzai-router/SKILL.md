@@ -34,7 +34,7 @@ the first mutation. Effect, not size, decides whether the kickoff gate stops.
 | --- | --- | --- | --- |
 | broken, error, failure, "it doesn't work", "stop guessing" | `bug` | `pelizzai-diagnose` | compact confirm → oracle → fix → `pelizzai-verify` → `pelizzai-finish` |
 | a local change with no new rule, contract, or surface (text, label, color, a field on an existing screen, an obvious config, a behavior-preserving local refactor) | `tweak` | `pelizzai-quick-fix` | compact confirm → change + proof → `pelizzai-verify` → `pelizzai-finish` |
-| "can we…", "is it viable…", answered cheaper by a throwaway probe than by debate | `spike` | `pelizzai-experiment` | probe → verdict → the real work re-enters here |
+| "can we…", "is it viable…", answered cheaper by a throwaway probe than by debate | `spike` | `pelizzai-experiment` | compact confirm → probe → verdict → the real work re-enters here |
 | review of a diff, working tree, branch, or PR | `review` | `pelizzai-review` | verdict; no state |
 | codebase-wide review of architecture, debt, or seams | `review` | `pelizzai-architecture` | findings; no state |
 | a Git conflict in progress | — | `pelizzai-merge-recovery` | resolution → the interrupted flow resumes |
@@ -80,7 +80,7 @@ the user's explicit waiver, recorded in the plan header.
 | Signal in the request or the diff | Overlay |
 | --- | --- |
 | screen, component, CSS, layout, UX, accessibility | `pelizzai-interface`, from design through visual QA |
-| auth, external input, SQL, upload, secret, CORS, SSRF, dependency | `pelizzai-security` before final validation |
+| any sensitive surface in `pelizzai-security` §When (auth, external input, queries, secrets/PII, uploads, network/URLs, dependencies, integrity, logging, failure handling) | `pelizzai-security` before final validation |
 | project-specific patterns | domain skills from `pelizzai/domain-skills.md` (source repo: its own rules) |
 | human documentation in scope | `pelizzai-docs` before final validation |
 
@@ -93,18 +93,19 @@ Before the kickoff gate, when a mutating request still has an open scope, UX, ar
 or data reading, run [references/proposal-stress.md](references/proposal-stress.md): ≤6 bullets of
 material assumptions, gaps, risks, and alternatives. It feeds the **Discovery** line of the gate; each
 gap that belongs to the user is later closed by `pelizzai-interview`, one question at a time. In
-`read-only` and in a tweak or bug with a stated contract it collapses to nothing; in `bounded` to one
+`read-only` and in a tweak, bug, or spike with a stated contract it collapses to nothing; in `bounded` to one
 line ("no material gaps; stated contract: …"); in greenfield it never collapses. Under a closed briefing
 (SUBAGENT-STOP / TEAM-MEMBER-STOP), skip it and escalate open decisions to the coordinator.
 
 ## 5. Kickoff gate
 
-Every mutating route that will produce a plan, a spec, or a probe stops here — `bounded` included.
-Two routes do not: a **tweak** or a **bug** whose goal and acceptance the user already stated hands
-off directly, and the head skill's one-line compact confirm (branch, base, isolation, mode, commits,
-all named, one "ok") **is** the kickoff of that track — one stop before the first write, never two. A
-tweak or bug whose contract is still open, or that the proposal analysis promotes, stops here like
-the others. `read-only` review, analysis, or explanation informs the route and proceeds. The router
+Every mutating route that will produce a plan or a spec stops here — `bounded` included.
+Three routes do not: a **tweak**, a **bug**, or a **spike** (a feasibility question whose probe is
+throwaway) whose goal and acceptance the user already stated — for a spike, the question is the
+goal — hands off directly, and the head skill's one-line compact confirm (branch, base, isolation,
+mode, commits or probe timebox and destination, all named, one "ok") **is** the kickoff of that
+track — one stop before the first write, never two. A tweak, bug, or spike whose contract is still
+open, or that the proposal analysis promotes, stops here like the others. `read-only` review, analysis, or explanation informs the route and proceeds. The router
 is the sole issuer of this block; the head skill is the sole issuer of the compact confirm.
 
 ```text
@@ -129,16 +130,17 @@ When the user seems non-technical or the intent admits two material readings, th
 re-presents the understanding in plain words and `audience: layperson` is recorded.
 
 Setup stays out of this block. Compute the recommendation silently — `isolation: branch`,
-`execution-mode: inline`, `commit-strategy: granular` for tweak, bug, and `bounded`; a worktree and
+`execution-mode: inline` for tweak, bug, spike, and `bounded`, plus `commit-strategy: granular` for all
+but the spike (a throwaway probe commits nothing; anything absorbed goes through the normal implementation cycle); a worktree and
 subagents/team only for truly independent fronts, `squash-final` only when the intermediate history has
 no value; a value ratified in `pelizzai/profile.md` §Ratified execution defaults replaces the default —
-and hand it over: the tweak/bug head skill emits the **one-line compact confirm**; tracks with a plan
+and hand it over: the tweak/bug/spike head skill emits the **one-line compact confirm**; tracks with a plan
 ratify at the **post-plan setup gate** of `pelizzai-execute`, after its capability check filters modes. The router
 never applies `worktree` or `squash-final` on its own and never repeats the question.
 
 ## 6. Hand off
 
-After the "yes" — immediately, for a tweak or bug with a stated contract — **Call the Skill tool with
+After the "yes" — immediately, for a tweak, bug, or spike with a stated contract — **Call the Skill tool with
 the head skill's name** — exactly one — and pass what you understood: the row, lane, effect, overlays,
 audience, the state read, and the recommended setup. Announcing the head skill in prose and working on
 is the measured failure; the hop is an invocation. In a
@@ -177,7 +179,7 @@ and the trigger battery (`tests/trigger`, `--runs 5`, compared A/B against the p
 ## Final instruction
 
 Classify the effect, find the row, derive lane and overlays, run the proposal analysis when a material
-reading is open, and **Call the Skill tool with the head skill's name**: right away for a tweak or bug
+reading is open, and **Call the Skill tool with the head skill's name**: right away for a tweak, bug, or spike
 with a stated contract (its compact confirm is the stop), only after an explicit "yes" at the kickoff
 gate for every other mutating route. Greenfield always discovers, specifies, stress-tests, and plans
 before implementing. The route is the harness's recommendation; the decision is the user's.

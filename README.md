@@ -205,7 +205,7 @@ written later, at **GATE 3** — the post-plan setup gate — after the structur
 answered one question at a time: isolation (branch or worktree), execution mode (inline ·
 subagents · `team`, filtered by demonstrated capabilities), commit strategy (granular by default;
 `squash-final` only on explicit request), and the executor's model tier. On the short routes
-(tweak, bug) the same decisions collapse into a compact one-line confirm — still answered, never
+(tweak, bug, spike) the same decisions collapse into a compact one-line confirm — still answered, never
 defaulted.
 
 In **Codex**, required decisions use numbered options in the chat and end the turn. The harness

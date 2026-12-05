@@ -8,8 +8,7 @@ description: "Use when an approved plan is ready to implement: 'execute the plan
 ## Goal
 
 Execute an approved plan with **per-task discipline**: each task gets the test/validation
-strategy suited to its artifact, passes the spec + quality lenses under the proportional review
-profile, and only then is
+strategy suited to its artifact, passes the spec + quality lenses in one review whose depth follows the task's risk, and only then is
 consolidated. At the end, overlays that may write run before the content is sealed by
 review, suite, and checklist. The skill keeps resumable state and prevents integrating content
 different from what was validated.
@@ -273,7 +272,7 @@ flowchart TD
     CY --> T[Implement with per-artifact strategy\n+ domain + overlays]
     T --> RV[Task review\none dispatch, two verdicts]
     RV --> Q{Approved by both?}
-    Q -- No --> FX[Fix and re-review\ncircuit breaker: 5 rounds/stage]
+    Q -- No --> FX[Fix and re-review\ncircuit breaker: 5 rounds/task]
     FX --> RV
     Q -- Yes --> CM[Coordinator advances the local cursor AND consolidates\na single task commit, cursor not included]
     CM --> MORE{More tasks?}
@@ -307,8 +306,8 @@ clean, proceed.
 
 ## Per-task cycle
 
-The detailed protocol — self-sufficient briefing, per-artifact strategy, proportional review
-with two lenses, circuit breaker, and commit as a gate — lives in
+The detailed protocol — self-sufficient briefing, per-artifact strategy, one review at the
+risk's depth with two lenses, circuit breaker, and commit as a gate — lives in
 **[references/task-cycle.md](references/task-cycle.md)**. Summary:
 
 ```text
@@ -354,7 +353,7 @@ and commit are serialized by the coordinator in every case.
 
 ## Subagents mode
 
-Use `pelizzai-subagents`. One **fresh subagent per task**, dispatched by the coordinator, with isolated context. The coordinator routes, applies the review profile, and consolidates. Continuous execution between tasks; no per-task pause.
+Use `pelizzai-subagents`. One **fresh subagent per task**, dispatched by the coordinator, with isolated context. The coordinator routes, dispatches the one review at the task's recorded depth, and consolidates. Continuous execution between tasks; no per-task pause.
 
 ## Inline mode
 
@@ -371,7 +370,7 @@ when the front cannot continue without the answer.
 
 ## Context hygiene
 
-The general rule (safe zone, phases, "handoff forks; compact continues") lives in `pelizzai-core`. In plan execution, apply it like this:
+The general rule (phases, boundaries, handoff versus compaction) lives in `pelizzai-continuity` (`references/phase-boundaries.md`). In plan execution, apply it like this:
 
 ```text
 - Safe zone: ~120k tokens. Beyond that quality degrades — plan the phase boundaries
@@ -440,7 +439,7 @@ block to `history/` (lossless), any condensation of content is propose-confirm.
 
 **At the delivery edges** — sealing `delivered`, and opening the next task on top of a delivered
 one — the cursor migrates and the previous delivery is reconciled. That contract lives in
-[references/delivery-seal.md](references/delivery-seal.md) (~800 tokens); it fires at closeout, never
+[references/delivery-seal.md](references/delivery-seal.md); it fires at closeout, never
 between two tasks of the same plan.
 
 ## Loop until delivery (adaptive control)
@@ -504,7 +503,7 @@ When the tasks are finished, the coordinator validates the whole delivery. The o
 Re-evaluate `base-sha..HEAD` and run, when applicable, **before** the final review:
 
 ```text
-- pelizzai-security: auth, input, SQL/query, secret, upload, dependency, authorization, etc.;
+- pelizzai-security: any sensitive surface in its §When list;
 - pelizzai-interface: anti-slop requirements during implementation + running app, states and
   viewports in the visual validation;
 - pelizzai-docs: documentation required for a new stable surface.

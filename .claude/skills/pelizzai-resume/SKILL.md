@@ -1,6 +1,6 @@
 ---
 name: pelizzai-resume
-description: "Use to continue where work left off: interruption, crash, orphaned worktree, wrong directory, or Git and the task record disagreeing. Reconciles read-only first; never stashes, resets, or deletes."
+description: "Use to continue where work left off: interruption, crash, orphaned worktree, wrong directory, or Git and the task record disagreeing. Reconciles read-only first; never stashes without confirmation, resets, or deletes."
 ---
 
 # PelizzAI Resume
@@ -42,7 +42,7 @@ If it is a directory false alarm, fix the context and return to the router witho
 
 **Delivery in `delivered` on resumption.** If state shows `phase: delivered`, the task was sealed and
 its destination executed, leaving only the observation of `done` — this is **not** WIP divergence.
-Apply the same reconciliation as `pelizzai-execute` (§Reconciling the previous delivery):
+Apply the same reconciliation as `pelizzai-execute` (`references/delivery-seal.md`, "Reconciliation of the previous delivery"):
 check `confirm:` against git (read-only) — does `base-ref` contain `validated-head`? PR merged?
 branch integrated? (local delivery: does the user accept?). Observed → stamp the `## History` index
 line with `done <YYYY-MM-DD>` + 1-line evidence and record `phase: done` — the full block
@@ -97,9 +97,9 @@ looks coherent. Present the return point and the options, with the recommended o
 Recovery gate — plan "<name>" resumed midway (answer "ok" or pick another option):
 Return point: <proposed rescue ref/branch | "waivable: resuming in place does not move the WIP">
 1. [recommended] Resume in place — continues from where it stopped; does not move the WIP.
-2. Return to the last sealed state (validated-head <sha>) — discards/reviews the WIP with confirmation.
+2. Return to the last sealed state (validated-head <sha>) — preserves the WIP at the return point; the reset itself is run by you from the manual instructions (§4).
 3. Review the diff before deciding — full WIP inventory (§2), then choose again.
-4. Discard the WIP — destructive; requires explicit confirmation and a return point first (§4).
+4. Discard the WIP — destructive; requires explicit confirmation and a return point first (§4), then you run it from the manual instructions — this skill does not.
 ```
 
 Outside a mid-plan resumption, ask only when there are materially different paths; do not show
@@ -119,7 +119,8 @@ If the selected route will move, hide, rewrite, or discard WIP:
 4. record the name/SHA and the restore command before continuing.
 
 Never use `reset --hard`, branch `-D`, worktree `--force`, or `git clean -f`. If the user truly
-wants an operation blocked by the guardrails, deliver a diagnosis and manual instructions; do not
+wants an operation blocked by the guardrails — including discarding the WIP or returning to the last
+sealed state by reset — deliver a diagnosis and manual instructions for the user to run; do not
 bypass the hook.
 
 ## 5. Reconcile the record

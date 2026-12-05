@@ -10,7 +10,7 @@ what keeps the builder's capture auditable.
 - `{DIRECTION_CONTRACT}` — the five ratified blocks, verbatim.
 - `{CAPTURES}` — the screenshot set: `desktop.png`, `mobile.png`, and `user-<width>.png` for any
   viewport the user reported. Captured with the harness's native screenshot path (Playwright/browser
-  MCP) into `pelizzai/data/review/` (consumer) or the system temp (source mode) — never a
+  MCP) into `pelizzai/data/reports/` (consumer, git-ignored) or the system temp (source mode) — never a
   hand-written capture script when the native path exists.
 - `{CRAFT_FLOOR}` — the Verify lines of the craft floor, with the numeric floors.
 - `{DOMAIN_SKILLS}` — the area's domain skills, pasted (or "none").

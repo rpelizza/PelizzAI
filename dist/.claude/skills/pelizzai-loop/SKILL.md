@@ -86,4 +86,4 @@ Outside code execution, a "loop" is also a recurring pattern in the user's life 
 - `pelizzai-tdd` — micro-cycle for behavior when that is the selected strategy; does not make OODA mandatory.
 - `pelizzai-interview` — mandatory destination of the stop for material doubt.
 - `pelizzai-verify` — no loop exit without fresh evidence.
-- `pelizzai-router` — Sync & delta is the Observe at the start of each task.
+- `pelizzai-router` §6 — "observe reality before proposing" (git status, log and fetch delta) is the Observe at the start of each task.

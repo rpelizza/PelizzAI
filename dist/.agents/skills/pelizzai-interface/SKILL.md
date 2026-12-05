@@ -58,7 +58,7 @@ When the direction is open (no brand imposed):
   `pelizzai-prose`; interface vocabulary lives here.
 - Real content over lorem whenever it exists — lorem hides layout failures that real strings expose.
 - **Every state is designed**: loading, empty, error, disabled. Empty states are design, not leftovers.
-- Accessibility floors are the exception to "defaults, not bans": those are Refuse lines, non-negotiable.
+- Accessibility floors and the kicker/eyebrow ban are the exceptions to "defaults, not bans": those are Refuse lines, non-negotiable.
 
 ## Verification — the design oracle
 

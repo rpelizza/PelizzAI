@@ -31,6 +31,7 @@ at the skill's internal gate:
 
 - with discovery/plan → propose the spike at the discovery gate (`pelizzai-discovery`) or at the post-plan setup gate;
 - writing track without a plan → include the spike in the head skill's kickoff confirm.
+- the spike IS the request (router row `spike`) → the route below: the compact confirm is the kickoff.
 
 Recommend and wait, in the conversation's language (the quoted shape below is the CONTENT, not the
 wording): ask whether you may spend `<timebox>` on a throwaway spike to answer `<question>`, with
@@ -39,16 +40,21 @@ wording): ask whether you may spend `<timebox>` on a throwaway spike to answer `
 ## Spike route (head skill)
 
 When the router lands here directly — the request IS the feasibility question ("can we", "is it
-possible", "would X work here") — this skill owns the whole route, and the kickoff collapses to the
-cheapest **legitimate** form: an experiment writes code, so the affirmative stays mandatory, but it
-is ONE compact line, never a spec or a plan:
+possible", "would X work here") — this skill owns the whole route. The router does not issue its kickoff block for a spike with a
+stated question (a third exception, with tweak and bug; an open-contract or promoted spike stays at
+the router's gate): the kickoff collapses to the cheapest **legitimate** form —
+this skill's compact confirm **is** the kickoff, one stop before the first write, never two. An
+experiment writes code, so the affirmative stays mandatory, but it is ONE compact line, never a spec
+or a plan:
 
 ```text
-Spike: <question> — probe: <what will be built>, timebox: <cap>,
-isolation: <branch>, destination: delete (default) | absorb | turn into a task. Proceed? (yes/adjust)
+Kickoff: spike on branch spike/<slug> @ <base-ref> (<short-sha>) — question: <question> · probe: <what will be built> · isolation: branch · mode: inline · timebox: <cap> · destination: delete (default) | absorb | task. Ok? (overrides: worktree · subagents/team · different name/base · different destination)
 ```
 
-After the "yes": `pelizzai-isolate` → build the minimum probe → run it → read the output →
+After the "ok": `pelizzai-isolate` creates the branch; then record `kickoff: ratified <YYYY-MM-DD>`
+(with isolation/mode/timebox/destination) in the consumer state or, in source mode, in the native
+execution record — this skill owns the marker on this track, as quick-fix and diagnose do on theirs
+— BEFORE the first probe write; then build the minimum probe → run it → read the output →
 answer. The route's deliverable is the **answer with its evidence**, not the code. Close out below
 applies in full — including the possibility that the honest answer is "no spike needed: the code
 already shows X" (reading first is part of the probe).

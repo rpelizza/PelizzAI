@@ -1,6 +1,6 @@
 ---
 name: pelizzai-continuity
-description: "Use at a phase edge or when asked to continue in a new session, save context, or hand work to a teammate or another harness. Compaction continues same-session work."
+description: "Use at a phase edge or when asked to save context, continue elsewhere, or hand work to a teammate or another harness. Compaction continues same-session work."
 ---
 
 # PelizzAI Continuity
@@ -22,8 +22,8 @@ route, scope, or execution mode, and those are never chosen in silence. A materi
 boundary stops and goes to `pelizzai-interview`. The quick form:
 
 ```text
-same mission + same direction → native compaction/continuation
-new session, new workstream, or change of direction → handoff
+nothing has to travel → continue, clear, subagent or compact, per the five moves
+the work must travel (new harness, new directory or repository, another person, a forked side workstream) → handoff
 ```
 
 Do not use a fixed token threshold as the trigger. Use platform signals, loss of context

@@ -183,7 +183,8 @@ Tests:
 ❌ "It should pass now" / "Looks correct"
 
 Regression test (TDD red-green):
-✅ Write → Run (passes) → Revert the fix → Run (MUST FAIL) → Restore → Run (passes)
+✅ RED recorded before the fix with its `kills:` line → Run (passes now)
+✅ no RED on record: Write → Run (passes) → Revert the fix → Run (MUST FAIL) → Restore → Run (passes)
 ❌ "I wrote a regression test" (without the red-green cycle)
 
 Build:
@@ -348,8 +349,9 @@ Honesty is a core value of the harness: state what you **proved**, not what you 
   content already sealed.
 - `pelizzai-review` — the reviewer's `Verification` block is this same discipline (fresh evidence;
   UNVERIFIED never ✅), per task and in the final review; this skill is the gate for the whole delivery.
-- `pelizzai-tdd` — red-green produces the test; the regression PROOF (revert the fix → MUST FAIL →
-  restore) is required here.
+- `pelizzai-tdd` — red-green produces the test and its recorded RED (with the `kills:` line) is the
+  regression proof; reverting the fix → MUST FAIL → restore is required here only when no RED is on
+  record (see §TDD and regression).
 - `pelizzai-interface` — performs the visual verification of the running UI (browser/screenshot,
   mobile and desktop) that this skill requires for interface changes.
 

@@ -105,7 +105,7 @@ Task 1, so the artifact and the record agree.
 
 **A ratified decision with architectural weight also becomes an ADR** — chosen pattern or library
 with a rejected alternative, a boundary/contract that future work must honor, a durable rejection.
-Trigger `pelizzai-domain-modeling` (its §recording gate and `templates/adr.md`) right after the
+Trigger `pelizzai-domain-modeling` (its §Effect and persistence gate and `templates/adr.md`) right after the
 ratification, while the why is fresh; a decision that only lives in a plan file stops being
 findable the day the plan is archived.
 
@@ -183,7 +183,7 @@ files/interfaces
 domain skills + overlays
 dependencies/constraints
 implementation and validation strategy
-review profile
+review depth
 sufficient steps and commands
 observable completion criterion — discriminating when the strategy is TDD/regression — and
 rollback when applicable
@@ -207,7 +207,7 @@ or a requirement created by the LLM without ratification.
 
 ## Verify the plan
 
-Before the handoff:
+Before presenting the plan for approval:
 
 1. Map every requirement to a task and every task to a requirement.
 2. Confirm interfaces/naming between tasks and dependencies.
@@ -271,7 +271,7 @@ and keep it local unless an external destination is requested.
 **Session boundary.** The approved plan is a phase boundary — it runs on zero repo context, so
 execution rarely needs this session's reasoning. At the closing
 gate, alongside the setup recommendations, offer the choice: **continue executing here, or start a
-fresh session (or handoff) seeded with the plan's path** — recommend the fresh session when the
+fresh session seeded with the plan's path** (a handoff only if the work must travel) — recommend the fresh session when the
 planning conversation is long, and continuing when the remaining room clearly fits the execution.
 The decision tree is `pelizzai-continuity` → `references/phase-boundaries.md`.
 
