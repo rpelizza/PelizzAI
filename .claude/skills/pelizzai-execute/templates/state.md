@@ -2,7 +2,7 @@
 
 > Cursor of the active task. Lives in `pelizzai/data/state.md` (repository or workspace root).
 > Doctrine — who writes each field, the Delivery lifecycle (`delivered` → `done`), reconciliation,
-> and history hygiene — lives in `pelizzai-execute` → SKILL.md §State and resumption.
+> and history hygiene — lives in `pelizzai-execute` → references/state-cursor.md.
 > Reference, don't duplicate: the fields live here, the process lives there.
 > No active task = `slug: <none>`. `phase: blocked` = stuck, awaiting a human decision.
 

@@ -308,36 +308,23 @@ clean, proceed.
 
 The detailed protocol — self-sufficient briefing, per-artifact strategy, one review at the
 risk's depth with two lenses, circuit breaker, and commit as a gate — lives in
-**[references/task-cycle.md](references/task-cycle.md)**. Summary:
+**[references/task-cycle.md](references/task-cycle.md)**; read it before dispatching the first
+task. What the coordinator holds in mind:
 
 ```text
-1. Briefing: PASTE the full text + domain skills + overlays + the evidence strategy, with the
-   test command SCOPED to the task's paths
-   (the member never reads the whole plan file; use scripts/task-brief.* only when a compatible
-   persistent Markdown plan exists. A native plan uses a pasted/constructed brief — see §1,
-   including
-   `review-package --working-tree`; range is final-only). Instruct preferences/reasoning with the
-   right priority: project rules > domain > overlays > generic layer.
-   Answer questions BEFORE the work starts.
-2. Apply TDD, characterization, validate, visual, or static/scenario per the artifact. The
-   member does NOT commit.
-   If a decision not covered by the spec/plan emerges, the member NAMES the gap (what is missing,
-   what it changes, and the 2–3 options they see) and returns `NEEDS_CONTEXT` — they do not
-   choose requirements, UX, architecture, data, security, or acceptance. The coordinator does not
-   decide for them or by itself either: it consolidates the gaps and takes them to the human via
-   `pelizzai-interview` in gap mode before the front continues.
-3. Task review: ONE independent dispatch with both verdicts — (a) conformance to the spec,
-   formed before reading the report; (b) quality + FRESH evidence, verifying the report
-   (task-cycle §3; template: pelizzai-review → references/task-reviewer.md). The truly blind
-   spec lens runs on the final range only.
-4. Failed? Fix (re-dispatching to the implementer — do not fix by hand, it pollutes the context)
-   and RE-REVIEW scoped to the fix. Circuit breaker: 5 rounds per task (1-3 same instance, 4 fresh instance with a
-   changed approach and a ratifiable model escalation, 5 last attempt, then the breaker adjudicates); the same
-   issue twice jumps to the round-4 regime on the 2nd; a structural rejection goes straight to
-   the breaker; on overflow → record phase: blocked and escalate with an actionable message.
-5. Both verdicts approved? The COORDINATOR consolidates: stage the task's EXACT paths and, in the
-   consumer, advance the local git-ignored cursor (never staged); in source mode advance the
-   execution record without a file. Inspect `git diff --cached` and commit (granular: definitive; squash-final:
+1. Briefing: PASTE the full task text + domain skills + overlays + the evidence strategy, with the
+   test command SCOPED to the task's paths (task-cycle §1). Answer questions BEFORE the work starts.
+2. The member applies the per-artifact strategy and does NOT commit. A decision not covered by the
+   spec/plan: the member NAMES the gap and returns `NEEDS_CONTEXT`; the coordinator consolidates
+   the gaps and takes them to the human via `pelizzai-interview` in gap mode before the front
+   continues.
+3. Task review: ONE independent dispatch with both verdicts (task-cycle §3). The truly blind spec
+   lens runs on the final range only.
+4. Failed? Re-dispatch the fix to the implementer (never by hand) and RE-REVIEW scoped to the fix.
+   Circuit breaker: 5 rounds per task, then the breaker adjudicates; overflow → record
+   `phase: blocked` and escalate with an actionable message (task-cycle §5).
+5. Both verdicts approved? The COORDINATOR stages the task's EXACT paths, advances the cursor
+   (never staged), inspects `git diff --cached`, and commits (granular: definitive; squash-final:
    wip). Never use `git add -A`.
 ```
 
@@ -402,40 +389,12 @@ Common invariants:
 - branch/worktree, HEAD, and the record's progress must agree with Git.
 ```
 
-**Consumer:** the cursor lives in `pelizzai/data/state.md` (template in
-[templates/state.md](templates/state.md)) — the template carries the fields; the doctrine is this
-section. The cursor is **local per dev and git-ignored**: advance it with a plain file write after
-each task; it is never staged and never committed — not with the task, not for `phase: blocked`,
-not at the closure. The closure commit carries only the history file and the ratified knowledge
-files. After compaction, trust the state + `git log` (never
-post-compaction memory, which re-dispatches an already completed task) and rebuild from the
-state, the `plan:` file, and Git.
-
-**Who writes the cursor.** The file is created by the first among `pelizzai-router` /
-`pelizzai-isolate` / this skill that needs to write — writing is enough, **there is no
-commit just to initialize it**: it is a local file, outside every commit. Then:
-`pelizzai-router` (initial route decisions), `pelizzai-isolate` (branch/base-ref/base-sha/
-isolation/worktree-path), this skill (`kickoff: ratified`, cursor/progress, and the
-`delivered`→`done` reconciliation), and `pelizzai-finish` (`delivered` seal + `confirm:`).
-A new task never inherits the previous one's decisions: reconcile the previous delivery and then
-overwrite lane/kickoff/audience/spec/plan/isolation/execution-mode/commit-strategy/overlays/confirm
-with the placeholders. The policy ratified in `pelizzai/profile.md` is not inheritance — it
-pre-selects the recommendation the new task re-shows.
-
-**Source mode:** the cursor lives in the native plan/execution record. Advance it after each
-commit, read the native plan for pending tasks, and rebuild from the record + Git; do not look
-for/create state, a consumer plan file, or a cursor commit. Missing state is the contract, not a
-divergence.
-
-**Progress hygiene (consumer).** Record **one line per task** of the plan under `## Progress`
-(`T<n> ✅ <sha|date> — short note if any`); long reports (QA, review, investigation, round
-decisions) go to `pelizzai/data/reports/<YYYY-MM-DD>-<slug>-<topic>.md` (ignored) with the link
-in the state, never pasted into the cursor's body. A lesson meant to outlive the task is marked
-`- lesson(evolve): <imperative>` — `pelizzai-finish` sweeps these at closeout; an unmarked lesson
-dies with the migration. When `state.md` exceeds ~60 lines, propose
-compacting once (advisory, same model as the cadence; it never blocks): the whole template is
-~50 lines, so that threshold already exposes a bloated cursor. Apart from migrating an intact
-block to `history/` (lossless), any condensation of content is propose-confirm.
+The consumer cursor (`pelizzai/data/state.md`) is **local per dev and git-ignored**: advance it
+with a plain file write after each task; it is never staged and never committed. After
+compaction, trust the state + `git log`, never post-compaction memory. In source mode the cursor
+lives in the native plan/execution record; missing state is the contract, not a divergence.
+Read [references/state-cursor.md](references/state-cursor.md) when you create or advance the
+cursor, record progress, or rebuild after compaction (who writes it, progress hygiene).
 
 **At the delivery edges** — sealing `delivered`, and opening the next task on top of a delivered
 one — the cursor migrates and the previous delivery is reconciled. That contract lives in
@@ -496,67 +455,16 @@ harness).
 
 ## Final delivery validation (coordinator/lead)
 
-When the tasks are finished, the coordinator validates the whole delivery. The order is a contract:
+When the tasks are finished, the coordinator validates the whole delivery in a fixed order that
+is a contract: (1) overlays that may write (security, interface, docs) on `base-sha..HEAD`;
+(2) freeze the commit strategy (`squash-final` consolidates **now**, never in `pelizzai-finish`);
+(3) validate the frozen candidate — full checks run by the coordinator, final review on
+`base-sha..candidate-head`, requirement-by-requirement re-read, `pelizzai-verify`; any fix
+invalidates the candidate and reopens the final review; (4) write `validated-head` and hand off to
+`pelizzai-finish`. No code, config, or doc may change after the seal.
 
-### 1. Run the overlays that may write
-
-Re-evaluate `base-sha..HEAD` and run, when applicable, **before** the final review:
-
-```text
-- pelizzai-security: any sensitive surface in its §When list;
-- pelizzai-interface: anti-slop requirements during implementation + running app, states and
-  viewports in the visual validation;
-- pelizzai-docs: documentation required for a new stable surface.
-```
-
-An applicable overlay is not a late offer from `pelizzai-finish`. A fix or generated doc becomes
-delivery content, receives proportional evidence, and is committed before proceeding.
-
-### 2. Freeze the commit strategy
-
-- `granular`: confirm a clean working tree and keep the definitive commits.
-- `squash-final`: consolidate **now**, never in `pelizzai-finish`. Prefer the recoverable alternative
-  to `reset --soft`: rename the current branch to a unique name `<branch>-preseal-<timestamp>`,
-  recreate `<branch>` at `base-sha`, apply `git merge --squash <preseal>`, and make the approved
-  final commit. The preseal branch preserves the history; do not delete it automatically. Stop
-  if the branch is already published or if any guard fails.
-
-After this step, `git status --porcelain` must be empty and `validated-head` remains `<none>`.
-
-### 3. Validate the frozen candidate
-
-```text
-1. Capture candidate-head = `git rev-parse HEAD`.
-2. Run, by the coordinator itself, all applicable checks of the profile (test/lint/build/render/
-   dry-run/stack bring-up/visual etc.), from scratch, with output and exit code — the full suite
-   and the stack bring-up hold this position, before the final review (task-cycle §2). Do not
-   invent a suite for a static artifact.
-3. FINAL REVIEW via pelizzai-review on the exact range `base-sha..candidate-head`. Use an
-   independent reviewer, at the session's model — never a smaller one — and the
-   highest effort the platform allows (see task-cycle §8).
-   Narrow exception: a single `bounded` task, `read-only`/`write-local` effect, low risk,
-   zero findings, and no later mutation may reuse the task's review
-   if `reviewed-tree == candidate-head^{tree}`. Missing any item — `write-shared` effect,
-   medium/high risk, or a sensitive surface — requires a normal
-   review (see `pelizzai-review` → "Final branch review"). Critical/Important block.
-4. Re-read the plan/spec requirement by requirement and point to where each one was delivered.
-5. Run pelizzai-verify with the fresh evidence.
-```
-
-Any fix in steps 2–5 — including security, UI, or docs — invalidates the candidate: write
-`validated-head: <none>`, commit the fix, go back to step 1 (overlays), re-consolidate if the
-strategy is squash-final, and **reopen the final review**. Apply the task-cycle circuit breaker
-to the loop.
-
-### 4. Seal and hand off to `pelizzai-finish`
-
-With everything approved and HEAD still equal to `candidate-head`, in a consumer write
-`validated-head: <full SHA of candidate-head>` to the state, without committing; the cursor is
-git-ignored, so the working tree stays clean. In source mode, write the SHA to the execution record and
-keep the working tree clean. Call `pelizzai-finish`: the consumer closes with a metadata-only
-commit (the `data/history/` file generated by the seal migration, plus any ratified knowledge
-files); source mode creates no closure. No code,
-config, or doc may change after the seal.
+Read [references/final-validation.md](references/final-validation.md) when the last task is
+consolidated and you start the final validation.
 
 ---
 
@@ -569,44 +477,6 @@ config, or doc may change after the seal.
 
 ---
 
-## Anti-patterns
-
-```text
-- Executing without an approved plan, without the post-plan setup gate, or without isolation (on
-  a protected branch).
-- Applying isolation/mode/commit without scoped authorization, or offering infeasible modes.
-- Skipping domain skills/overlays — or not pasting them into executor and reviewer briefings.
-- Choosing team out of universal preference, or downgrading model/effort below what the
-  user chose to save cost (capability is the user's decision; architecture, review, and final
-  validation never run a shallower process to compensate for a smaller model — see task-cycle §8).
-- Letting the member/subagent commit (the commit is the coordinator's gate, after the two review lenses).
-- Accepting an inferred "tests pass", without fresh pasted evidence.
-- Fixing a member's rejected work by hand (re-dispatch — fixing by hand pollutes the context).
-- Skipping the re-review after a fix ("I fixed it" is just one more unverified claim).
-- An endless fix→re-review loop (ignoring the 5-round circuit breaker).
-- Escalating to the human at the cap without dispatching the breaker: after five rounds the
-  likeliest reading is that implementer and reviewer are both right about different things, and
-  that is an adjudication, not a decision the user should have to make.
-- Declaring delivered without applicable overlays + final review (or proven bounded reuse) +
-  checks + checklist + seal.
-- Pausing at every task of an already approved plan, or asking permission for every mechanical
-  command it already covers — or, at the opposite extreme, deciding an emergent product question
-  just to keep the loop running.
-- Stopping for a material gap and returning an open-ended question ("what do you prefer?")
-  instead of naming the gap with 2–3 options and the recommended one per `pelizzai-interview`.
-- Making the subagent read the whole plan file (paste the task's text).
-- Any commit just to move the cursor: it is local and git-ignored (the only metadata-only commit
-  is the closure of pelizzai-finish in the consumer, which carries the history file and ratified
-  knowledge files — under both commit strategies).
-- Trusting state.md without validating it against git on resumption.
-- Concurrent writing under `isolation: branch`, or on paths that overlap inside the worktree,
-  making `--working-tree` impossible to scope.
-- One worktree per agent (it is one per task, with disjoint paths per front).
-- Running security/frontend/docs after the final validation, or not reopening review after a fix.
-- Running squash/reset/rebase in `pelizzai-finish` after `validated-head`.
-```
-
----
 
 ## Integration
 
@@ -625,23 +495,3 @@ config, or doc may change after the seal.
 
 Invoke only the skills required by the task's effect, risk, domain, and overlays; do not turn the
 whole catalog into a checklist.
-
----
-
-## Final instruction to the agent
-
-```text
-Execute task by task with an adequate evidence strategy and working-tree review.
-Create the branch before spec/plan; approve the plan's content and stress-test; then ratify
-setup one decision per turn, with a recommendation, before Task 1.
-Choose inline/subagents/team by topology, with no universal ranking.
-Propagate domain + overlays to executor and reviewers; flag a domain-skill gap in the report.
-Continuously execute the mechanical steps within the plan; do not ask "should I continue?" at
-every task.
-A material gap stops the work and is filled by pelizzai-interview, never by a default.
-Consolidate only after spec ✅ and quality ✅ with fresh evidence.
-Run overlays before freezing/validating; any fix reopens the final review.
-Write validated-head only after approval; finish creates closure only in the consumer.
-State in the consumer state or the source execution record; one repo per task; validate against Git.
-Never start on a protected branch. Never hands-free.
-```

@@ -101,38 +101,17 @@ high risk    → additional checks, contingency, and independent review
 - Prefer rewriting the `README.md`, or the affected sections, over merely appending text — this avoids duplication, contradiction, and needless growth. Remove an obsolete promise instead of accumulating it.
 - Document only what exists and works; do not describe nonexistent behavior, commands, or features. Never inflate documentation with redundant, promotional, or speculative content.
 
-## 9. Backend-specific rules
+## 9. Backend, Docker/infrastructure, shell portability
 
-- Validate input, types, contracts, authorization, error handling, and side effects. The diff's security review belongs to the `pelizzai-security` overlay; here lives the writing default, which holds even when the overlay is not triggered.
-- Define limits, timeouts, failure handling, and observability for external integrations when the context requires it.
-- Guarantee idempotency in critical operations subject to retry, duplication, or reprocessing.
-- Update tests for changed routes, services, or business rules when a test infrastructure is available.
+On every platform: detect the package manager by lockfile and the commands by the real
+manifests/scripts, and prefer the agent's native file read/write tools when they are safer and more
+portable than shell commands.
 
-## 10. Docker and infrastructure
+Sub-case rules live in `references/`; read the one that matches the task:
 
-- Use lean images, explicit versions, and reproducible builds; prefer multi-stage builds when they make sense.
-- Do not include secrets in images, commits, logs, or build artifacts; use environment variables and secure configuration mechanisms.
-- Configure volumes, networks, permissions, and non-root users per the service's needs.
-- Do not introduce Docker, queues, caching, observability, or extra infrastructure without benefit proportional to the task.
-
-## 11. Shell and portability
-
-- Shell blocks in the skills are examples for POSIX/bash; they are not a license to run them blindly on Windows.
-- On Windows/PowerShell, use the appropriate equivalent or run through Bash when available, such as Git Bash or WSL.
-- The `git`, `gh`, `glab`, `npm`, and `pnpm` commands are usually equivalent across environments. Detect the package manager by lockfile and the commands by real manifests/scripts.
-- Prefer the agent's native file read and write tools when they are safer, more portable, and better suited than shell commands.
-
-| POSIX / Bash              | PowerShell                                                  |
-| ------------------------- | ----------------------------------------------------------- |
-| `ls foo 2>/dev/null`      | `Get-ChildItem foo -ErrorAction SilentlyContinue`           |
-| `cmd 2>/dev/null`         | `cmd 2>$null`                                               |
-| `$VAR` / `export VAR=x`   | `$env:VAR` / `$env:VAR = 'x'`                               |
-| `if [ -f f ]; then`       | `if (Test-Path f) {`                                        |
-| `grep -oE pat \| head -1` | `Select-String pat \| Select-Object -First 1`               |
-| `find . -name '*.x'`      | `Get-ChildItem -Recurse -Filter *.x`                        |
-| `cmd1 && cmd2`            | `cmd1 && cmd2` in PowerShell 7+ or `cmd1; if ($?) { cmd2 }` |
-| here-doc `<<'EOF'`        | here-string `@'...'@`                                       |
-| `rm -rf dir`              | `Remove-Item dir -Recurse -Force`                           |
+- [references/backend.md](references/backend.md) — read when the task touches a backend (input validation, integrations, idempotency, route/service tests).
+- [references/docker-infra.md](references/docker-infra.md) — read when the task touches Docker, images, or infrastructure.
+- [references/shell-windows.md](references/shell-windows.md) — read when the task runs shell commands on Windows/PowerShell (POSIX-to-PowerShell equivalents).
 
 ## Anti-patterns
 

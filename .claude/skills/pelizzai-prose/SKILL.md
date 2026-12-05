@@ -68,8 +68,8 @@ pattern the catalog names is the failure, not the fix.
 skill supplies the register), `pelizzai-docs` (documentation content), `pelizzai-skill-lab`
 (level 2 applies to skill authoring), `pelizzai-finish` (commit/PR messages). Deep dives on
 composition — active voice, positive form, omitting needless words — live in
-[elements-of-style/03-elementary-principles-of-composition.md](elements-of-style/03-elementary-principles-of-composition.md),
-consulted when a passage resists the quick rules.
+[references/03-elementary-principles-of-composition.md](references/03-elementary-principles-of-composition.md),
+read it when a passage resists the quick rules (it opens with a table of contents of Rules 8-18; open the rule that matches the problem, not the whole file).
 
 ## Final instruction
 

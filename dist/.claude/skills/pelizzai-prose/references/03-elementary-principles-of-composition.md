@@ -1,5 +1,19 @@
 # III. Elementary Principles of Composition
 
+## Contents
+
+- Rule 8. Make the paragraph the unit of composition: one paragraph to each topic.
+- Rule 9. As a rule, begin each paragraph with a topic sentence, and end it in conformity with the beginning.
+- Rule 10. Use the active voice.
+- Rule 11. Put statements in positive form.
+- Rule 12. Use definite, specific, concrete language.
+- Rule 13. Omit needless words.
+- Rule 14. Avoid a succession of loose sentences.
+- Rule 15. Express coordinate ideas in similar form.
+- Rule 16. Keep related words together.
+- Rule 17. In summaries, keep to one tense.
+- Rule 18. Place the emphatic words of a sentence at the end.
+
 ## Rule 8. Make the paragraph the unit of composition: one paragraph to each topic.
 
 If the subject you are writing about is of small extent, or if you intend to treat it very briefly, there may be no need to divide it into topics. Thus a brief description, a short summary of a literary work, a brief account of a single incident, a narrative that merely outlines an action, the statement of a single idea — any of these is best written in a single paragraph. Once the paragraph is written, examine it to see whether subdivision would improve it.

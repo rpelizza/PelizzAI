@@ -160,59 +160,24 @@ scope and runs the suite; and a red inherited from an already-failing module is 
 briefing, or it gets reported as this task's failure. See `pelizzai-execute` →
 `references/task-cycle.md` §2, which owns this rule.
 
-## Common failures
+**Atomic transition / guarded write.** Enumerate ALL writers of the same field/document → each one
+honors the guarantee → seal. ❌ "The path I changed is atomic" (the guarantee belongs to the set of
+writers, not to the one path the diff touched — the writer the PR did not touch is the one that
+undoes it).
 
-The matrix above picks the proof. This table lists the claims where the lying happens most
-often:
-
-| Claim                     | Requires                                | Not enough                           |
-| ------------------------- | --------------------------------------- | ------------------------------------ |
-| Tests pass                | Test command output: 0 failures         | A previous run, "it should pass"     |
-| Linter clean              | Linter output: 0 errors                 | Partial check, extrapolation         |
-| Build works               | Build command: exit 0                   | Linter passed, "the logs look ok"    |
-| Bug fixed                 | Testing the original symptom: passes    | Code changed, presumed fixed         |
-| Valid regression test     | Verified red-green cycle                | The test passes once                 |
-| Subagent finished         | Git diff shows the changes              | The agent reported "success"         |
-| Requirements met          | Line-by-line checklist against the plan | The tests pass                       |
-
-## Key patterns
-
-```text
-Tests:
-✅ [run the command] [see: 34/34 pass] "All tests pass"
-❌ "It should pass now" / "Looks correct"
-
-Regression test (TDD red-green):
-✅ RED recorded before the fix with its `kills:` line → Run (passes now)
-✅ no RED on record: Write → Run (passes) → Revert the fix → Run (MUST FAIL) → Restore → Run (passes)
-❌ "I wrote a regression test" (without the red-green cycle)
-
-Build:
-✅ [run the build] [see: exit 0] "Build passes"
-❌ "The linter passed" (a linter does not verify compilation)
-
-Requirements:
-✅ Re-read the plan → build a checklist → verify each item → report gaps or completion
-❌ "The tests pass, phase complete"
-
-Subagent delegation:
-✅ Subagent reports success → check the git diff → verify the changes → report the REAL state
-❌ Trusting the subagent's report
-
-Atomic transition / guarded write:
-✅ Enumerate ALL writers of the same field/document → each one honors the guarantee → seal
-❌ "The path I changed is atomic" (the guarantee belongs to the set of writers, not to the one
-   path the diff touched — the writer the PR did not touch is the one that undoes it)
-```
+Worked examples of evidence versus assertion for the common claims (tests, regression test, build,
+requirements, subagent delegation): read [references/key-patterns.md](references/key-patterns.md) when you need a concrete
+model.
 
 ## TDD and regression
 
 If the RED→GREEN cycle was already observed and recorded in this round, before the fix, it already
 is the proof: do not revert the final content to stage another RED — re-run GREEN and the affected
-regression checks. When there is no evidence that the test detects the defect, the cycle above is
-mandatory and must be obtained by safe means (reverting the fix in the editor, controlled mutation,
+regression checks. When there is no evidence that the test detects the defect, the red-green
+cycle ([references/key-patterns.md](references/key-patterns.md), "Regression test") is mandatory and must be obtained by safe means (reverting the fix in the editor, controlled mutation,
 a temporary branch/patch, or a preserved earlier reproduction), always restoring and re-verifying
-the state. Do not use destructive reversion or leave the working tree ambiguous.
+the state. Do not use destructive reversion or leave the working tree ambiguous. Do not force
+TDD/mutation testing on an artifact with no automatable behavior.
 
 ## Warning signs — STOP
 
@@ -225,16 +190,6 @@ the state. Do not use destructive reversion or leave the working tree ambiguous.
 - Thinking "just this once".
 - Fatigue and the urge to finish.
 - ANY phrase that implies success without having run the verification.
-```
-
-```text
-- Using a partial proof for a broad claim.
-- Forcing TDD/mutation testing on an artifact with no automatable behavior.
-- Declaring UI done without the frontend overlay and an explicit visual limit.
-- Declaring migration/boot/startup work done without having started the service.
-- Recording validated-head before squash/overlays/fixes/final review.
-- Delivering a HEAD different from the validated content.
-- Re-running checks just because the message changed, without a relevant mutation.
 ```
 
 ## Rationalization prevention
@@ -285,30 +240,16 @@ After all product mutations and the final commit strategy:
 6. Hand over to pelizzai-finish.
 ```
 
-`pelizzai-finish` closes out in `phase: delivered` (sealed content + destination executed), never in `done`;
-`done` is a later observation against `confirm:`, on the next open/resumption. Verification seals
-the content; it does not declare `done`.
+Verification seals the content; it does not declare `done`. What happens from the hand-over on —
+the entry checks, the `delivered` closure commit and its allowlist, source mode, and `done` as a
+later observation against `confirm:` — belongs to `pelizzai-finish`; the cursor's seal and
+reconciliation mechanics are in `pelizzai-execute` → `references/delivery-seal.md`.
 
 When recording `validated-head`, confirm that the state/execution record carries `kickoff: ratified`:
 the sealed content was born from a ratified structural route, not from silent defaults. If the
 marker is `pending` on a planned delivery, the route was not ratified — resolve it at the right
 gate before sealing. It is a one-line anchor, not a new checklist; read-only/trivial does not seal
 and does not require it.
-
-At `pelizzai-finish` entry in a consumer:
-
-- `git rev-parse HEAD == validated-head`;
-- the working tree is clean — the pending seal lives in the git-ignored cursor, which is not dirt;
-- no evidence predates the last fix/overlay.
-
-`pelizzai-finish` creates exactly one metadata-only closure commit. Before push/PR, it proves that
-`validated-head..closure-head` contains only the
-`pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` file generated by the seal migration and the
-knowledge files the user ratified at closeout. The cursor is local and never part of it. That
-commit does not change the validated content.
-
-In source mode, `pelizzai-finish` receives `validated-head` from the execution record, requires an equal
-HEAD and a clean working tree, and does **not** create a state/closure commit.
 
 Any product mutation after the seal invalidates `validated-head`: go back to the
 overlays/review/proofs, commit the new candidate, and seal again. Never “fix just one more thing”
@@ -318,28 +259,14 @@ in `pelizzai-finish`.
 
 ```text
 ALWAYS before:
-- Any variation of a claim of success/completion or that something is working.
-- Any expression of satisfaction.
-- Any positive statement about the state of the work.
 - Committing, sealing a Git delivery, pushing, opening a PR, integrating, or completing the task.
 - Any external effect whose safety depends on the result.
 - Incorporating as done the work returned by a subagent/member.
 - Moving to the next task, and at the task/phase gate when the head skill requires it.
-
-The rule covers: exact phrases, paraphrases and synonyms, implications of success —
-any communication that suggests completion or a fix.
 ```
 
 Do not trigger a final validation for every tool call, intermediate question, or delegation
 dispatch. Local evidence may guide the next action without a claim of completion.
-
-## Why this matters
-
-Claiming completion without evidence breaks trust and creates rework: an undefined function that
-will break in production, a missing requirement delivered as done, time lost on false completion →
-redirection → rework. The real cost shows up when the human partner stops believing your word
-("I don't believe you") — broken trust is not recovered with one more claim, but with evidence.
-Honesty is a core value of the harness: state what you **proved**, not what you hope.
 
 ## Integration
 
@@ -357,23 +284,3 @@ Honesty is a core value of the harness: state what you **proved**, not what you 
 
 The head skill decides when the gate enters; this skill decides whether the evidence supports the
 conclusion.
-
-## Final instruction
-
-```text
-No shortcuts to verification.
-
-Run the proof. Read the output. ONLY THEN state the result.
-
-Prefer:
-- fresh evidence over "it should work";
-- exit code and failure counts over "looks ok";
-- the real state over a subagent's report;
-- a checklist against the plan over "the tests pass";
-- proof of the effect over ritual, and the sealed content over content delivered by mistake.
-
-This is non-negotiable.
-```
-
-Prove the effect, not the ritual: reuse evidence that is still valid, invalidate it when the
-product changes, and seal exactly the content that will be delivered.

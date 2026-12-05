@@ -246,158 +246,33 @@ Each **member** reasons too: the briefing names the technique that serves their 
 
 ## Team composition: role catalog
 
-Choose roles with boundaries that do not overlap. Common roles and the reasoning technique that usually serves them:
+Choose roles with boundaries that do not overlap; give each lens/hypothesis its own member. Implementation roles are SPECIALISTS by area (named by area, carrying the complete domain-skill package of that area), with fronts still disjoint by file.
 
-**Implementation roles are SPECIALISTS by area.** Name the role by area (e.g.,
-`backend-implementer`, `frontend-implementer`, `data-implementer`) and paste into the briefing the
-**COMPLETE** package of domain skills for that area from the catalog — not just the ones that seem
-to apply to the specific task, but the role's entire area. A specialist who carries their whole area
-decides boundaries with the context the history would have given, instead of reacting to a narrow
-slice. Fronts remain **disjoint by file** (the anti-conflict invariant): the area defines the skill
-package the member receives; it does not widen the files they may write.
-
-| Role                          | Mandate                                                                    | Suggested primary technique |
-| ----------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------- |
-| Investigator / Researcher     | Gather evidence, map the code, test a specific hypothesis                  | Root Cause Analysis                             |
-| Implementer (per front)       | Build a module/layer with its own, well-delimited files                    | Structured Decomposition                        |
-| Specialized reviewer          | Audit under **one** lens (security, performance, tests, accessibility)     | Verification (or Critique and Refine)           |
-| Devil's advocate / Refuter    | Try to **take down** the others' conclusions and implementations           | Refutation via Verification                     |
-| Verifier / QA                 | Reproduce, run tests, check contracts and results                          | Verification (cross-check via independent runs) |
-| Documenter                    | Consolidate findings, write the spec or final report                       | Evidence Synthesis                              |
-
-Give each lens/hypothesis its own member — a single agent tends to anchor on one line of reasoning. Role diversity is what a team delivers and a single session does not.
+Read [references/role-catalog.md](references/role-catalog.md) when you choose the roles (the catalog of roles, mandates, and suggested reasoning techniques).
 
 ---
 
 ## Per-member delegation protocol
 
-For each member, deliver a **self-contained briefing**. Do not rely on context inheritance. In
-plan execution, use `task-brief.*` only with a compatible persistent Markdown plan; a native plan
-uses pasted content. Handoffs live in the consumer's gitignored path, or in temp in source mode.
+For each member, deliver a **self-contained briefing**: the member has not seen this conversation and context is never inherited. It carries the objective, the front's role in the global mission, scope and out-of-scope, disjoint own files, required context, the **COMPLETE** domain-skill package of the role's area, the dependencies, the delivery contract, the success criterion, the verification, the no-commit rule, the safe harbor, the material-gap sentence (name the gap and return `NEEDS_CONTEXT`), and the restrictions — each HARD-GATE item maps to a briefing field.
 
-```text
-Briefing for [member name] — role: [role named by AREA, e.g., backend-implementer]
-
-- Objective: [a single, clear outcome]                                (HARD-GATE 1)
-- Global mission and this front's role: [the team's goal in one sentence
-  + why this subtask exists and how it contributes]                   (HARD-GATE 2)
-- In scope: [what is included]
-- Out of scope: [what is out — avoids overlap with other members]
-- Own fronts/files: [disjoint set; who else does NOT touch here]
-- Required context: [paths, contracts, decisions already made, spec links,
-  project conventions — everything, because the member has not seen this conversation]
-- Relevant local rules/skills: assemble a SPECIALIST — paste the **COMPLETE** package of domain
-  skills for the role's **AREA** [the `pelizzai/domain-skills.md` catalog in a consumer, or the
-  source repo's rules/skills in source mode; paste the operational points, not just the names], not
-  only the ones that seem to apply to the specific task, but the entire area. When in doubt
-  whether a catalog domain skill belongs to the area, include it: the cost of including is lower
-  than the cost of ignoring a project rule. If the front's area has no covering skill, say so and
-  instruct the member to flag the gap in their return
-- Global layer: apply `pelizzai-preferences`; on
-  conflict, the DOMAIN SKILLS pasted above and the project rules PREVAIL over them
-- Dependencies: [what needs another member; what can start now]        (HARD-GATE 3)
-- Reasoning: suggested primary technique: [see the role catalog]
-- Delivery contract: [EXACT format of the return — e.g., list of findings with
-  severity and file:line; diff + test output; report with sections X/Y/Z]  (HARD-GATE 4)
-- Success criterion: [how the member itself knows it finished correctly]
-- Verification: [how and by whom the result will be checked — e.g., cross-check by
-  another member; refutation round; test reproduction by QA]           (HARD-GATE 5)
-- Commit (writing roles): do NOT commit; leave the work in the working tree —
-  the coordinator consolidates after the reviews
-- Safe harbor: it is always OK to stop and say "this is too hard for me" — bad work is
-  worse than no work; you will not be penalized for escalating (report BLOCKED)
-- Material gap (canonical sentence, in the briefing TEXT): if a requirement, scope, UX,
-  architecture, data, security, or acceptance item is not written in this briefing, the plan, or
-  the spec, STOP, NAME the gap (what is missing + what it changes + 2–3 options with the
-  recommended one), return `NEEDS_CONTEXT`, and declare it also under `Deviations from plan:`.
-  You do not fill it in by default and you do not talk to the user — the coordinator is who takes
-  the decision to the human, via `pelizzai-interview` (gap mode)
-- Restrictions/prohibitions: [do not touch X; do not run Y; do not publish; read-only]
-```
-
-**Why each field matters:**
-
-- _Global mission and this front's role_ gives the member the framing the history would have given — without it, they decide boundaries blind.
-- _Own fronts/files_ prevents the anti-pattern of two members overwriting the same file.
-- _Delivery contract_ lets the coordinator **synthesize** without reinterpreting heterogeneous formats.
-- _Success criterion_ (the member's self-check) is distinct from _Verification_ (how the coordinator/another member checks the result) — the two fields do not substitute for each other.
+Read [references/briefing-template.md](references/briefing-template.md) when you write a member's briefing (the template with the HARD-GATE mapping and why each field matters).
 
 ---
 
 ## Teammates Mode (native)
 
-Use when Agent Teams is enabled **and** the members need to talk to each other.
+Use when Agent Teams is enabled **and** the members need to talk to each other. The lead names the teammates, populates the shared task list, and routes through the mailbox; the coordinator compensates for the feature's experimental limitations (no `/resume` for in-process teammates, lagging task status, slow shutdown).
 
-**Mechanics:**
-
-- **Enable:** `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` (env var or `settings.json`). Experimental; Claude Code only.
-- **Create members:** describe in natural language how many and with which roles. The user confirms. The lead gives each teammate a **name** — ask for predictable names (e.g., `researcher`, `backend`, `sec-reviewer`) to reference them later. In current versions (v2.1.178+), creating a teammate **requires no prior setup** and there are no `TeamCreate`/`TeamDelete` tools; an eventual `team_name` field on the `Agent` tool is accepted but **ignored**.
-- **Reusable roles:** a teammate can be created from a **defined subagent** (an `agentType` from project/user/plugin), e.g., "create a teammate using the `security-reviewer` agent type". It honors the definition's `tools` and `model`; the team tools (`SendMessage`, task management) are always available.
-- **Shared task list:** populate it with right-sized tasks (~5–6 per teammate), with **dependencies** where they exist. Claiming uses file-locking; dependent tasks unblock on their own when the predecessor completes.
-- **Communication:** `SendMessage` by name; delivery via mailbox. To address everyone, send one message per recipient. When a teammate goes idle, it notifies the lead.
-- **Plan approval:** for risky fronts, require the teammate to **plan before implementing** (it stays in read-only plan mode until the lead approves). Give approval criteria in your prompt (e.g., "only approve plans with test coverage").
-- **Model and effort:** teammates do **not** inherit the lead's `/model` by default — configure it in `/config` → "Default teammate model". They inherit the lead's **effort**.
-- **Display:** `in-process` (default, any terminal) or `split-panes` (`teammateMode`/`--teammate-mode`; requires tmux or iTerm2). **On Windows, use in-process** (see the note above).
-- **Quality gates via hooks:** `TeammateIdle`, `TaskCreated`, `TaskCompleted` (exiting with exit code 2 sends feedback and blocks the action).
-- **Shut down:** request the shutdown by name; the teammate may accept or refuse with justification. Team cleanup is automatic when the session ends.
-
-**Feature limitations (experimental) — the coordinator must compensate:**
-
-```text
-- /resume and /rewind do NOT restore in-process teammates. After resuming the session, recreate the members.
-- Task status can lag (a teammate forgets to mark "completed" and blocks dependencies).
-  → confirm yourself that the work is done and nudge the teammate.
-- Shutdown is slow (the teammate finishes its current request before exiting).
-- One team per session; no nested teams; the lead is fixed (no leadership transfer).
-- Teammates inherit the lead's permission mode at spawn (including --dangerously-skip-permissions).
-- Pre-approve common operations in permissions before creating teammates, to reduce interruptions.
-```
+Read [references/teammates-mode.md](references/teammates-mode.md) when you create or run teammates (enabling, creating and naming members, task list, `SendMessage`, plan approval, model/effort, display, hooks, shutdown, and the limitations to compensate).
 
 ---
 
 ## Subagents Mode (fallback)
 
-Use when Agent Teams is not available, or when the members only need to report (no dialogue). Here **the coordinator is the entire infrastructure** that Agent Teams would provide natively.
+Use when Agent Teams is not available, or when the members only need to report (no dialogue). Here **the coordinator is the entire infrastructure** that Agent Teams would provide natively: the roster is **your** list, communication is routed by you in rounds, and each round or verifier is a NEW SPAWN with no memory.
 
-**Mechanics:**
-
-- **Tool:** inspect the session's agent API using `pelizzai-execute`'s capability contract.
-  Context inheritance, persistence and messaging vary; do not assume agents terminate on return.
-- **Types and write capability:** map reading/investigation and writing roles to capabilities
-  confirmed in this API. Claude Code's `Explore`/`Plan` and `general-purpose` are examples only
-  when exposed; other hosts may use different names or permission models. Never invent an
-  `agentType`. A writer needs demonstrated write tools; reviewers receive read-only scope.
-- **Parallelism:** dispatch independent members through the API's supported concurrent calls.
-  Several `Agent` calls in one message apply only where that tool exists. Read-only parallelism
-  is the default; concurrent writers still require the isolation and ownership checks.
-- **Simulated communication (the coordinator as router):** only when the API lacks messaging,
-  simulate dialogue in **rounds**:
-
-```text
-Round 1 — production:    each member executes its front and returns the deliverable.
-Round 2 — confrontation: the coordinator spawns a NEW subagent with the same role and injects,
-                         in the prompt, the full briefing PLUS the relevant outputs of the others,
-                         asking it to refute, agree, or adjust (simulates the "scientific debate").
-Round N — convergence:   stop as soon as the positions stabilize.
-
-Caution: when the API starts fresh agents, there is no continuity across rounds. Each round and each verifier is a
-NEW SPAWN, with no memory of the previous round and no access to the others' work — the coordinator
-must re-inject everything into the prompt. Cap the confrontation rounds (typically 1–2) and apply
-the effort budget: more rounds only if they reduce real risk.
-```
-
-- **Adversarial cross-check:** spawn **skeptical verifiers** whose only job is to try to **refute** the findings/implementations. Since the verifier is stateless, **paste into its prompt the artifact to refute**. Keep a finding only if it survives.
-- **Avoiding file conflicts:** assign **disjoint files** per member. What parallel writing may do
-  depends on the isolation ratified in the gate: under `isolation: branch`, one writer at a time and
-  the coordinator applies the contributions serially (parallelism stays with
-  investigation/reading/review); under `isolation: worktree`, fronts with **disjoint paths** may
-  write in parallel inside the task's single worktree. In neither case are Git/the index, the
-  review-package, or the shared directory transactional — which is why review, stage, commit,
-  and cursor remain serialized by the coordinator.
-- **Task list:** it is **your** roster (there is no native shared list) — update it every round.
-- **Synthesis:** the coordinator integrates the deliverables and crosses the divergences via *evidence synthesis*, with *verification* as auxiliary.
-
-> To delegate to a **single** isolated subagent (not a team), use the sibling skill `pelizzai-subagents` (the canonical home of that pattern).
+Read [references/subagents-mode.md](references/subagents-mode.md) when you assemble or run the team in this mode (agent API and write capability, parallelism, simulated communication rounds, adversarial verifiers, file-conflict rules). To delegate to a **single** isolated subagent (not a team), use the sibling skill `pelizzai-subagents`.
 
 ---
 
@@ -468,22 +343,9 @@ Apply the **effort budget**: verification depth is proportional to the change's 
 - Using split-panes on Windows / Windows Terminal / the VS Code terminal / Ghostty.
 - Leaving a task "in progress" blocking dependencies, without confirming completion (Teammates).
 - Creating more members than the truly parallelizable work supports.
+- Enabling Agent Teams in the user's `settings.json` without confirmation.
+- Shutting the team down before validating the completion criteria, or concluding with tasks/the roster still open.
 ```
-
----
-
-## Red flags
-
-**Never:**
-
-- Delegate without being able to answer the five `<HARD-GATE>` items for each member.
-- Enable Agent Teams in the user's `settings.json` without confirmation.
-- Treat a member's result as truth before cross-checking/refuting it.
-- Decide, in the user's place, a material gap the members named (consolidating is not deciding).
-- Act as the blind spec lens yourself (the coordinator), or hand the author's report to it.
-- Conclude silently with a failed or open front.
-- Shut the team down before validating the completion criteria.
-- Let the lead conclude "it's done" with tasks still open — check the roster.
 
 ---
 
@@ -513,30 +375,3 @@ Apply the **effort budget**: verification depth is proportional to the change's 
 - `pelizzai-interview` — destination of the material gaps named by the members: the coordinator consolidates them and takes them to the human before the front continues.
 - `pelizzai-verify` — the evidence gate before accepting an implementation deliverable.
 - `pelizzai-discovery` / `pelizzai-plan` — where the team's task usually comes from.
-
----
-
-## Final instruction to the agent
-
-```text
-Use PelizzAI Team to coordinate a team, not to inflate tasks that a single session solves.
-
-Assemble the smallest team that covers the task. Before delegating, understand what each member
-will do and write a briefing that stands on its own. Remember that no member has seen this
-conversation.
-
-Prefer:
-- proportionality over decorative parallelism;
-- disjoint fronts over members fighting over the same files;
-- adversarial verification over trust in the author;
-- clear synthesis over a pile of outputs;
-- the cheap Subagents Mode when the members do not need to talk.
-
-Do not delegate without answering the five HARD-GATE items.
-Do not let a member fill in a product decision — they name the gap and return NEEDS_CONTEXT.
-Do not decide the material gap in the user's place: consolidate and take it to pelizzai-interview.
-Do not send a writing role to a read-only agentType.
-Do not treat subagent rounds as a continuous conversation — each round is a new spawn.
-Do not enable Agent Teams without user confirmation.
-Do not conclude with the roster still open.
-```

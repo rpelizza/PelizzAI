@@ -69,7 +69,7 @@ the user's explicit waiver, recorded in the plan header.
   situation table live in `pelizzai-onboard` §Choosing the mode.
 - **`pelizzai/data/state.md` exists**: read it without writing. `slug: <none>` or `phase: done` → no
   active task. `phase: blocked` → present the blocker first. `phase: delivered` → reconcile the previous
-  delivery (`pelizzai-execute` §State and resumption) before classifying. An active task that matches the
+  delivery (`pelizzai-execute/references/delivery-seal.md`) before classifying. An active task that matches the
   request → validate against Git and resume without re-asking ratified decisions; one that does not →
   report the conflict and decide with the user. A divergence that risks work → `pelizzai-resume`.
 - **Source repo** (sentinel `scripts/pelizzai-source-repo.txt`, the sole criterion): no consumer runtime,

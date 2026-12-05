@@ -46,7 +46,7 @@ exception holds by the artifact's real effect, not by haste.
 
 Test behavior through the public interface, not internal details. The test must survive a refactor that preserves the contract.
 
-Prefer thin integration or a tracer bullet that walks the real path. Use mocks only at external boundaries that are expensive, slow, or non-deterministic; do not simulate internal collaborators to validate the code's shape. See [tests.md](tests.md) and [mocking.md](mocking.md) when you need examples.
+Prefer thin integration or a tracer bullet that walks the real path. Use mocks only at external boundaries that are expensive, slow, or non-deterministic; do not simulate internal collaborators to validate the code's shape. Read [references/tests.md](references/tests.md) when you need examples of good versus bad tests, and [references/mocking.md](references/mocking.md) when deciding what to mock and how to design for mockability.
 
 ## Anti-pattern: Horizontal Slices
 
@@ -193,7 +193,7 @@ Only on green — never refactor on RED:
 - run the relevant suite after each step.
 ```
 
-Use [refactoring.md](refactoring.md) for candidates. Refactoring can happen inside the cycle, but a task whose only effect is to refactor does not need to fabricate a RED: it starts and ends with green characterization.
+Read [references/refactoring.md](references/refactoring.md) when looking for refactor candidates. Refactoring can happen inside the cycle, but a task whose only effect is to refactor does not need to fabricate a RED: it starts and ends with green characterization.
 
 ## TDD cycle (overview)
 

@@ -53,7 +53,7 @@ Run long or dynamic executions as a **macro loop** in which every iteration rest
 - **An iteration never inherits the previous one's snapshot.** Re-observe before deciding; a `git status`/suite costs less than acting on stale reality.
 - **Honest orientation:** if the evidence contradicts the plan, the plan loses — replan or escalate; do not continue with an outdated plan.
 - **Recorded decisions:** during plan execution, every Decide advances the cursor — `pelizzai/data/state.md` in a consumer, the native execution record in source mode — and the loop survives compaction.
-- **Stop criteria:** the canonical list of the loop's legitimate exits lives in `pelizzai-loop` (the five stop criteria: DoD verified; material doubt → `pelizzai-interview`; blocked → `phase: blocked` and escalate; evidence invalidated the path → replan; cost exceeds benefit → escalate/ask before insisting). Define the DoD **before** entering the loop.
+- **Stop criteria:** the canonical list of the loop's legitimate exits lives in `pelizzai-loop` (§Stop criteria). Define the DoD **before** entering the loop.
 - **Do not let it become ritual:** on a trivial task, the loop collapses to a single cycle — observe quickly, act, verify.
 
 ## Anti-patterns
@@ -73,3 +73,9 @@ Run long or dynamic executions as a **macro loop** in which every iteration rest
 - `pelizzai-router` §6 (observe reality before proposing) — the task-start Observe: the git delta since the last task.
 - `pelizzai-diagnose` — uses OODA only as a macro lens when the investigation genuinely requires rounds; a direct cause or a short deterministic bug does not need it.
 - ReAct — the micro-cycle inside Act. Verification — confirms the DoD before leaving the loop.
+
+## Optional lens: loops as delegable workflows
+
+Read only when the user is specifying automations/routines.
+
+Outside code execution, a "loop" is also a recurring pattern in the user's life (routine, week, repeated activity). A **workflow** is the specification of such a loop; useful vocabulary when specifying one: **Trigger** (event or schedule that fires each run), **Checkpoint** (human decision point), **Push right** (defer the checkpoint until everything is ready), **Brief** (executive summary ready for decision, never the raw result). Use this lens only when the user is specifying automations/routines — do not impose it on the code flow.
