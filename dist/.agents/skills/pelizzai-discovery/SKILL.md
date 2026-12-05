@@ -166,8 +166,8 @@ without reopening the approved design absent new evidence.
 
 Present the whole design at proportional size and ask **one approval question** at the edge.
 In greenfield/`standard`/`exploratory`, the spec is the artifact presented before any plan or
-implementation. The user approves, requests an adjustment, or — in `standard`/`exploratory` only,
-never greenfield — explicitly waives; the waiver is recorded (`spec: explicitly waived <date>`).
+implementation. The user approves, requests an adjustment, or — in `standard`/`exploratory` only —
+explicitly waives (the HARD-GATE's waiver, recorded as `spec: explicitly waived <date>`).
 
 The user does not need to approve every paragraph, every seam, and then the same content again in the spec.
 

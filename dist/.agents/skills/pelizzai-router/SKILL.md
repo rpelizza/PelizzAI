@@ -106,7 +106,10 @@ goal — hands off directly, and the head skill's one-line compact confirm (bran
 mode, commits or probe timebox and destination, all named, one "ok") **is** the kickoff of that
 track — one stop before the first write, never two. A tweak, bug, or spike whose contract is still
 open, or that the proposal analysis promotes, stops here like the others. `read-only` review, analysis, or explanation informs the route and proceeds. The router
-is the sole issuer of this block; the head skill is the sole issuer of the compact confirm.
+is the sole issuer of this block; the head skill is the sole issuer of the compact confirm and, after its
+"ok", the sole owner of the marker `kickoff: ratified <YYYY-MM-DD>` in that track (consumer state, or the
+native execution record in source mode), written BEFORE the first product write — without it the writegate
+(Rule B) blocks the write and resumption does not recognize the gate.
 
 ```text
 **Kickoff gate — proposed route:**

@@ -52,10 +52,9 @@ so a new occurrence means the retirement was wrong: flag exactly that. For each 
   did not prevent the defect, which is the worth-it gate's second condition — flag THAT to
   `pelizzai-evolve` in place of the promotion.
 
-While touching the file, check its budgets **per section, never summed** — Active rules at or
-past 40 lines, Incident log at or past 160, `verification-standard.md` at or past 150 — and
-route the valve (retire / archive with pointer / split) to `pelizzai-evolve`: the ceilings are
-hard, so reaching one already engages it.
+While touching the file, check its budgets **per section, never summed** (the ceilings are
+`pelizzai-evolve`'s) and route a section at or past its ceiling — the valve (retire / archive with
+pointer / split) — to `pelizzai-evolve`: the ceilings are hard, so reaching one already engages it.
 
 **c) Marked lessons — swept from the cursor before the migration buries them.** Scan the block
 the seal is about to migrate — the `## Progress` lines and the `data/reports/` files they link

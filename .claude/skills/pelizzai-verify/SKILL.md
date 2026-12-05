@@ -174,10 +174,10 @@ model.
 If the RED→GREEN cycle was already observed and recorded in this round, before the fix, it already
 is the proof: do not revert the final content to stage another RED — re-run GREEN and the affected
 regression checks. When there is no evidence that the test detects the defect, the red-green
-cycle ([references/key-patterns.md](references/key-patterns.md), "Regression test") is mandatory and must be obtained by safe means (reverting the fix in the editor, controlled mutation,
-a temporary branch/patch, or a preserved earlier reproduction), always restoring and re-verifying
-the state. Do not use destructive reversion or leave the working tree ambiguous. Do not force
-TDD/mutation testing on an artifact with no automatable behavior.
+cycle ([references/key-patterns.md](references/key-patterns.md), "Regression test") is mandatory,
+by one of the safe means `pelizzai-tdd` defines (§1 RED) with its `kills:` line, always restoring and re-verifying the state. Do not use destructive
+reversion or leave the working tree ambiguous. Do not force TDD/mutation testing on an artifact
+with no automatable behavior.
 
 ## Warning signs — STOP
 

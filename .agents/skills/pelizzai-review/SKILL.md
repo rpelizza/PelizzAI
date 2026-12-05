@@ -71,16 +71,8 @@ Verify that the implementer built **exactly** what was asked — nothing more, n
 this verdict measuring the code against the request BEFORE reading any claim in the report.
 **Actually read the code**, do not accept claims.
 
-```text
-- Missing: did they implement everything that was asked? Skipped or forgot any requirement?
-  Claimed something works but never implemented it?
-- Extra/unnecessary: built what was not asked? Over-engineering? "Nice to haves" outside the spec?
-- Misunderstandings: interpreted differently from what was intended? Solved the wrong problem? Right, but the wrong way?
-- Line-level traceability: does every changed line trace directly to a requirement of the request?
-  A line with no trace is scope creep — a first-class finding, not a remark.
-```
-
-Per task, this rubric lives inside **[references/task-reviewer.md](references/task-reviewer.md)**;
+The checklist (Missing, Extra, Misunderstandings, line-level traceability — a line with no trace is
+scope creep, a first-class finding) lives only in the reviewer templates: per task, inside **[references/task-reviewer.md](references/task-reviewer.md)**;
 on the final range, the standalone blind dispatch uses
 **[references/spec-reviewer.md](references/spec-reviewer.md)** (without running tests —
 Verification belongs to the quality rubric). Outcome: **✅ Matches the spec** (everything checks
@@ -196,20 +188,9 @@ These rules protect the review's independence (the other skills reference this s
 
 ## Severity and output format
 
-The reviewer returns, in this structure (detail in `references/code-reviewer.md`):
-
-```text
-### Strengths        — what is well done (specific; accurate praise builds trust in the rest)
-### Issues
-  #### Critical      — bugs, security, data loss, broken functionality (fix now)
-  #### Important     — architecture, missing feature, mishandled error, test gap (fix before moving on)
-  #### Minor         — style, optimization, doc polish (note for later)
-### Recommendations
-### Verification     — applicable checks actually RUN + output + exit code; relevant check not run = UNVERIFIED
-### Assessment       — Ready to merge? [Yes | No | With fixes] + 1-2 sentences of rationale
-```
-
-Categorize by REAL severity — not everything is Critical.
+The reviewer returns Strengths, Issues grouped as Critical / Important / Minor, Recommendations, a
+Verification block, and an Assessment (Yes | No | With fixes); the exact format is owned by
+`references/code-reviewer.md`. Categorize by REAL severity — not everything is Critical.
 
 ---
 
@@ -344,22 +325,3 @@ On a GitHub PR, reply in the inline comment THREAD.
 - `pelizzai-isolate` — handback when acting on feedback turns into writing code.
 - `pelizzai-security` — the review's security (OWASP) dimension.
 - `pelizzai-verify` / `pelizzai-finish` — completion after the final review.
-
----
-
-## Final instruction for the agent
-
-```text
-Review the product, not the reasoning. Read the code; do not trust the report.
-
-Prefer:
-- fresh evidence (commands actually run) over "seems to pass";
-- a clear verdict (Yes/No/With fixes) over "looks good";
-- real severity over marking everything Critical;
-- technical rigor over performative agreement when receiving feedback.
-
-Review early and often: depth is proportional to risk, the existence of the review is not.
-Per task: ONE independent dispatch, spec verdict formed before the report is read, then quality/evidence. Final range: the blind spec lens in its own dispatch, then quality/evidence. Critical/Important before moving on; Minor for the end.
-The final range's spec lens is blind (no report) and receives diff + spec/plan + the area's domain skills; the quality/evidence lens receives and verifies the report. The coordinator crosses the verdicts and is never the blind lens.
-Never pass the session history to the reviewer. For security, use pelizzai-security.
-```

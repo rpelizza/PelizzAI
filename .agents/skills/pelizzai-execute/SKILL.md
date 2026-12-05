@@ -119,12 +119,9 @@ authorization.
 **Applying the isolation — invoke `pelizzai-isolate` (POST-ratification).** Only after EVERY step
 of the gate has its answer — 0 through 4, where step 4 is skipped only in inline mode (the
 session's model executes); in subagents/team, applying anything before the tier's answer starts
-Task 1 without a ratified tier:
-branch checkpoints the persistent setup when it exists and keeps the current branch; worktree
-captures `checkpoint-sha` after the optional checkpoint, frees the branch in the main working
-tree, adds the worktree with the **existing branch**, and records the new path before Task 1 —
-copying the git-ignored cursor (already carrying the gate decisions) into the worktree, where that
-copy becomes the live one.
+Task 1 without a ratified tier. Then apply the choice through `pelizzai-isolate` §6: `branch` keeps
+the current branch; `worktree` moves that **existing branch** (never a new one from the base) and carries the git-ignored cursor,
+already holding the gate decisions, into the worktree, where that copy becomes the live one.
 Both start implementation with a clean working tree. Worktree does not authorize concurrent
 writers on paths that overlap — parallel writing inside the single worktree requires DISJOINT
 PATHS (canonical rule in "Isolation and parallelism"). Any `squash-final` happens **before** final review/tests/`validated-head`;
@@ -314,10 +311,9 @@ task. What the coordinator holds in mind:
 ```text
 1. Briefing: PASTE the full task text + domain skills + overlays + the evidence strategy, with the
    test command SCOPED to the task's paths (task-cycle §1). Answer questions BEFORE the work starts.
-2. The member applies the per-artifact strategy and does NOT commit. A decision not covered by the
-   spec/plan: the member NAMES the gap and returns `NEEDS_CONTEXT`; the coordinator consolidates
-   the gaps and takes them to the human via `pelizzai-interview` in gap mode before the front
-   continues.
+2. The member applies the per-artifact strategy and does NOT commit. A decision the plan does not
+   cover: the member names the gap and returns `NEEDS_CONTEXT`; the coordinator takes it to the
+   user via `pelizzai-interview` gap mode (task-cycle §0).
 3. Task review: ONE independent dispatch with both verdicts (task-cycle §3). The truly blind spec
    lens runs on the final range only.
 4. Failed? Re-dispatch the fix to the implementer (never by hand) and RE-REVIEW scoped to the fix.
@@ -348,10 +344,9 @@ For a small, sequential plan, the coordinator executes in its own session follow
 cycle. Inline is an adequate choice, not an inferior fallback.
 
 In any mode, "go all the way" authorizes executing the ratified plan **without asking permission
-at every task**; it does not authorize filling product gaps. A material gap interrupts the loop
-and goes to the human via `pelizzai-interview` (gap mode): name the gap, offer 2–3 options
-with the recommended one, and ask one question at a time. Record `phase: blocked`/a pending item
-when the front cannot continue without the answer.
+at every task**; it does not authorize filling product gaps — a material gap interrupts the loop
+(task-cycle §0). Record `phase: blocked`/a pending item when the front cannot continue without
+the answer.
 
 ---
 
@@ -406,8 +401,7 @@ between two tasks of the same plan.
 The loop uses evidence and the Definition of Done. OODA may coordinate the macro-loop, but local
 reasoning is selected by the situation. As long as the next action is mechanical and covered by
 the plan, iterate without asking. On material doubt, stop and use `pelizzai-interview` in gap
-mode — naming the gap, with 2–3 options and the recommended one; do not turn uncertainty into
-yet another automatic lap, nor the stop into an open-ended "what do you prefer?" question.
+mode; do not turn uncertainty into yet another automatic lap.
 
 ---
 
@@ -434,15 +428,11 @@ AUTONOMY (without asking at every step):
   of each task, and do not request permission for every reversible local command.
 - Stop only for: a real BLOCKED you cannot resolve, a MATERIAL GAP, evidence that invalidates
   the plan, or the plan complete.
-- A MATERIAL GAP is not a vague stop nor "asking something": it is the concrete path of
-  `pelizzai-interview` in gap mode — stop, NAME the gap (what the spec/plan did not decide
-  and what it changes in the delivery), offer 2–3 real options with the recommended one and a
-  one-line why, ask ONE question at a time, record the decision in the plan (`## Technical
-  decisions in this plan`, origin: execution interview; the gap leaves `## Exposed material
-  gaps` resolved), and resume where you stopped.
-- This covers requirements, scope, UX, architecture, data, security, cost, accepted risk, and
-  acceptance criteria. Filling by convention, default, Context7, or "reasonable inference" is a
-  violation — even when the choice seems obvious and reversible.
+- A MATERIAL GAP (a requirement, scope, UX, architecture, data, security, cost, accepted-risk, or
+  acceptance decision the spec/plan did not make) stops the work: name the gap and take it to the
+  human via `pelizzai-interview` in gap mode, then resume. The fixed path lives in
+  [task-cycle §0](references/task-cycle.md#0-autonomy-between-tasks-and-the-material-gap-stop);
+  filling the gap by default or "reasonable inference" is a violation.
 
 Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), do not open gates or policy recaps:
 apply the briefing and escalate to the coordinator whatever requires a decision.

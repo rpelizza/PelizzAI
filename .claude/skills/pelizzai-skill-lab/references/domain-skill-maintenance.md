@@ -101,26 +101,12 @@ Git history is evidence of what the harness did well and of what required manual
 
 ## Refresh never overwrites blindly
 
-Non-negotiable rule when updating an **existing** skill:
-
-```text
-- READ the current skill before any change.
-- Change ONLY what the new version/pattern requires.
-- PRESERVE the customizations the project added (do not recreate from scratch on top).
-- SHOW the diff to the user BEFORE writing.
-- RECONCILE the catalog entry (`pelizzai/domain-skills.md`) in the same step as any body edit:
-  the router reads the catalog, not the skill, so a stale entry outlives and outreaches the
-  corrected body. Consumer only — in the source repo the catalog does not exist; the native
-  execution record takes its place and no `pelizzai/` file is created.
-- Each skill must be covered by explicit approval or the bounded standing authorization above.
-  Approval of a different skill or a generic delivery does not authorize maintenance.
-```
-
-Recreating a skill from scratch on top of an existing one erases customizations and is forbidden.
-The flow is **detect → concrete diff → validate → check authorization → apply → record**.
-Unbounded hands-free rewriting is unsupported. In an edit the user already requested, the
-proposal IS the diff: show it before writing, within the requested scope, without reopening the
-authorization they just gave.
+The rule is the HARD-GATE in `pelizzai-skill-lab` §Maintenance mode — read the current
+skill, change only what the new version/pattern requires, preserve the project's customizations,
+show the diff BEFORE writing, reconcile the catalog entry in the same step (consumer only) — and
+each skill needs its own approval or the bounded standing authorization described above. Recreating
+a skill from scratch on top of an existing one is forbidden. The flow is **detect → concrete diff →
+validate → check authorization → apply → record**.
 
 ## Cadence (triggers)
 

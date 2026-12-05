@@ -91,6 +91,18 @@ Stop and go back to the validating flow when any item fails:
   back and run it there. A touched surface nobody ever recorded does **not** stop here: it falls
   into the §1.5 net, which offers instead of blocking.
 
+**A tracked cursor blocks every closeout.** If a consumer's cursor is tracked by Git — it appears in
+the index (ask Git whether the cursor path is among the tracked files) — any write to it
+(`validated-head`, the seal) shows as a modified file and the clean-tree requirement can never
+hold. Do not work around it. The exit: stop the tracking while keeping the local file, add the
+cursor to the git-ignore that `pelizzai-onboard` prescribes, and commit that change on its own,
+with the user's confirmation. That is a metadata commit, outside the `squash-final` "one content
+commit" count below. It moves HEAD, so run `pelizzai-verify` again on the new HEAD to record a
+fresh `validated-head` before returning here. In a project with more than one developer, warn that
+once this change is integrated, each other clone must copy its cursor aside before pulling it and
+restore it afterwards — otherwise the pull deletes (or aborts over) that clone's cursor.
+`pelizzai-onboard` catches this earlier, at bootstrap/remap.
+
 If `commit-strategy: squash-final`, confirm the consolidation happened **before** the seal (in
 general, one content commit in the `base-sha..validated-head` range). Do not try to fix history
 here; go back to `pelizzai-execute` and revalidate the new candidate.
@@ -301,11 +313,9 @@ Ask for the literal confirmation `discard`. Even confirmed, the harness never fo
 
 After publishing or keeping the branch safe, offer to remove the worktree. Confirm again.
 
-**Provisional arrangement (until a shared task record replaces it).** The cursor is git-ignored,
-so it does not travel with the branch, and while the worktree exists the copy inside it
-(`<worktree-path>/pelizzai/data/state.md`, copied there by `pelizzai-isolate`) is the one that
-counts. Before removing the worktree, copy that file back over `pelizzai/data/state.md` of the
-main checkout — a plain file copy, no Git — so the `delivered` seal, `confirm:`, and the progress
+**Cursor copy-back.** The live cursor is the worktree's copy (arrangement in `pelizzai-isolate` §5,
+"Cursor in a worktree"). Before removing the worktree, copy it back over `pelizzai/data/state.md` of
+the main checkout — a plain file copy, no Git — so the `delivered` seal, `confirm:`, and the progress
 survive the removal. Then exit to the main repository, verify it is clean, and use only:
 
 ```bash

@@ -167,12 +167,14 @@ A test that already passes has neither proven the regression nor guided the impl
 implementation existed; it does not prove the test fails again if the implementation is replaced
 by a wrong one. Record, next to the RED, the discriminating evidence in one line —
 `kills: <the wrong implementation it rejects>` — because that is the proof the plan's completion
-criterion contracts and the reviewer will demand. Mutation details are required only when the
-chosen means IS a controlled mutation; a preserved RED or an editor reversion carries the same
-`kills:` line with no mutation to describe
-(`pelizzai-verify` accepts the same safe means at the seal: preserved RED, controlled mutation,
-or reversion in the editor — and whichever means is used, the `kills:` line names what was
-rejected; evidence that names nothing does not discriminate).
+criterion contracts, the reviewer demands, and `pelizzai-verify` checks at the seal.
+
+**This is the one place the means are defined.** Any of three safe means is accepted, and they are
+equivalent forms of one requirement, not competing bars: a **preserved RED** (an earlier
+reproduction that still names the defect), a **controlled mutation** the test kills, or a
+**reversion in the editor** or on a temporary branch/patch (green with the fix → failing with only the fix removed → green after
+restoring it). Mutation details are required only when the means IS a mutation. Whichever means is
+used, the `kills:` line names what was rejected; evidence that names nothing does not discriminate.
 
 ### 2. GREEN
 
@@ -224,11 +226,7 @@ flowchart LR
 [ ] No speculative functionality got in.
 ```
 
-For a regression bug, `pelizzai-verify` requires the reinforced proof that the test detects the
-defect, by any of the same safe means the seal accepts — a preserved RED, a controlled mutation
-the test kills, or the reversion cycle (green with the fix → failing with only the fix
-removed/reverted → green after restoring it) — always with the `kills:` line naming the rejected
-implementation. The three are equivalent forms of one requirement, not competing bars.
+For a regression bug, the `kills:` proof of §1 is mandatory, and `pelizzai-verify` requires it at the seal.
 
 ## When a test fails unexpectedly
 

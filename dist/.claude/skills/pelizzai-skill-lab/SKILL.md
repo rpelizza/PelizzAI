@@ -231,17 +231,15 @@ Self-maintenance combines **portable logic in the skill** (core) with a **reinfo
 
 ```text
 - When CLOSING a task (core, portable — valid in .claude/.agents/.cursor; PRIMARY TRIGGER):
-  read the ledger, count commits since `last-review` (git rev-list --since) and the elapsed days.
-  If >= 10 commits OR > 10 days → propose the review ONCE ("warn once, never block").
-  The DAYS axis is the anchor (short cadence); commits only bring it forward in a real burst.
-- Full repo-scan: if > 15 days since `last-full-scan` → propose a re-scan and a broad update.
-- Every 10 interactions (reinforcement hook, Claude Code only): a safety net that checks the git
-  delta and injects a reminder when the threshold is crossed, with 7-day suppression after
-  warning. See `references/domain-skill-maintenance.md` and the script
+  read the ledger, count the commits since `last-review` and the elapsed days; when a threshold is
+  crossed → propose the review ONCE ("warn once, never block"). The days axis is the anchor.
+- Full repo-scan: when its threshold is crossed → propose a re-scan and a broad update.
+- Reinforcement hook (Claude Code only, every N interactions): a safety net that injects a
+  reminder when a threshold is crossed, with a suppression window after warning. See
   `.claude/hooks/pelizzai-cadence.mjs`. Opt-in: installed at bootstrap with confirmation.
 ```
 
-The thresholds (10 commits / 10 review days / 15 full-scan days / 10 interactions / 7 suppression days) are deliberately short to keep maintenance close to the real work; tune them to the project's rhythm. Nothing in the cadence **blocks** the user's work — it only suggests.
+The thresholds (commits, review days, full-scan days, interactions, suppression days) are deliberately short and live only in `references/domain-skill-maintenance.md`, which is where to tune them to the project's rhythm. Nothing in the cadence **blocks** the user's work — it only suggests.
 
 ---
 
@@ -333,9 +331,7 @@ Prefer:
 - references/ over a giant SKILL.md;
 - cataloging and recording over letting maintenance depend on human memory.
 
-Every domain skill enters the catalog and the ledger.
-No skill update is applied without a validated diff and explicit authorization covering that
-skill, either the current answer or a bounded standing policy, with evidence recorded.
+Every domain skill enters the catalog and the ledger; updates follow the HARD-GATE above.
 Incremental creation (the adoption axis) follows the same propose→confirm and never writes a
 stack skill without grounding in context7 or current official documentation.
 The cadence suggests; it never blocks.

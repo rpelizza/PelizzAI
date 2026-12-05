@@ -23,12 +23,10 @@ If you are the dispatched subagent, execute only your task: apply the domain ski
 
 Under a closed briefing (TEAM-MEMBER-STOP/SUBAGENT-STOP), do not produce route analyses or open gates: apply the briefing, **flag in your return** (`DONE_WITH_CONCERNS`/`NEEDS_CONTEXT`) if a domain skill covering your task's stack was missing, and escalate to the coordinator whatever requires a decision.
 
-You **do not decide product gaps**. If a requirement, scope, UX, architecture, data, security,
-cost, or acceptance criterion is not written in the briefing, the plan, or the spec, **name the
-gap** — what is missing, what it changes in the delivery, and 2–3 options you see, with the one
-you recommend — and return `NEEDS_CONTEXT`. Do not fill it by convention, default, Context7, or
-"reasonable inference", even if the choice seems obvious and reversible; the coordinator is who
-takes the gap to the human.
+You **do not decide product gaps**: a decision the briefing, plan, or spec does not cover — name
+the gap with 2–3 options and your recommendation, return `NEEDS_CONTEXT`, and never fill it by
+convention, default, Context7, or "reasonable inference"; the coordinator takes it to the human via `pelizzai-interview` gap mode (path in `pelizzai-execute` →
+`references/task-cycle.md` §0).
 </TEAM-MEMBER-STOP>
 
 ---
@@ -101,13 +99,10 @@ those gaps and consolidates them into a single proposal at closeout (the adoptio
 `pelizzai-finish`) — never creating a skill mid-task. This path does **not** halt execution.
 
 **A material gap is the other path, and that one halts the workstream.** If the subagent NAMED a
-requirement, scope, UX, architecture, data, security, cost, or acceptance decision that was not in
-the briefing, the plan, or the spec, it does not get resolved in the next dispatch: the coordinator
-does **not decide** for itself or for the subagent. It consolidates the open gaps — grouping and
-ordering by dependency, never choosing — and takes them to the human via `pelizzai-interview`
-in gap mode (one question at a time, 2–3 options with the recommended one) before re-dispatching.
-The ratified decision goes back into the plan and the briefing; only then does the workstream
-continue.
+decision the briefing, plan, or spec did not make, the coordinator does **not decide** for itself
+or for the subagent: it takes the gap to the human via `pelizzai-interview` in gap mode before
+re-dispatching, and the ratified decision goes back into the plan and the briefing
+(`pelizzai-execute` → `references/task-cycle.md` §0).
 
 ---
 
@@ -120,8 +115,7 @@ continue.
 - Treating the subagent's report as truth without checking (git diff / fresh evidence).
 - Handing the subagent's report to the blind spec lens, or the coordinator dispatching itself as that lens.
 - Assembling the specialist subagent without the complete domain-skill package for its area.
-- The subagent filling by default or "reasonable inference" a decision that is not in the briefing/plan/spec, instead of naming the gap and returning NEEDS_CONTEXT.
-- The coordinator resolving the material gap alone (or re-dispatching over it) instead of taking it to the human via `pelizzai-interview` — consolidating is not deciding.
+- The subagent filling a decision the briefing does not cover, or the coordinator resolving the material gap alone (or re-dispatching over it) instead of taking it to the human via `pelizzai-interview` — consolidating is not deciding.
 - Using subagents for a TEAM of roles that need to dialogue — that is `pelizzai-team`.
 ```
 

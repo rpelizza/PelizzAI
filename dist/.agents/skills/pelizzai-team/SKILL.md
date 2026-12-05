@@ -25,12 +25,11 @@ A member **produces artifacts** (spec, report, diff) as a **deliverable for the 
 
 Under a closed briefing (TEAM-MEMBER-STOP/SUBAGENT-STOP), do not produce route analyses or open gates: apply the briefing, **flag in your return** (`DONE_WITH_CONCERNS`/`NEEDS_CONTEXT`) if no domain skill covered your task's stack, and escalate to the coordinator whatever requires a decision.
 
-You **do not decide product gaps**. If a requirement, scope, UX, architecture, data, security, cost,
-or acceptance criterion is not written in the briefing, the plan, or the spec, **name the
-gap** — what is missing, what it changes in the delivery, and 2–3 options you see, with the one you
-recommend — and return `NEEDS_CONTEXT`. Do not fill it in by convention, default, Context7, or
-"reasonable inference", even when the choice looks obvious and reversible, and do not talk to the
-user directly: the coordinator is who takes the gap to the human.
+You **do not decide product gaps**: a decision the briefing, plan, or spec does not cover — name
+the gap with 2–3 options and your recommendation, return `NEEDS_CONTEXT`, never fill it by
+convention, default, Context7, or "reasonable inference", and never talk to the user directly; the
+coordinator takes it to the human via `pelizzai-interview` gap mode (path in
+`pelizzai-execute` → `references/task-cycle.md` §0).
 </TEAM-MEMBER-STOP>
 
 ---
@@ -194,10 +193,9 @@ In both cases, review, stage, commit, and cursor remain serialized by the coordi
 - Verify the results adversarially (cross-check, refutation).
 - Synthesize everything into a single delivery, resolving divergences.
 - Receive the **material gaps** the members name and take them to the human via
-  `pelizzai-interview` (gap mode) **before the front continues** — one question at a time, with
-  2–3 options and the recommended one. The coordinator groups and orders the gaps by dependency, but
-  **consolidating is not deciding**: it chooses neither on its own nor for the member. The ratified
-  decision goes back into the plan and the briefing before re-dispatch.
+  `pelizzai-interview` (gap mode) **before the front continues**; consolidating is not deciding.
+  The ratified decision goes back into the plan and the briefing before re-dispatch (path:
+  `pelizzai-execute` → `references/task-cycle.md` §0).
 - Collect the domain-skill gaps flagged by the members and consolidate them into a **single** proposal at closeout (feeding the adoption-driven axis of `pelizzai-finish`); never create a skill mid-task. That is a different lane: a domain-skill gap does **not** stop the front; a material gap does.
 - Decide on completion and shut down the members.
 
@@ -336,8 +334,7 @@ Apply the **effort budget**: verification depth is proportional to the change's 
 - The coordinator starting to implement instead of delegating, waiting, and synthesizing.
 - The coordinator dispatching itself as the blind spec lens (it has already seen the report) — the blind lens is always an independent reviewer.
 - Handing the implementer's report to the blind spec lens, or assembling a member without the complete package of domain skills for its area.
-- A member filling in, by default, convention, or "reasonable inference", a product decision that is not in the briefing/plan/spec, instead of naming the gap and returning `NEEDS_CONTEXT`.
-- The coordinator deciding the material gap (on its own or for the member) instead of taking it to the human via `pelizzai-interview` — consolidating the gaps is not deciding them.
+- A member filling a product decision the briefing does not cover, or the coordinator deciding a material gap instead of taking it to the human via `pelizzai-interview` — consolidating is not deciding.
 - Accepting findings without adversarial verification.
 - In Subagents Mode, expecting the members to coordinate on their own (they do not talk to each other).
 - Using split-panes on Windows / Windows Terminal / the VS Code terminal / Ghostty.

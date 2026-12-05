@@ -18,13 +18,14 @@ the lens set, and the web OWASP taxonomy is one lens set among several, never th
 | Surface in the diff | Lens set |
 | --- | --- |
 | Web app, API, service | OWASP Top 10 (table below) |
-| **AI/LLM feature** — prompts, tools, agents, RAG, model calls | LLM lenses: prompt injection (direct and via retrieved/ingested content), tool authority (what the model can invoke and with whose credentials), output handling (model output treated as data, never executed or rendered raw), data exfiltration through outputs/logs, training/context data leakage, model and prompt supply chain. Baseline: the current OWASP LLM Top 10 — confirm the edition, never cite from memory. |
+| **AI/LLM feature** — prompts, tools, agents, RAG, model calls | LLM lenses: prompt injection (direct and via retrieved/ingested content), tool authority (what the model can invoke and with whose credentials), output handling (model output treated as data, never executed or rendered raw), data exfiltration through outputs/logs, training/context data leakage, model and prompt supply chain. Baseline: the current OWASP LLM Top 10. |
 | Infra/IaC, CI/CD, containers | secrets in state/env/history; least privilege on roles and tokens; pinned actions/images with provenance; network exposure defaults; destructive-change blast radius |
 | Data pipeline / analytics | PII classification and minimization at each hop; retention; access to raw vs derived data; poisoning of ingested sources |
 | Desktop/CLI/mobile | local storage of secrets, IPC/URL-scheme surfaces, update integrity, filesystem/permissions scope |
 
 A diff can cross sets (an AI feature behind a web endpoint takes both). For each set, confirm the
-current official taxonomy when maintaining this skill; the tables here are lenses, not tickboxes.
+current official edition of its taxonomy — when citing it in a finding or maintaining this skill,
+never from memory, and do not preserve old categories; the tables here are lenses, not tickboxes.
 
 ## When
 
@@ -45,9 +46,7 @@ or sanitization.
 
 ## OWASP Top 10:2025 — the web/API lens set
 
-Baseline: [OWASP Top 10:2025](https://owasp.org/Top10/2025/0x00_2025-Introduction/). When
-maintaining this skill, confirm the current official edition; do not preserve old categories from
-memory.
+Baseline: [OWASP Top 10:2025](https://owasp.org/Top10/2025/0x00_2025-Introduction/).
 
 | # | Category | Question for the diff |
 | --- | --- | --- |

@@ -6,7 +6,7 @@ description: "Use in every conversation, before any response or action — even 
 # PelizzAI Core
 
 <SUBAGENT-STOP>
-If you received a closed briefing as a subagent/teammate, do not reopen the lifecycle. Apply only the skills and contracts in the briefing.
+If you received a closed briefing as a subagent/teammate, do not reopen the lifecycle. Apply only the skills and contracts in the briefing. `<TEAM-MEMBER-STOP>` (used by the team-member skills) is this same closed-briefing rule for team members, under its own marker.
 </SUBAGENT-STOP>
 
 <EXTREMELY-IMPORTANT>
@@ -100,20 +100,7 @@ at any point, material gap → pelizzai-interview (one question at a time) → r
 
 ### Head skills
 
-What exists — never a license to route from here; the choice belongs to `pelizzai-router`, invoked first.
-
-| Intent | Head skill |
-| --- | --- |
-| Authorized bootstrap/remap | `pelizzai-onboard` |
-| Greenfield product/project, or feature/refactor/infra with a design decision | `pelizzai-discovery` |
-| Plan/design already clear | `pelizzai-plan` or `pelizzai-execute` |
-| Bug/unexpected behavior | `pelizzai-diagnose` |
-| Local tweak without a new rule/contract | `pelizzai-quick-fix` |
-| Feasibility question answered by a throwaway experiment | `pelizzai-experiment` |
-| Review of a diff/branch/PR | `pelizzai-review` |
-| Codebase-wide architectural review | `pelizzai-architecture` |
-| Git conflict | `pelizzai-merge-recovery` |
-| State × Git divergence | `pelizzai-resume` |
+The head skills and the table that maps each intent to exactly one of them live in `pelizzai-router`; the core never routes from here — invoke the router first.
 
 ### Overlays
 

@@ -29,9 +29,7 @@
      task start, and the only part loaded there. A rule arrives here by PROMOTION only: the same
      root cause recurred 2–3 times. Each rule keeps a scope (a rule without one fires everywhere)
      and a pointer to the incidents that earned it.
-     BUDGET: 40 lines hard, independent of the log below — a full log never costs a rule its
-     seat. Hitting 40 lines of standing rules is a signal that the project needs a domain skill
-     or a linter, not a longer file.
+     BUDGET: 40 lines hard, independent of the log below (doctrine: `pelizzai-evolve`).
      scope: PATHS OR GLOBS, never prose. `back/**/repository*.py`, not "anything touching the
      database" — the reader has to decide in one second whether the rule binds. Every rule here
      is read, always: the scope tells the reader if it applies, it does not filter what loads. -->
@@ -50,13 +48,8 @@ Legacy entries are reconciled when needed; do not rewrite archives merely to bac
      status: candidate → promoted (recurred 2–3×, rule extracted above) → retired (failure
      mode can no longer happen: code gone, dependency dropped, rule absorbed by a domain
      skill or a linter — retired entries leave the file).
-     BUDGET: 160 lines hard. At the ceiling with nothing retirable, move the OLDEST entries to
-     pelizzai/data/history/learnings-<YYYY>.md: the evidence is kept, it just stops competing
-     for the space that is read at task start. The move is only complete when it leaves a
-     pointer in this file, below, in place of the entries that left — one line per archive file,
-     in the exact form the header above gives. A second move into a file already pointed to
-     reuses that line. Whoever counts a recurrence reads this file AND every existing archive:
-     a shorter log must never mean a smaller count. -->
+     BUDGET: 160 lines hard. At the ceiling with nothing retirable, archive the OLDEST entries
+     and leave the pointer in the exact form the header above gives (rules: `pelizzai-evolve`). -->
 
 - <YYYY-MM-DD> <slug> — status: candidate
   - trigger: <the observable event>

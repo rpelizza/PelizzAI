@@ -136,19 +136,15 @@ it:
 
 `Kickoff: fix on branch fix/<slug> @ <base-ref> (<short-sha>) — isolation: branch · mode: inline · commits: granular. Ok? (overrides: worktree · subagents/team · squash-final · different name/base)`
 
-A single "ok" ratifies base, name, and the three decisions at once — all named on the line, nothing
-was silent; a named override adjusts only that item and keeps the rest. Only then is the branch
-created. Do not scatter this line into separate questions. After the "ok" (or the overrides), record
-the marker
-`kickoff: ratified <YYYY-MM-DD>` (with isolation/mode/commit) — in a consumer in
-`pelizzai/data/state.md`, in source mode in the native execution record with the same keyword —
-BEFORE the first product write to the repository. The head skill is the sole owner of this marker in
-track `bug`; without it the writegate (Rule B) blocks product writes and resumption does not
-recognize the gate. Reversible containment (Step 0) and read-only investigation do not wait for it;
-temporary instrumentation, the regression test, and the fix do — if the Step 2 instrumentation is
-the first product mutation, run the confirm and record the marker before it. Under a closed
-briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), produce no route analyses and open no gates: apply the briefing and
-escalate to the coordinator whatever requires a decision.
+A single "ok" ratifies base, name, and the three decisions at once; a named override adjusts only
+that item. Only then is the branch created — do not scatter this line into separate questions. The
+head skill records the `kickoff: ratified <YYYY-MM-DD>` marker (with isolation/mode/commit) — in a
+consumer in `pelizzai/data/state.md`, in source mode in the native execution record — before the
+first product write (`pelizzai-router` §5 owns the rule). Reversible containment (Step 0) and read-only investigation
+do not wait for it; temporary instrumentation, the regression test, and the fix do — if the Step 2
+instrumentation is the first product mutation, run the confirm and record the marker before it.
+Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), produce no route analyses and open no
+gates: apply the briefing and escalate to the coordinator whatever requires a decision.
 
 Choose the strategy by the nature of the change:
 
@@ -176,7 +172,9 @@ Then:
 1. Re-run the original oracle — now green.
 2. Run the relevant validation and confirm no regressions.
 3. Review the working tree with `pelizzai-review`; apply findings and re-run the affected proofs.
-4. Consolidate the content into a definitive commit. If an explicitly authorized squash-final
+4. Consolidate the content into a definitive commit — exact paths, plus the `pelizzai/data/history/`
+   file stamped by the previous delivery's reconciliation, if one is still uncommitted (as in
+   `pelizzai-quick-fix`). If an explicitly authorized squash-final
    strategy produced WIPs, consolidate it now, before the seal; `pelizzai-finish` does not rewrite history.
 5. Run `pelizzai-verify` against the consolidated HEAD, record
    `validated-head`, and only then call `pelizzai-finish`: metadata-only closure in a consumer;

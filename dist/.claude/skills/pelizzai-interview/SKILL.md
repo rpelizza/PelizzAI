@@ -46,8 +46,8 @@ handing control back.
    accompli.
 4. **During execution, at every gap** — protocol in the "Gap mode" section.
 
-The greenfield cycle (discovery → spec → stress → approval → plan → stress → approval) always runs
-through 1–3, even with the stack already defined. A `bounded` lane the user has specified himself
+A greenfield project always runs 1–3, even with the stack already defined (its full flow lives in
+`pelizzai-router`). A `bounded` lane the user has specified himself
 (goal, acceptance, and approach given) waives 1–3, but **never waives item 4**: the trigger is the
 gap, not the lane.
 

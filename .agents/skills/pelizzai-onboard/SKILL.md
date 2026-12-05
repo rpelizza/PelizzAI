@@ -252,6 +252,16 @@ line between parallel appends is visible and benign for append-shaped content �
 append-shaped it interleaves edits silently, so declare, never assume. Verify the ignore with
 `git check-ignore` using temporary proof files; remove the proofs afterward.
 
+**A cursor that is already tracked.** An ignore entry does not untrack a file Git already versions.
+At bootstrap and at remap, check whether the cursor is tracked by Git — it appears in the index
+(ask Git whether the cursor path is among the tracked files; never infer it from the file's
+content). If it is, `pelizzai-finish` would block every closeout on its clean-tree gate. Propose
+the exit and apply it only with the user's confirmation: stop the tracking while keeping the local
+file, make sure the cursor is in the ignore above, and commit that change on its own — never mixed
+with other work. In a project with more than one developer, warn that once this change is
+integrated, each other clone must copy its cursor aside before pulling it and restore it
+afterwards — otherwise the pull deletes (or aborts over) that clone's cursor.
+
 Create on demand, not at bootstrap: `context.md`, `adr/`, `out-of-scope/`, `specs/`, `plans/`, and the ephemeral directories.
 
 **Arming maintenance is a first-class outcome, even with zero skills.** The minimal initialization (arm-only) writes the profile (Stack baseline + skill roots + real commands), seeds the ledger with today's date, and offers the cadence hook — without requiring any skill to be created (`_none for now_` is a valid catalog). Treat "arm maintenance" as a ratifiable item distinct from "create skills": without the anchor (Stack baseline + ledger), the version/adoption/rework axes and the cadence have nowhere to fire later — the machinery dies at the origin.

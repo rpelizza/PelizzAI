@@ -192,11 +192,16 @@ return these values to the execution record without creating state. Persistent s
 born on the branch that will later feed the worktree; the consumer cursor is a local, git-ignored
 file and does not travel with the branch.
 
-For a direct flow without planning, apply the isolation choice right away:
+For a direct flow without planning, create the branch with the command above first, in the current
+working tree: the stamp the previous delivery's reconciliation writes under `pelizzai/data/history/`
+must land on the new branch, and `git switch -c` carries any stamp already in the working tree
+along. Then apply the isolation choice right away:
 
-- Branch: use the command above and record `isolation: branch`.
-- Worktree: `git worktree add -b <branch> <path-outside-the-repo> <base-ref>`, record the path, and
-  place the cursor in the worktree as described under "Cursor in a worktree" below.
+- Branch: record `isolation: branch`; the stamped history file goes into the task's first commit.
+- Worktree: move the branch through the §6 sequence ("Move the existing branch to a worktree"),
+  which checkpoints the stamped history file and requires a clean tree, then record the path and
+  place the cursor in the worktree as described under "Cursor in a worktree" below. Never create
+  the branch with `git worktree add -b`: it would leave the stamp uncommitted on the base branch.
 
 In a consumer, **write** the `state.md` with your file tools and move on — writing is enough. **Do
 not create a metadata-only commit** (`chore: start task <slug>`): the cursor is local per dev and
@@ -295,7 +300,7 @@ divergence calls `pelizzai-resume`, not heuristics.
 - Imposing/creating develop because "it's the convention".
 - `git pull` without an explicit remote/ref, or pull on a detached HEAD.
 - Writing the spec/plan on the base and only then creating an empty branch/worktree from the base.
-- Creating the post-plan worktree with `-b` from the base, losing the planning branch.
+- Creating a worktree with `-b` from the base — post-plan (losing the planning branch) or in a direct flow (leaving the reconciliation stamp uncommitted on the base).
 - Recomputing base-sha at closeout; it is a snapshot of the start.
 - Skipping workspace detection, or closing the affected project set alone without confirming.
 - Scattering a `pelizzai/` per package instead of keeping it at the workspace root.
