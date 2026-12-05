@@ -165,6 +165,23 @@ Fill in **Implementation and validation strategy**:
 Mixed tasks combine strategies. Do not fabricate RED for CSS, Markdown, or configuration just to
 make the plan uniform.
 
+**Behavioral tasks carry Given/When/Then scenarios.** A task that changes observable behavior
+lists one scenario per behavior the user can observe, plus one per condition or failure path that
+changes the result. The scenario is the shared contract of three readers: the plan states it, the
+implementer turns it into a RED test named and structured after it (`pelizzai-tdd` owns RED and
+`kills:`), and the reviewer checks it as a line of the checklist — so none of them has to guess
+what "works" means. Config, docs, style, and characterization tasks keep their static/validate
+strategy and need no scenarios; do not invent Given/When/Then for them. A scenario that cannot be
+written without deciding behavior the spec does not state is a decision gap: take it to
+`pelizzai-interview`, not into the plan.
+
+```text
+Scenario: <one observable behavior>
+  Given <starting state>
+  When <action or event>
+  Then <observable result>
+```
+
 The review shape is fixed, not planned: per task, ONE independent dispatch with both verdicts
 (spec, then quality/evidence); the truly blind spec lens runs on the final range. What the plan
 records per task is the review DEPTH the risk demands — which checks the reviewer should actually
@@ -182,12 +199,19 @@ result + out of scope
 files/interfaces
 domain skills + overlays
 dependencies/constraints
+scenarios (Given/When/Then) when the task is behavioral
 implementation and validation strategy
 review depth
+Ready (DoR) checklist
 sufficient steps and commands
 observable completion criterion — discriminating when the strategy is TDD/regression — and
 rollback when applicable
 ```
+
+The **Ready (DoR) checklist** is the plan's promise that the task can be dispatched without a
+question; the fields are in the template's task block. The coordinator checks it before dispatch
+(`pelizzai-execute` → `references/task-cycle.md` §1); "done" is defined there too (§3, Definition
+of Done), so the plan does not restate it.
 
 **Observable is not discriminating.** "The two tests are green" satisfies observability and
 proves nothing: a test nobody has seen fail against the defect contracts green, the reviewer
@@ -200,6 +224,7 @@ instead of leaving it to be discovered at the end.
 Defects: `TBD`, "handle edge cases" without naming them, nonexistent commands, an API recalled
 without a current source, placeholders, a horizontal task, proof that does not observe the effect,
 a TDD/regression task whose criterion is satisfiable by "tests green" alone,
+a behavioral task with no scenarios or with an incomplete Ready checklist,
 or a requirement created by the LLM without ratification.
 
 ## Verify the plan
@@ -216,6 +241,8 @@ Before presenting the plan for approval:
 7. **Stress-test and expose the material gaps** of the plan: actively hunt for unhandled cases,
    missing validation, undefined state/error, missing authorization, and spec↔plan↔task
    contradictions.
+8. Check the Ready (DoR) checklist of **every** task: behavioral tasks have scenarios, each
+   scenario traces to a spec requirement, and no task carries an open decision.
 
 List residual assumptions **new to the plan**, without re-litigating the approved design. Every
 material gap leaves the edge resolved, accepted by the user, or converted into an investigation.

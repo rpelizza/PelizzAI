@@ -313,13 +313,14 @@ risk's depth with two lenses, circuit breaker, and commit as a gate — lives in
 task. What the coordinator holds in mind:
 
 ```text
-1. Briefing: PASTE the full task text + domain skills + overlays + the evidence strategy, with the
-   test command SCOPED to the task's paths (task-cycle §1). Answer questions BEFORE the work starts.
+1. Check the task's Ready (DoR) checklist, then brief: PASTE the full task text + domain skills +
+   overlays + the evidence strategy, with the test command SCOPED to the task's paths (task-cycle
+   §1). Answer questions BEFORE the work starts.
 2. The member applies the per-artifact strategy and does NOT commit. A decision the plan does not
    cover: the member names the gap and returns `NEEDS_CONTEXT`; the coordinator takes it to the
    user via `pelizzai-interview` gap mode (task-cycle §0).
-3. Task review: ONE independent dispatch with both verdicts (task-cycle §3). The truly blind spec
-   lens runs on the final range only.
+3. Task review: ONE independent dispatch with both verdicts and the per-task Definition of Done
+   (task-cycle §3). The truly blind spec lens runs on the final range only.
 4. Failed? Re-dispatch the fix to the implementer (never by hand) and RE-REVIEW scoped to the fix.
    Circuit breaker: 5 rounds per task, then the breaker adjudicates; overflow → record
    `phase: blocked` and escalate with an actionable message (task-cycle §5).

@@ -153,7 +153,9 @@ The suitability gate (above) still stands: if TDD is not the right strategy, it 
 
 ### 1. RED
 
-Write **one** test for **one** observable behavior. Run it and confirm:
+Write **one** test for **one** observable behavior. When the plan gives the task Given/When/Then
+scenarios, each scenario is one RED test, named after it (or structured as given/when/then in the
+test body), so the plan, the test, and the review check the same sentence. Run it and confirm:
 
 ```text
 - it fails for the expected reason;

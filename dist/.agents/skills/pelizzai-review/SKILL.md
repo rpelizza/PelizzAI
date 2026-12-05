@@ -61,6 +61,10 @@ contract first.
 many checks it runs scale with risk; who reviews does not — always an independent reviewer, never
 the coordinator grading its own delivery.
 
+**The per-task Definition of Done and the task's Given/When/Then scenarios are part of the
+review.** `pelizzai-execute` → `references/task-cycle.md` §3 owns the list; the briefing template
+makes the reviewer check each item and return Verdict 2 `No`/`With fixes` when one is missing.
+
 **Consolidation and conflict belong to the coordinator:** it reads the two verdicts and, when they
 diverge — or clash with its own knowledge — decides with its OWN evidence (running the disputed
 check itself) or escalates to the user. The author's narrative never arbitrates.

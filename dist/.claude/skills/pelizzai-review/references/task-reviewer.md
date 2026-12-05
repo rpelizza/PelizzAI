@@ -52,6 +52,9 @@ Read that code against the contract above, line by line, before you read the aut
 - Scope creep (a first-class finding category): behavior in the diff that was not asked for?
 - Line-level traceability (mechanical criterion): does every changed line trace directly to a
   requirement of the request? A line with no trace is a finding, not a detail.
+- Scenarios: for each Given/When/Then scenario in the task text, is there a test named or
+  structured after it? A scenario with no test is Missing; a behavior implemented in the code that
+  no scenario or requirement states is Extra (tests for edge cases of a stated scenario are not).
 - Misunderstandings: interpreted differently from what was intended? Solved the wrong problem?
 - Domain skills: does the change respect the rules pasted above?
 - Acceptance criteria: does the change meet the project criteria pasted above?
@@ -80,6 +83,19 @@ a reversion in the editor — `pelizzai-tdd` §1) and name the wrong implementat
 `kills:` line). "The tests are green" alone is UNVERIFIED for that claim, and so is a proof that
 names nothing.
 
+Then check the task's **Definition of Done** (owner: `pelizzai-execute` → `references/task-cycle.md`
+§3), one line per item in the `### Verification` block:
+
+- every scenario of the task has a test, its RED was observed with a `kills:` line, and it is
+  green — confirm the RED/`kills:` evidence and the green run in the report; re-run a scenario
+  test only on a specific doubt (task-cycle §3). A task with no scenarios skips this item;
+- the project's CI static checks (lint, format, typecheck — whichever the project's CI runs) pass
+  on the files the task touched — run them and paste output + exit code;
+- the diff adds no TODO, debug output, or dead code.
+
+A missing item is an Important issue and Verdict 2 is `No` or
+`With fixes`, never softened to a Minor. An item you could not check is UNVERIFIED, not ✅.
+
 ## Output format
 
 ### Verdict 1 — Spec
@@ -105,7 +121,7 @@ DO NOT: accept a claim without running the check; mark a nitpick as Critical; op
     did not read; skip either verdict; dodge the verdict.
 ````
 
-**Placeholders:** `{FULL_TASK_TEXT}` (pasted from the plan, with the Global Constraints) ·
+**Placeholders:** `{FULL_TASK_TEXT}` (pasted from the plan, with its scenarios and the Global Constraints) ·
 `{DOMAIN_SKILLS}` (operational points of the area's skills, or `none`) · `{VERIFICATION_STANDARD}`
 (the applicable acceptance criteria of `pelizzai/data/verification-standard.md`, or
 `none — source mode`) · `{IMPLEMENTER_REPORT}` (the author's claims — placed after the spec rubric

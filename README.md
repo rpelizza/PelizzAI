@@ -422,6 +422,12 @@ where executable behavior exists, and does not become theater for Markdown or co
 | UI, responsiveness, visual interaction | visual + functional | app running, states and viewports, frontend-overlay QA |
 | docs, prompts, policies, static artifact | static / scenario | lint, render, link/schema/grep, or a consumption scenario |
 
+A task that changes behavior carries Given/When/Then scenarios in the plan; each one becomes a RED
+test and a line of the reviewer's checklist. Each task also has a Definition of Ready (checked
+before it is dispatched) and a Definition of Done (checked by the review): every scenario tested
+with an observed RED and green, the project's own CI static checks passing on the touched files,
+no new TODO, debug output, or dead code, and both review verdicts approved.
+
 Each task receives a fresh briefing with constraints, domain skills, overlays, and expected
 evidence. The per-task review uses the entire working tree — staged, unstaged, and untracked. The
 final review uses the `base-sha..HEAD` range, with **the model you chose — never a smaller one —

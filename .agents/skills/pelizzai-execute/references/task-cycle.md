@@ -5,9 +5,9 @@ subagents, inline). The proof and the shape of the review vary by artifact and r
 quality, and evidence gates remain observable.
 
 0. [Autonomy between tasks and the material-gap stop](#0-autonomy-between-tasks-and-the-material-gap-stop)
-1. [Self-sufficient briefing](#1-self-sufficient-briefing-by-file-when-the-scripts-exist-by-pasting-otherwise)
+1. [Self-sufficient briefing](#1-self-sufficient-briefing-by-file-when-the-scripts-exist-by-pasting-otherwise) — after the Ready (DoR) check
 2. [Choosing the strategy by artifact](#2-choosing-the-strategy-by-artifact) — including test scope
-3. [Task review: one independent reviewer, both verdicts](#3-task-review-one-independent-reviewer-both-verdicts)
+3. [Task review: one independent reviewer, both verdicts](#3-task-review-one-independent-reviewer-both-verdicts) — including the per-task Definition of Done
 4. [Member status](#4-member-status)
 5. [Review-loop circuit breaker](#5-review-loop-circuit-breaker) — five rounds, then adjudication
 6. [Commit as a gate](#6-commit-as-a-gate)
@@ -55,6 +55,12 @@ The member (teammate/subagent) **never reads the plan file** — this avoids con
 - **By FILE (preferred, when the script exists **and** a compatible persistent Markdown plan exists):** run `task-brief <plan> <N>` — it extracts Task N + the Global Constraints into the safe handoff dir (gitignored in the consumer; temp in source mode), and the briefing points to THAT file. The report goes to the same directory and the chat reply stays at **≤15 lines**. For review, `review-package --working-tree` includes staged, unstaged, and untracked. The `<base-sha> <HEAD>` range is final-only. The principle "context is built, never inherited" holds.
 - **By pasting (fallback, no script or no persistent plan):** the coordinator extracts the **full text** of the task from the native plan/execution record and pastes it into the member's prompt. Do not create a consumer file just to satisfy the helper.
 
+**Check the task's Ready (DoR) before dispatching it.** The Ready checklist in the plan's task block
+(`pelizzai-plan` → `templates/plan.md`) is the coordinator's gate. A missing item is the coordinator's to close, never the implementer's — dispatching with the hole
+only moves the guess to someone with less context. A mechanical gap (a path, a command, a skill)
+goes back to the plan and is amended; a decision gap (a behavior, a scope, an acceptance) becomes
+a `pelizzai-interview` question (§0).
+
 Each task's briefing includes:
 
 ```text
@@ -79,6 +85,10 @@ Each task's briefing includes:
 - Test/validation strategy chosen by the matrix in §2, WITH THE COMMAND SCOPED to the paths this
   task touches, and the explicit line that the full suite is not this task's job. For external APIs, ground it in Context7
   for the observed version; current official documentation is the fallback, never memory.
+- For a behavioral task, its Given/When/Then scenarios (they ride in the task text) as the source
+  of the RED tests, and the Definition of Done (§3) pasted — so the member works to the bar the
+  reviewer applies, including running the project's CI static checks on the files the task
+  touched and reporting each command with its exit code.
 - Reasoning: when the task involves uncertainty, a decision, or a diagnosis, the suggested
   dominant technique (decomposition, RCA, comparison, verification —
   see the skill's matrix); omit it for a mechanical task with a clear contract — do not impose a
@@ -189,6 +199,24 @@ is incomplete, never approved. Conflict between the verdicts (or with the coordi
 knowledge) → the coordinator decides with their OWN evidence or escalates; the author's narrative
 never arbitrates. "⚠️ not verifiable" items require the coordinator's assessment against the plan
 before marking them complete.
+
+### Definition of Done (per task)
+
+A task is done when all four hold. The reviewer checks items 1–3; item 4 is its own two verdicts.
+A missing item makes Verdict 2 `No` or `With fixes` — otherwise "done" is the author's feeling,
+not something a second reader can verify.
+
+```text
+1. Scenarios: every Given/When/Then scenario of the task has a test, its RED was observed with a
+   `kills:` line (the record `pelizzai-tdd` §1 defines), and the test is green. A task without
+   scenarios (config, docs, style) skips this item and keeps the evidence its row in §2 demands.
+2. Static checks: the project's own CI static checks — lint, format, typecheck, whichever the CI
+   actually runs — pass on the files the task touched. Discover them from the project's CI config,
+   `pelizzai/profile.md`, or `pelizzai/data/verification-standard.md`; in source mode, from the
+   repo's real scripts. A check the CI does not run is not invented here.
+3. Cleanliness: no new TODO, debug output, or dead code in the diff.
+4. Review: the task review returned both verdicts approved.
+```
 
 Pipeline anti-corruption (full rules in `pelizzai-review`): do not instruct the reviewer on what NOT to flag nor pre-classify severity; a finding caused by the plan itself goes up to the human; Minors accumulate in a ledger triaged at the final review; the final review's findings are fixed by ONE single fixer.
 
