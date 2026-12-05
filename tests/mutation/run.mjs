@@ -4,8 +4,7 @@
  *
  * Each mutation plants a defect in a disposable copy of the repository and asserts that the named
  * instrument CATCHES it. A green checker that no mutation can turn red is theater; this file is
- * how the instruments prove they are not. Only defects an instrument still enforces are planted:
- * size is reported, not enforced, so no mutation grows a file and expects a failure.
+ * how the instruments prove they are not. Only defects an instrument still enforces are planted.
  *
  * The STALE guard (from the Noetron oracle suite): if a mutation's edit leaves the file
  * unchanged, the anchor text moved and the mutation tested NOTHING — that counts as a miss, never
@@ -15,7 +14,7 @@
  *
  * Usage: node tests/mutation/run.mjs        Exit 0 all caught; 1 any missed or stale.
  */
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,41 +51,6 @@ const MUTATIONS = [
     edit: (t) => t.replace(/^name: pelizzai-experiment$/m, 'name: pelizzai-prototype'),
     tool: (s) => runTool(s, 'validate-skills.mjs'),
     expect: /name-matches-directory/,
-  },
-  {
-    defect: 'a route declares a head file that was deleted or moved (the budget measures a ghost)',
-    file: 'scripts/harness-budget.json',
-    edit: (t) => t.replace('".claude/skills/pelizzai-execute/references/task-cycle.md"', '".claude/skills/pelizzai-execute/references/task-cycle-v2.md"'),
-    tool: (s) => runTool(s, 'measure-hotpath.mjs'),
-    expect: /BUDGET ERRORS[\s\S]*task-cycle-v2\.md, which does not exist/,
-  },
-  {
-    defect: 'a route loses its target (the budget is unusable, not merely over)',
-    file: 'scripts/harness-budget.json',
-    edit: (t) => t.replace('"targetBytes": 24000', '"targetBytes": 0'),
-    tool: (s) => runTool(s, 'measure-hotpath.mjs'),
-    status: 2,
-    expect: /route "read-only" has no positive targetBytes/,
-  },
-  {
-    defect: 'a null slips into the routes array (must be an exit-2 diagnostic, never a TypeError)',
-    file: 'scripts/harness-budget.json',
-    edit: (t) => t.replace('"routes": [', '"routes": [\n    null,'),
-    tool: (s) => runTool(s, 'measure-hotpath.mjs'),
-    status: 2,
-    expect: /routes\[0\] is not a route object/,
-  },
-  {
-    defect: 'a head skill links a reference nobody budgeted (invisible hot-path growth)',
-    file: '.claude/skills/pelizzai-quick-fix/SKILL.md',
-    edit: (t) => t + '\nSee [extra rules](references/extra-rules.md) for details.\n',
-    prepare: (sandbox) => {
-      const dir = join(sandbox, '.claude', 'skills', 'pelizzai-quick-fix', 'references');
-      mkdirSync(dir, { recursive: true }); // the lean skill ships no references/ — cpSync alone would ENOENT
-      cpSync(join(sandbox, '.claude', 'skills', 'pelizzai-quick-fix', 'SKILL.md'), join(dir, 'extra-rules.md'));
-    },
-    tool: (s) => runTool(s, 'measure-hotpath.mjs'),
-    expect: /DRIFT/,
   },
   {
     defect: 'a core skill disappears from the manifest but not from disk',

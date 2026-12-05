@@ -55,7 +55,6 @@ wrappers.
 `scripts/test-harness-contracts.ps1` is what keeps the scripts and hooks from regressing silently.
 It holds exactly two kinds of checks: fixtures that **execute** a script or hook and judge its exit
 code and output, and **structural** comparisons of files or sets (manifest, mirrors, references).
-Size is reported by `scripts/measure-hotpath.mjs`, never enforced.
 
 If your PR changes what a script or hook does, it needs to touch the contracts:
 
@@ -69,8 +68,8 @@ checks the new sentence is present. Such a check passes the day it is written an
 again; the suite carried 574 of them and none ever caught a regression. Doctrine is measured by
 the trigger tests (`tests/trigger`) and the baseline (`tests/baseline`). Those two are run by hand
 before a doctrine slice lands, because they spend tokens and need a real agent credential; the CI
-workflow does not execute them. Every other instrument (contract suite, skill validation, hot-path
-report, mutation suite, sync check) runs in the CI workflow on every push.
+workflow does not execute them. Every other instrument (contract suite, skill validation,
+mutation suite, sync check) runs in the CI workflow on every push.
 
 One specific anti-pattern will be rejected in review: **weakening a fixture until it passes**. A
 fixture whose expected exit code was relaxed, or whose scenario was narrowed until the defect no

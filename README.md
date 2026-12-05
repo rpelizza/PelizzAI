@@ -712,7 +712,6 @@ PelizzAI/
 │   ├── project-memory.mjs        project evidence retrieval and optional derived index
 │   ├── vendor/                  pinned YAML parser, license and provenance
 │   ├── test-harness-contracts.ps1  executed fixtures and structural checks (no prose regexes)
-│   ├── measure-hotpath.mjs       hot-path cost report per route (bytes vs. target; reported, not enforced)
 │   ├── validate-skills.mjs       platform-spec validation of the skills (hard errors, no size rules)
 │   ├── pelizzai-source-repo.txt  source mode sentinel (NEVER copy to consumers)
 │   ├── task-brief.ps1|.sh
@@ -807,22 +806,9 @@ stale anchors. They are gone.
   No size rules, no allowance.
 - **Mutation suite** (`tests/mutation`, Ubuntu): plants a defect in a disposable copy of the
   repo — a description that loses its trigger, a skill renamed in its frontmatter but not on
-  disk, a route declaring a file that moved, a head skill linking an unbudgeted reference, a
-  skill missing from the manifest, a deleted managed-block marker — and asserts the named
+  disk, a skill missing from the manifest, a deleted managed-block marker — and asserts the named
   instrument **catches** it. A checker that no mutation can turn red is theater; a mutation whose
   anchor drifted counts as a miss, never a pass.
-- **Drift** (`scripts/measure-hotpath.mjs`): the one size-adjacent failure. A reference linked by
-  a head skill must be budgeted in its route or declared on-demand; a declared file must exist.
-  That is how the hot path grows without anyone measuring it, so it fails the build.
-
-**Reported in CI** (a number, never a red build):
-
-- **Hot-path report** (`scripts/measure-hotpath.mjs` + `scripts/harness-budget.json`): the number
-  that matters is not the corpus on disk — it is what the doctrine mandates reading before the
-  first line of work, including the frontmatter of every skill, permanently resident. Each route
-  prints bytes, ~tokens, and the gap to its `targetBytes`. There is no ceiling: the previous
-  ratchet was raised 94 times across 23 commits and sat with zero slack, which is to say it
-  enforced nothing and taxed every legitimate change.
 
 **Measured outside CI** (they cost tokens and need a real agent credential):
 
@@ -858,7 +844,6 @@ made there is lost on the next sync.
 node scripts/sync-harness.mjs                    # regenerates mirrors and dist/
 node scripts/sync-harness.mjs --check            # validates the sync
 pwsh scripts/test-harness-contracts.ps1          # executed fixtures + structural checks
-node scripts/measure-hotpath.mjs                 # hot-path bytes per route vs. target (report)
 node scripts/validate-skills.mjs                 # platform spec (hard errors)
 node --test tests/reliability/*.test.mjs           # executable regression fixtures
 node tests/mutation/run.mjs                      # do the checkers still catch defects?
@@ -871,8 +856,8 @@ A behavior that a script or hook implements is locked by an executed fixture; a 
 repository's shape is locked by a structural comparison. Doctrine that lives only in prose is not
 locked by the suite at all — it is measured by the trigger tests and the baseline, which are not
 run in CI. Do not add a regex over a SKILL.md to "cover" a doctrine change: it passes the day it is
-written and never fails again. The CI runs the sync core and the wrappers, the skill validation, the hot-path
-report, and the contract suite on Windows, Ubuntu, and macOS; the mutation suite and the
+written and never fails again. The CI runs the sync core and the wrappers, the skill validation,
+and the contract suite on Windows, Ubuntu, and macOS; the mutation suite and the
 committed-`dist/` check run on Ubuntu.
 
 ---
