@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, cpSync, rmSync, existsSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join, delimiter } from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -378,130 +378,6 @@ test('git guard: payloads without tool_name "PowerShell" keep the text split on 
         const r = run({ tool_name, tool_input: tool_name === 'exec_command' ? { cmd: command } : { command } });
         assert.equal(r.status, status, `${leg} ${tool_name} ${JSON.stringify(command)}: ${r.stderr}`);
       }
-    }
-  }
-});
-// ── Git global options are not the subcommand's flags ───────────────────────────────────────────
-// What stands between `git` and the subcommand (-C <path>, -c <k=v>, --git-dir ..., --no-pager) belongs to git itself:
-// the flags a rule evaluates are the ones AFTER the subcommand. kills: a flag search over the whole segment, which read
-// git's own -C as `switch -C` and refused `git -C ../other switch -c new`.
-const GUARD_GLOBALS_ALLOWED = [
-  'git -C ../other switch -c new', 'git -C ../other status', 'git -c core.quotepath=off switch -c new',
-  'git --no-pager -C ../other switch -c new', 'git -C ../a -C b switch -c new', 'git -c core.x=1 -C .. switch -c new',
-  'git --git-dir=.git --work-tree=. switch -c new', 'git --git-dir .git --work-tree . switch -c new', 'git --namespace=n --bare status',
-  'git -p branch -d merged', 'git -P -C .. checkout -b feature', 'git --no-optional-locks --no-advice --literal-pathspecs status',
-  // a value that LOOKS like a subcommand is the value of -C, and the real subcommand is the next word
-  'git -C reset status', 'git -C switch status',
-  // the "." that is the value of -C is not the target of restore
-  'git -C . restore file.txt', 'git -C ../other restore --staged .',
-  '/usr/bin/git -C ../other switch -c new',
-];
-const GUARD_GLOBALS_BLOCKED = [
-  'git -C ../other switch -C existing', 'git -C ../other reset --hard', 'git -C ../other push --force origin main', 'git -c x=y clean -fd',
-  'git --git-dir=.git --work-tree=. reset --hard', 'git --git-dir .git --work-tree . reset --hard', 'git -C "dir with space" push --force origin main',
-  "git -C 'dir with space' reset --hard", 'git -c core.x=1 -C .. push -f', 'git --no-pager branch -D topic', 'git -P branch --delete --force topic',
-  'git -C ../other restore .', 'git -C . checkout -f topic', 'git -C ../other worktree remove --force ../topic',
-  // the real subcommand sits behind a value that looks harmless, or behind several options
-  'git -C status reset --hard', 'git -C a -c b=c --no-pager -C d switch -C x', 'git --bare --no-pager -p reset --hard',
-  // fail-closed: an option that is not git's, or a value the guard cannot read as one word, leaves the segment as it was
-  'git -C ../x --some-future-option switch -C x', 'git -C ../x --some-future-option reset --hard', 'git -C $d switch -C x', 'git -C $e -C switch -C y z',
-  'git -C ../x -- reset --hard',
-  // an alias defined by -c keeps being read as before (the PowerShell mode reads its body): dropping the option would hide `reset`
-  'git -c alias.nuke=reset nuke --hard', 'git -c alias.nuke=clean nuke -fd', 'git -C ../x -c ALIAS.nuke=reset nuke --hard',
-  'git --config-env alias.nuke=reset nuke --hard',
-  // only the first git word is read: a later one never hides what the first one runs
-  'git switch git -C x HEAD', 'echo git -C a switch -C y',
-];
-// Only in POSIX mode (no tool_name): the text split reads the words, so a command prefix is fine and a backslash or an open quote is not.
-const GUARD_GLOBALS_POSIX_ALLOWED = [
-  'sudo git -C ../other switch -c new', 'GIT_TERMINAL_PROMPT=0 git -C ../other switch -c new', 'env A=b git -c core.x=1 switch -c new',
-];
-const GUARD_GLOBALS_POSIX_BLOCKED = [
-  // a backslash can escape a blank, so the words may shift: nothing is dropped
-  'git -C a\\ -C switch -C x y', 'git -C C:\\repo\\ reset status --hard', 'git -C "unterminated switch -C x',
-  // the first word that holds `git` is read (here the user name); the second git is not normalized
-  'sudo -u git git -C a -C switch -C x y',
-  // decision 20: documented fail-closed false positive. In POSIX mode and in script text the value of a global option is dropped only
-  // when it is a simple word (plain characters, no quote at all): a quoted value is not removable.
-  'git -C "dir with space" switch -c new', "git -C 'dir with space' switch -c new",
-  // kills: a global-option value read with quote semantics by a prefix that parses the text AGAIN (eval, watch, ssh, wsl, parallel):
-  // the quoted value ". reset --hard" is the path for the first reading and three words for the second.
-  'eval git -C ". reset --hard" HEAD', 'eval git --namespace "x clean -fd -e" .', "eval git -C '.${IFS}reset' HEAD --hard",
-  'time eval git -C ". reset --hard" HEAD', 'builtin eval git -C ". reset --hard" HEAD', 'watch git -C ". reset --hard" HEAD',
-  'ssh host git -C ". reset --hard" HEAD', "wsl git -C '. reset --hard' HEAD", "parallel git -C '. reset --hard' HEAD ::: 1",
-];
-// Only in PowerShell mode: the lexer has already removed quotes and continuations, a word keeps its blanks or becomes one value.
-const GUARD_GLOBALS_PS_ALLOWED = [
-  'git -C C:\\repo\\ switch -c new', "git -C 'C:\\Users\\Foo Bar\\repo' switch -c new", 'git -C "C:\\Users\\Foo Bar\\repo" status', "git '-C' ../x switch -c new",
-  'git -C ../x `\n  -c core.x=1 `\n  switch -c new', '& git -C ../x switch -c new', '& "C:\\Program Files\\Git\\cmd\\git.exe" -C ../x switch -c new', 'git.exe -C ../x switch -c new',
-  'git -c "core.x=a b" switch -c new', 'git -C ../x status; git -C ../y switch -c new', 'git -C a\\ -C switch -C x y',
-  // the MAIN command is lexed: a quoted value is one argument that PowerShell hands to git as it is (decision 20 keeps this)
-  'git -C "dir with space" switch -c new', "git -C 'dir with space' switch -c new",
-  'pwsh -c "git -C ../x switch -c new"', "bash -c 'git -C ../x switch -c new'",
-];
-const GUARD_GLOBALS_PS_BLOCKED = [
-  'git -C C:\\repo\\ switch -C topic', 'git -C C:\\repo\\ reset status --hard', "git -C 'C:\\Users\\Foo Bar\\repo' reset --hard", 'git -C "C:\\Users\\Foo Bar\\repo" push --force origin main',
-  "git '-C' ../x switch '-C' topic", 'git -C ../x `\n  switch -C topic', 'git -C ../x `\n  reset --hard', '& git -C ../x reset --hard', '& "C:\\Program Files\\Git\\cmd\\git.exe" -C ../x reset --hard',
-  'git -c "core.x=a b" -C ../x push --force', 'git -C ../x status; git -C ../y switch -C topic',
-  'pwsh -c "git -C ../x switch -C topic"', "bash -c 'git -C ../x reset --hard'", 'pwsh -c "git -C C:\\repo\\ reset status --hard"',
-  'bash -c "git -C a\\ -C switch -C x y"',
-  // kills: script text (cmd, Start-Process, bash -c) read with POSIX quote semantics: the quoted value holds the real subcommand
-  // for the interpreter that parses the text again.
-  `cmd /c "git --namespace 'x clean -fd -e' ."`, `Start-Process cmd -ArgumentList "/c git --namespace 'x clean -fd -e' ."`,
-  `bash -c "eval git -C '. reset --hard' HEAD"`, `cmd /c "git -C '. reset --hard' HEAD"`, `wsl git -C '. reset --hard' HEAD`,
-  // the value is a variable, an escaped blank, an empty word or a subexpression: the words can shift at run time, so nothing is dropped
-  'git -C $env:X -C switch -C y z', 'git -C (Get-Location) switch -C x', 'git -C a` -C switch -C x y', "git -C '' -C switch -C x y",
-  'git -c alias.nuke=reset nuke --hard', 'git -c alias.x="!git reset --hard" x',
-];
-// pwsh costs a process start per payload, so these ~300 payloads run through a small pool instead of one after the other.
-function runGuardAsync(leg, payload) {
-  const [executable, args] = leg === 'mjs'
-    ? [process.execPath, [join(root, '.claude/hooks/pelizzai-guardrails.mjs')]]
-    : ['pwsh', ['-NoProfile', '-File', join(root, '.claude/hooks/pelizzai-guardrails.ps1')]];
-  return new Promise((done) => {
-    const child = spawn(executable, args, { stdio: ['pipe', 'ignore', 'pipe'] });
-    let stderr = '';
-    // A hung process must fail the test (status null), not hang it.
-    const timer = setTimeout(() => { stderr += 'timeout after 60 s'; child.kill('SIGKILL'); }, 60000);
-    child.stderr.on('data', (chunk) => { stderr += chunk; });
-    child.on('error', (error) => { clearTimeout(timer); done({ status: null, stderr: String(error) }); });
-    child.on('close', (status) => { clearTimeout(timer); done({ status, stderr }); });
-    child.stdin.on('error', () => {});
-    child.stdin.end(JSON.stringify(payload));
-  });
-}
-test('git guard: git global options are not the subcommand flags, on both legs and both modes', async () => {
-  const jobs = [];
-  for (const [leg] of GUARD_LEGS) {
-    for (const [tool_names, lists] of [
-      [[undefined, 'PowerShell'], [[GUARD_GLOBALS_ALLOWED, 0], [GUARD_GLOBALS_BLOCKED, 2]]],
-      [[undefined], [[GUARD_GLOBALS_POSIX_ALLOWED, 0], [GUARD_GLOBALS_POSIX_BLOCKED, 2]]],
-      [['PowerShell'], [[GUARD_GLOBALS_PS_ALLOWED, 0], [GUARD_GLOBALS_PS_BLOCKED, 2]]],
-    ]) {
-      for (const tool_name of tool_names) {
-        for (const [commands, status] of lists) {
-          for (const command of commands) jobs.push({ leg, tool_name, command, status });
-        }
-      }
-    }
-  }
-  const failures = [];
-  const worker = async () => {
-    for (let job = jobs.shift(); job; job = jobs.shift()) {
-      const r = await runGuardAsync(job.leg, { tool_name: job.tool_name, tool_input: { command: job.command } });
-      if (r.status !== job.status) failures.push(`${job.leg} ${job.tool_name} ${JSON.stringify(job.command)}: expected ${job.status}, got ${r.status} ${r.stderr}`);
-    }
-  };
-  await Promise.all(Array.from({ length: 8 }, worker));
-  assert.deepEqual(failures, []);
-});
-test('git guard: a denial behind git global options prints the same text on both legs', () => {
-  for (const tool_name of [undefined, 'PowerShell']) {
-    for (const command of ['git -C ../other reset --hard', 'git -c x=y clean -fd', 'git -C ../other switch -C existing']) {
-      const [a, b] = GUARD_LEGS.map(([, run]) => run({ tool_name, tool_input: { command } }));
-      assert.equal(a.status, 2, a.stderr);
-      assert.equal(b.status, 2, b.stderr);
-      assert.equal(b.stderr.replace(/\r\n/g, '\n'), a.stderr.replace(/\u2019/g, "'").replace(/\u2014/g, '-'), `stderr parity for ${JSON.stringify(command)}`);
     }
   }
 });

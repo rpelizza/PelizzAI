@@ -28,11 +28,6 @@
  * The command name is matched case-insensitively ("Git reset --hard" is also blocked);
  * the FLAGS stay case-sensitive, because -D/-C/-S/-W destroy and -d/-c/-s/-w do not.
  *
- * Git's own global options between `git` and the subcommand (-C <path>, -c <key=value>, --git-dir, --work-tree,
- * --no-pager and the rest of `git help git`) are not the subcommand's flags: `git -C ../x switch -c new` passes,
- * `git -C ../x switch -C new` and `git -C ../x reset --hard` block. They are dropped before the rules run (see
- * normalizeGit); whatever cannot be read for certain leaves the command as it was (fail-closed).
- *
  * Block: exit 2 + reason and safe path on stderr (the agent reads it and corrects
  * course). Any other command: silent exit 0. Errors in the hook ITSELF: exit 0
  * (fail-open — the hook is a safety net, not the primary gate; a bug here never
@@ -206,96 +201,6 @@ const RULES = [
     safe: 'inspect the worktree, preserve its contents and use git worktree remove without --force.',
   },
 ];
-
-// ── Git global options ──────────────────────────────────────────────────────────────────────
-// What stands between `git` and the subcommand (`git -C <path> switch ...`) is git's own: global options
-// (git help git), never the subcommand's flags. The rules search the whole segment for a flag, so they read
-// that -C as `switch -C`. The segment is normalized BEFORE the rules run: the global options and their values
-// are dropped; the subcommand and everything after it stay as written, so what each rule blocks is unchanged.
-// Fail-closed: when anything is not certain the segment is left as it was (that is today's decision, never
-// a bypass): an option git does not list, a value that is not a simple word in the text split (a quote, a
-// variable, a brace, a backslash or backtick, an empty word; in PowerShell mode the lexed words of the main
-// command are exact, so there only a variable or subexpression, a blank or an empty word counts), a region with no
-// subcommand, a `-c alias.*` / `--config-env alias.*` (an alias hides the subcommand; the PowerShell mode reads
-// its body), a git word that is not the FIRST word holding "git" (a later one would let a subcommand flag
-// pass as a global option), a command prefix with quotes, or a region longer than GIT_MAX_TOKENS.
-const GIT_GLOBAL_FLAGS = new Set(['-p', '-P', '--paginate', '--no-pager', '--bare', '--no-replace-objects', '--no-lazy-fetch',
-  '--no-optional-locks', '--no-advice', '--literal-pathspecs', '--glob-pathspecs', '--noglob-pathspecs', '--icase-pathspecs', '--exec-path']);
-// Options whose value is the NEXT word, whatever it looks like (-C -x switch: the value of -C is -x).
-const GIT_GLOBAL_VALUED = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--super-prefix', '--config-env', '--attr-source']);
-const GIT_GLOBAL_EQUALS = ['--git-dir=', '--work-tree=', '--namespace=', '--exec-path=', '--super-prefix=', '--config-env=', '--attr-source='];
-const GIT_MAX_TOKENS = 64;
-// The program word: git, git.exe, or a path that ends in it. The text before it: plain words only.
-const GIT_PROGRAM = /^(?:[A-Za-z0-9_.\/\\:~+=-]*[\/\\])?[Gg][Ii][Tt](?:\.[Ee][Xx][Ee])?(?![\s\S])/;
-const GIT_PREFIX = /^[A-Za-z0-9_.\/:=+~ \t-]*(?![\s\S])/;
-const GIT_PLAIN_WORD = /^[A-Za-z0-9_.\/:=+~-]+(?![\s\S])/;
-const GIT_PS_WORD = /^[A-Za-z0-9_.\/\\:=+~-]+(?![\s\S])/;
-
-// 1 = a global option without a value, 2 = takes the next word as its value, 0 = not one git lists.
-function gitGlobalKind(a) {
-  if (GIT_GLOBAL_FLAGS.has(a)) return 1;
-  if (GIT_GLOBAL_VALUED.has(a)) return 2;
-  for (const p of GIT_GLOBAL_EQUALS) {
-    if (a.startsWith(p)) return asciiLower(a).startsWith('--config-env=alias.') ? 0 : 1;
-  }
-  return 0;
-}
-// How many leading words of `toks` ({ text, ok }) are global options and their values: the subcommand is the
-// word at that index. -1 when it cannot be told for certain (see the header above); 0 when there are none.
-function gitGlobalsLength(toks) {
-  let j = 0;
-  while (j < toks.length) {
-    if (!toks[j].ok) return -1;
-    const a = toks[j].text;
-    if (a === '' || a[0] !== '-') return j;
-    const kind = gitGlobalKind(a);
-    if (kind === 0) return -1;
-    if (kind === 2) {
-      const v = toks[j + 1];
-      if (!v || !v.ok || ((a === '-c' || a === '--config-env') && asciiLower(v.text).startsWith('alias.'))) return -1;
-      j++;
-    }
-    j++;
-  }
-  return -1;
-}
-// POSIX mode, and the text of a script (bash -c, cmd /c, Start-Process, an alias): the FIRST word that holds "git" must be
-// the program. Words are cut at blanks and each must be SIMPLE (GIT_PLAIN_WORD: no quote, no $, no brace, no backslash): the
-// text may be parsed AGAIN by what runs it (eval, watch, ssh, wsl, parallel, cmd), and a quoted value such as ". reset --hard"
-// is one word for the first reading and three for the second. A word that is not simple stops the normalization.
-function normalizeGit(seg) {
-  const m = /\b[Gg][Ii][Tt]\b/.exec(seg);
-  if (!m) return seg;
-  let a = m.index;
-  while (a > 0 && seg[a - 1] !== ' ' && seg[a - 1] !== '\t') a--;
-  let b = m.index + 3;
-  while (b < seg.length && seg[b] !== ' ' && seg[b] !== '\t') b++;
-  if (!GIT_PROGRAM.test(seg.slice(a, b)) || !GIT_PREFIX.test(seg.slice(0, a))) return seg;
-  const toks = [];
-  let k = b;
-  while (toks.length < GIT_MAX_TOKENS) {
-    while (k < seg.length && (seg[k] === ' ' || seg[k] === '\t')) k++;
-    if (k >= seg.length) break;
-    let e = k;
-    while (e < seg.length && seg[e] !== ' ' && seg[e] !== '\t') e++;
-    const word = seg.slice(k, e);
-    const ok = GIT_PLAIN_WORD.test(word);
-    toks.push({ text: ok ? word : '', ok, start: k });
-    if (!ok) break;
-    k = e;
-  }
-  const drop = gitGlobalsLength(toks);
-  return drop > 0 ? seg.slice(0, b) + ' ' + seg.slice(toks[drop].start) : seg;
-}
-// PowerShell mode: the words of one statement, already lexed (a word holds exactly what git receives). The program
-// is the first word that is no `&`; the words are dropped in place.
-function psNormalizeGit(st, words) {
-  const k0 = st.tokens.findIndex((t) => !t.op);
-  if (k0 < 0 || !GIT_PROGRAM.test(words[k0])) return;
-  const toks = words.slice(k0 + 1, k0 + 1 + GIT_MAX_TOKENS).map((w) => ({ text: w, ok: GIT_PS_WORD.test(w) }));
-  const drop = gitGlobalsLength(toks);
-  if (drop > 0) words.splice(k0 + 1, drop);
-}
 
 // ── PowerShell mode ─────────────────────────────────────────────────────────────────────────
 // The lexer below is the writegate's (pelizzai-writegate.mjs, psLex) with the same text-reading
@@ -623,14 +528,13 @@ function psSegments(command) {
         continue;
       }
       if (head) {
-        for (const script of psScripts(st, k)) segments.push(...script.split(/&&|\|\||;|\||\r?\n/).map(normalizeGit)); // the text split, as in POSIX mode
+        for (const script of psScripts(st, k)) segments.push(...script.split(/&&|\|\||;|\||\r?\n/)); // the text split, as in POSIX mode
       }
       // The program word: Windows drops the blanks at its edges (`& "git " reset` runs git), so trim them first.
       if (t.quoted && PS_BLANK.test(t.text)) words.push(head ? psTrim(t.text).replace(PS_BLANKS, '_') : PS_VALUE);
       else words.push(t.text);
       head = false;
     }
-    psNormalizeGit(st, words);
     segments.push(words.join(' '));
   }
   return segments;
@@ -850,7 +754,7 @@ function main() {
 
   // Parse per shell segment (&&, ||, ;, |, line breaks) so flags from one command
   // (e.g. rm -f) are not attributed to the git of another segment.
-  const segments = powershell ? psSegments(command) : command.split(/&&|\|\||;|\||\r?\n/).map(normalizeGit);
+  const segments = powershell ? psSegments(command) : command.split(/&&|\|\||;|\||\r?\n/);
   for (const seg of segments) {
     for (const rule of RULES) {
       if (rule.test(seg)) {

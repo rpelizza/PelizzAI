@@ -25,11 +25,6 @@
 # net loses its value. When touching this, prefer a false negative over a false
 # positive - and test both sides.
 #
-# Git's own global options between git and the subcommand (-C <path>, -c <key=value>, --git-dir, --work-tree,
-# --no-pager and the rest of git help git) are not the subcommand's flags: git -C ../x switch -c new passes,
-# git -C ../x switch -C new and git -C ../x reset --hard block. They are dropped before the rules run (see
-# Get-GitNormalized); whatever cannot be read for certain leaves the command as it was (fail-closed).
-#
 # Block: exit 2 + reason and safe path on stderr. Any other command: silent exit 0.
 # Errors in the hook ITSELF: exit 0 (fail-open - the hook is a safety net, not the
 # primary gate; a bug here never locks the user out).
@@ -663,7 +658,7 @@ function Get-PsSegments([string]$Command) {
       }
       if ($head) {
         foreach ($scriptText in (Get-PsScripts $st $k)) {
-          foreach ($part in ($scriptText -split '&&|\|\||;|\||\r?\n')) { $segments.Add((Get-GitNormalized ([string]$part))) } # the text split, as in POSIX mode
+          foreach ($part in ($scriptText -split '&&|\|\||;|\||\r?\n')) { $segments.Add([string]$part) } # the text split, as in POSIX mode
         }
       }
       # The program word: Windows drops the blanks at its edges (& "git " reset runs git), so trim them first.
@@ -674,109 +669,9 @@ function Get-PsSegments([string]$Command) {
       }
       $head = $false
     }
-    Remove-PsGitGlobals $st $words
     $segments.Add($words -join ' ')
   }
   return $segments.ToArray()
-}
-
-# -- Git global options ------------------------------------------------------------------------
-# What stands between git and the subcommand (git -C <path> switch ...) is git's own: global options
-# (git help git), never the subcommand's flags. The rules search the whole segment for a flag, so they read
-# that -C as "switch -C". The segment is normalized BEFORE the rules run: the global options and their values
-# are dropped; the subcommand and everything after it stay as written, so what each rule blocks is unchanged.
-# Fail-closed: when anything is not certain the segment is left as it was (that is the decision before this
-# existed, never a bypass): an option git does not list, a value that is not a simple word in the text split (a
-# quote, a variable, a brace, a backslash or backtick, an empty word; in PowerShell mode the lexed words of the main
-# command are exact, so there only a variable or subexpression, a blank or an empty word counts), a region
-# with no subcommand, a -c alias.* / --config-env alias.* (an alias hides the subcommand; the PowerShell mode reads
-# its body), a git word that is not the FIRST word holding "git" (a later one would let a subcommand flag pass as a
-# global option), a command prefix with quotes, or a region longer than 64 words. Same code as the .mjs leg.
-$script:GitGlobalFlags = New-PsSet @('-p', '-P', '--paginate', '--no-pager', '--bare', '--no-replace-objects', '--no-lazy-fetch',
-  '--no-optional-locks', '--no-advice', '--literal-pathspecs', '--glob-pathspecs', '--noglob-pathspecs', '--icase-pathspecs', '--exec-path')
-# Options whose value is the NEXT word, whatever it looks like (-C -x switch: the value of -C is -x).
-$script:GitGlobalValued = New-PsSet @('-C', '-c', '--git-dir', '--work-tree', '--namespace', '--super-prefix', '--config-env', '--attr-source')
-$script:GitGlobalEquals = @('--git-dir=', '--work-tree=', '--namespace=', '--exec-path=', '--super-prefix=', '--config-env=', '--attr-source=')
-$script:GitMaxTokens = 64
-# The program word: git, git.exe, or a path that ends in it. The text before it: plain words only.
-$script:GitProgram = '^(?:[A-Za-z0-9_.\/\\:~+=-]*[\/\\])?[Gg][Ii][Tt](?:\.[Ee][Xx][Ee])?(?![\s\S])'
-$script:GitPrefix = '^[A-Za-z0-9_.\/:=+~ \t-]*(?![\s\S])'
-$script:GitPlainWord = '^[A-Za-z0-9_.\/:=+~-]+(?![\s\S])'
-$script:GitPsWord = '^[A-Za-z0-9_.\/\\:=+~-]+(?![\s\S])'
-
-# 1 = a global option without a value, 2 = takes the next word as its value, 0 = not one git lists.
-function Get-GitGlobalKind([string]$A) {
-  if ($script:GitGlobalFlags.Contains($A)) { return 1 }
-  if ($script:GitGlobalValued.Contains($A)) { return 2 }
-  foreach ($p in $script:GitGlobalEquals) {
-    if (Test-PsStarts $A $p) {
-      if (Test-PsStarts (Get-PsLower $A) '--config-env=alias.') { return 0 }
-      return 1
-    }
-  }
-  return 0
-}
-# How many leading words of $Toks (@{ Text; Ok; Start }) are global options and their values: the subcommand is the
-# word at that index. -1 when it cannot be told for certain (see the header above); 0 when there are none.
-function Get-GitGlobalsLength($Toks) {
-  $j = 0
-  while ($j -lt $Toks.Count) {
-    if (-not $Toks[$j].Ok) { return -1 }
-    $a = [string]$Toks[$j].Text
-    if ($a.Length -eq 0 -or -not (Test-PsStarts $a '-')) { return $j }
-    $kind = Get-GitGlobalKind $a
-    if ($kind -eq 0) { return -1 }
-    if ($kind -eq 2) {
-      if (($j + 1) -ge $Toks.Count -or -not $Toks[$j + 1].Ok) { return -1 }
-      if (((Test-PsEq $a '-c') -or (Test-PsEq $a '--config-env')) -and (Test-PsStarts (Get-PsLower ([string]$Toks[$j + 1].Text)) 'alias.')) { return -1 }
-      $j++
-    }
-    $j++
-  }
-  return -1
-}
-# POSIX mode, and the text of a script (bash -c, cmd /c, Start-Process, an alias): the FIRST word that holds "git" must be
-# the program. Words are cut at blanks and each must be SIMPLE (GitPlainWord: no quote, no $, no brace, no backslash): the
-# text may be parsed AGAIN by what runs it (eval, watch, ssh, wsl, parallel, cmd), and a quoted value such as ". reset --hard"
-# is one word for the first reading and three for the second. A word that is not simple stops the normalization.
-function Get-GitNormalized([string]$Seg) {
-  $m = [regex]::Match($Seg, '\b[Gg][Ii][Tt]\b')
-  if (-not $m.Success) { return $Seg }
-  $a = $m.Index
-  while ($a -gt 0 -and [int]$Seg[$a - 1] -ne 32 -and [int]$Seg[$a - 1] -ne 9) { $a-- }
-  $b = $m.Index + 3
-  while ($b -lt $Seg.Length -and [int]$Seg[$b] -ne 32 -and [int]$Seg[$b] -ne 9) { $b++ }
-  if (-not [regex]::IsMatch($Seg.Substring($a, $b - $a), $script:GitProgram)) { return $Seg }
-  if (-not [regex]::IsMatch($Seg.Substring(0, $a), $script:GitPrefix)) { return $Seg }
-  $toks = [System.Collections.Generic.List[object]]::new()
-  $k = $b
-  while ($toks.Count -lt $script:GitMaxTokens) {
-    while ($k -lt $Seg.Length -and ([int]$Seg[$k] -eq 32 -or [int]$Seg[$k] -eq 9)) { $k++ }
-    if ($k -ge $Seg.Length) { break }
-    $e = $k
-    while ($e -lt $Seg.Length -and [int]$Seg[$e] -ne 32 -and [int]$Seg[$e] -ne 9) { $e++ }
-    $word = $Seg.Substring($k, $e - $k)
-    $ok = [regex]::IsMatch($word, $script:GitPlainWord)
-    $toks.Add(@{ Text = $(if ($ok) { $word } else { '' }); Ok = $ok; Start = $k })
-    if (-not $ok) { break }
-    $k = $e
-  }
-  $drop = Get-GitGlobalsLength $toks
-  if ($drop -gt 0) { return $Seg.Substring(0, $b) + ' ' + $Seg.Substring([int]$toks[$drop].Start) }
-  return $Seg
-}
-# PowerShell mode: the words of one statement, already lexed (a word holds exactly what git receives). The program
-# is the first word that is no &; the words are dropped in place.
-function Remove-PsGitGlobals($St, $Words) {
-  $k0 = -1
-  for ($x = 0; $x -lt $St.Tokens.Count; $x++) { if (-not $St.Tokens[$x].Op) { $k0 = $x; break } }
-  if ($k0 -lt 0 -or -not [regex]::IsMatch([string]$Words[$k0], $script:GitProgram)) { return }
-  $toks = [System.Collections.Generic.List[object]]::new()
-  for ($x = $k0 + 1; $x -lt $Words.Count -and $toks.Count -lt $script:GitMaxTokens; $x++) {
-    $toks.Add(@{ Text = [string]$Words[$x]; Ok = [regex]::IsMatch([string]$Words[$x], $script:GitPsWord) })
-  }
-  $drop = Get-GitGlobalsLength $toks
-  if ($drop -gt 0) { $Words.RemoveRange($k0 + 1, $drop) }
 }
 
 try {
@@ -860,7 +755,7 @@ try {
 
   # Parse per shell segment (&&, ||, ;, |, line breaks) so flags from one command
   # (e.g. rm -f) are not attributed to the git of another segment.
-  $segments = if ($powershell) { Get-PsSegments $command } else { @($command -split '&&|\|\||;|\||\r?\n' | ForEach-Object { Get-GitNormalized ([string]$_) }) }
+  $segments = if ($powershell) { Get-PsSegments $command } else { $command -split '&&|\|\||;|\||\r?\n' }
   foreach ($seg in $segments) {
     foreach ($rule in $rules) {
       if (& $rule.Test $seg) {
