@@ -122,15 +122,15 @@ function main() {
   const now = Date.now();
   if (state.snoozeUntil && now < state.snoozeUntil) return; // snoozed after a recent nudge
 
-  // ledger dates (first YYYY-MM-DD found after each label, on the label's own line)
+  // ledger dates (first YYYY-MM-DD found after each label)
   let ledger = '';
   try {
     ledger = readFileSync(ledgerPath, 'utf8');
   } catch {
     return;
   }
-  const lastReview = (ledger.match(/last-review:[^\d\n]*(\d{4}-\d{2}-\d{2})/) || [])[1];
-  const lastScan = (ledger.match(/last-full-scan:[^\d\n]*(\d{4}-\d{2}-\d{2})/) || [])[1];
+  const lastReview = (ledger.match(/last-review:\D*(\d{4}-\d{2}-\d{2})/) || [])[1];
+  const lastScan = (ledger.match(/last-full-scan:\D*(\d{4}-\d{2}-\d{2})/) || [])[1];
   if (!lastReview) return;
 
   const commits = parseInt(
