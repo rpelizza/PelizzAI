@@ -1,1 +1,0 @@
-different thing: in config/gateway.json, the circuit breaker opens after 5 failures and that's too jumpy. raise failureThreshold to 8.

@@ -13,9 +13,7 @@
  *
  * Size is reported, never enforced. `targetBytes` in scripts/harness-budget.json
  * is where each route is heading and the report prints the gap; growth is a
- * number the author reads, not a build failure. The same holds for each SKILL.md under
- * `metadataFrom`: the report lists them by size and marks those at or above
- * `skillSizeAdvisoryBytes`, and that mark never changes the result. What DOES fail is structural:
+ * number the author reads, not a build failure. What DOES fail is structural:
  * a route that declares a file that does not exist, and drift — a head skill
  * linking a reference that no route budgets and onDemand does not list, which
  * is how the hot path grows without anyone measuring it.
@@ -27,7 +25,7 @@
  *
  * Exit codes: 0 report produced; 1 a declared file is missing or a reference
  * drifted; 2 the budget file itself is unusable (unreadable JSON, no routes, or
- * a route without a finite positive targetBytes, or no positive skillSizeAdvisoryBytes).
+ * a route without a finite positive targetBytes).
  */
 
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
@@ -106,27 +104,10 @@ if (unusableTargets.length > 0) {
   process.exit(2);
 }
 
-// The advisory is a number the report compares against; a missing or non-numeric one would flag
-// nothing and say nothing, so the budget is unusable — the same class as a broken targetBytes.
-if (!Number.isFinite(budget.skillSizeAdvisoryBytes) || budget.skillSizeAdvisoryBytes <= 0) {
-  console.error(`measure-hotpath: skillSizeAdvisoryBytes must be a positive number (got ${JSON.stringify(budget.skillSizeAdvisoryBytes)}).`);
-  process.exit(2);
-}
-const skillSizeAdvisoryBytes = budget.skillSizeAdvisoryBytes;
-
 const missing = [];
 const skillFiles = listSkillFiles(budget.metadataFrom);
 const metadataBytes = skillFiles.reduce((sum, file) => sum + frontmatterBytes(file), 0);
 const skillCount = skillFiles.length;
-
-// Every SKILL.md by size, largest first. Advisory: it never feeds `ok` or the exit code.
-const skills = skillFiles
-  .map((file) => {
-    const path = toPosix(relative(root, file));
-    const bytes = measure(path);
-    return { path, bytes, overAdvisory: bytes >= skillSizeAdvisoryBytes };
-  })
-  .sort((a, b) => b.bytes - a.bytes || a.path.localeCompare(b.path));
 
 function fragmentFiles(name) {
   const files = budget.fragments?.[name];
@@ -231,7 +212,7 @@ const ok = missing.length === 0 && drift.length === 0;
 if (asJson) {
   console.log(
     JSON.stringify(
-      { skillCount, metadataBytes, routes: rows, drift, missing, ok, skillSizeAdvisoryBytes, skills },
+      { skillCount, metadataBytes, routes: rows, drift, missing, ok },
       null,
       2,
     ),
@@ -266,11 +247,6 @@ if (asMarkdown) {
     console.log(
       `  ${pad(row.id, 12)} ${lpad(fmt(row.bytes), 9)} ${lpad('~' + fmt(row.tokens), 8)} ${lpad(fmt(row.targetBytes), 9)}  ${gap}`,
     );
-  }
-  console.log(`\n  skill size — every SKILL.md, largest first (advisory at ${fmt(skillSizeAdvisoryBytes)} B; reported, not enforced)\n`);
-  const width = Math.max(...skills.map((skill) => skill.path.length));
-  for (const skill of skills) {
-    console.log(`  ${pad(skill.path, width)} ${lpad(fmt(skill.bytes), 9)}${skill.overAdvisory ? '  at or above advisory' : ''}`);
   }
 }
 

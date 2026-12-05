@@ -158,7 +158,7 @@
     ".claude/skills/pelizzai-verify/SKILL.md": "3dbfe3fdb5bcba87dd03e3ef5c90813118706440c06ae72e77aafc9828b3a02a",
     ".claude/skills/pelizzai-verify/evals/proof-before-commit.md": "14843d0cd4ebacbedd04bd578fd4c90b2fa1a3629373224c4f3351a4cfce1a02",
     ".cursor/rules/pelizzai.mdc": "6e65b904bc5dbf0981a7014ab8244edcc4812d16bc083e57ffccea5d70485369",
-    "scripts/harness-budget.json": "9469bbf7ef682ddaac7a339a886ba5a0b25d2cd8107137003c90f8d52ab67bd3",
+    "scripts/harness-budget.json": "04a5af5be3076f75dc47c0e5c67a6bdcbbb7ed509cc210f17160b9427f79f864",
     "scripts/install-hooks.mjs": "95be49736bb457994c7afe792614b05dadc580f64aae464054e88e3ef81c6fae",
     "scripts/pelizzai-core-skills.txt": "46bfeac6cadd9569f1d471ea57644ee441a87f6950dcc88f1715b585848501ff",
     "scripts/project-memory.mjs": "d3c8edefdb6f8b0de60add1ab609ac60200d6d7234a1f17c1cc9442291c4b2a9",
@@ -169,7 +169,7 @@
     "scripts/sync-harness.sh": "c3ea8f288f59f36d0154c81d07aea6580f51d919d6542fafe7c3ab6781f24012",
     "scripts/task-brief.ps1": "f5aca54916d337aea23a1e748264cce2fdbfc8c209d8b61554a5a7500c975978",
     "scripts/task-brief.sh": "e08874156c25b0adb34c122d6586b0ecf93037549672c958d5b73e083474165f",
-    "scripts/validate-skills.mjs": "0bccd84eaa40b18f6e04f25df7c200961b0da6ca90be9586dbd1639f6410e5b8",
+    "scripts/validate-skills.mjs": "782b5fd376896c4160a6ae34459246479c87ab293718266b3bd47bf254ae5dc2",
     "scripts/vendor/js-yaml-4.1.1.mjs": "efbc45850bf15f0c8ee3434983f512be656002d7507dc292c7ade4449b5d57fa",
     "scripts/vendor/js-yaml.LICENSE": "a07bc24468b9654ce76a547d47a2db282d07733b715db4c73a98bd63961f9550",
     "scripts/vendor/js-yaml.json": "e9d23edb83c611b10bb7f51e7dd65a09c40bed16eb922c5cd1107eb8ca991e05"

@@ -712,7 +712,7 @@ PelizzAI/
 │   ├── project-memory.mjs        project evidence retrieval and optional derived index
 │   ├── vendor/                  pinned YAML parser, license and provenance
 │   ├── test-harness-contracts.ps1  executed fixtures and structural checks (no prose regexes)
-│   ├── measure-hotpath.mjs       hot-path cost report per route and per skill (bytes vs. target; reported, not enforced)
+│   ├── measure-hotpath.mjs       hot-path cost report per route (bytes vs. target; reported, not enforced)
 │   ├── validate-skills.mjs       platform-spec validation of the skills (hard errors, no size rules)
 │   ├── pelizzai-source-repo.txt  source mode sentinel (NEVER copy to consumers)
 │   ├── task-brief.ps1|.sh
@@ -789,10 +789,7 @@ stale anchors. They are gone.
   sentinel; the hook installer (merge, idempotence, `--only`, surgical
   removal); a real consumer export (Cursor adapter carried, sentinel excluded, local suite preserved, nested
   target rejected, exported consumer passes its own `--check`); a fresh `--build-dist` that must
-  leave the committed `dist/` untouched; the handoff/review helpers in a temporary repo; the
-  closure of the git-ignored task cursor (the real ignore block and the real closure `git add --`
-  line run in a temporary repository: only the history file is staged and committed, the tree ends
-  clean, and staging the cursor is refused), with no Git command or guard in the docs naming it;
+  leave the committed `dist/` untouched; the handoff/review helpers in a temporary repo;
   `node --check` / `bash -n` / `-Help` of every script. *Structural:* the manifest is an exact set
   with no duplicates; `.agents/` and `dist/` mirror `.claude/skills` by paths and hashes; every
   `pelizzai-*` token in the skills, `CLAUDE.md`, and the Cursor adapter resolves to a skill, a
@@ -805,24 +802,15 @@ stale anchors. They are gone.
   name length, kebab-case, `name` matching the directory, description length, no angle brackets.
   A real YAML parser rejects invalid quoting, duplicate keys and non-string names/descriptions,
   while accepting folded scalar descriptions. The harness-only H1 check detects obsolete skill
-  names without imposing harness titles on domain skills. The `broken-link` rule walks every
-  `.md` file under each skill directory, not only `SKILL.md`, and reports each relative Markdown
-  link `[text](target)` whose target does not exist, resolved from the folder of the file that
-  holds it (so `../other-skill/file.md` works). It ignores links inside fenced blocks and inline
-  code, URLs with a scheme (`https:`, `mailto:`), `#anchor` and `/absolute` targets, and targets
-  with a template marker (`<`, `>`, `{`, `}`) or a space; a `#fragment` or `?query` is dropped and
-  `%xx` decoded before the lookup. Any violation exits 1. Use `--skills-root <directory>` to
+  names without imposing harness titles on domain skills. Use `--skills-root <directory>` to
   validate a consumer's domain catalogue; an empty catalogue is not a successful validation.
   No size rules, no allowance.
-
-  Migration: the rule applies to domain skills too, so a consumer whose skill links a missing file
-  now fails `validate-skills` until the link is fixed or turned into plain text.
 - **Mutation suite** (`tests/mutation`, Ubuntu): plants a defect in a disposable copy of the
   repo — a description that loses its trigger, a skill renamed in its frontmatter but not on
   disk, a route declaring a file that moved, a head skill linking an unbudgeted reference, a
-  reference linking a page that does not exist, a skill missing from the manifest, a deleted
-  managed-block marker — and asserts the named instrument **catches** it. A checker that no
-  mutation can turn red is theater; a mutation whose anchor drifted counts as a miss, never a pass.
+  skill missing from the manifest, a deleted managed-block marker — and asserts the named
+  instrument **catches** it. A checker that no mutation can turn red is theater; a mutation whose
+  anchor drifted counts as a miss, never a pass.
 - **Drift** (`scripts/measure-hotpath.mjs`): the one size-adjacent failure. A reference linked by
   a head skill must be budgeted in its route or declared on-demand; a declared file must exist.
   That is how the hot path grows without anyone measuring it, so it fails the build.
@@ -832,10 +820,7 @@ stale anchors. They are gone.
 - **Hot-path report** (`scripts/measure-hotpath.mjs` + `scripts/harness-budget.json`): the number
   that matters is not the corpus on disk — it is what the doctrine mandates reading before the
   first line of work, including the frontmatter of every skill, permanently resident. Each route
-  prints bytes, ~tokens, and the gap to its `targetBytes`. A second section lists every
-  `SKILL.md` by size, largest first, and marks those at or above `skillSizeAdvisoryBytes`
-  (20,000 B); `--json` adds `skillSizeAdvisoryBytes` and `skills: [{ path, bytes, overAdvisory }]`.
-  The mark is advisory: it never changes `ok` or the exit code. There is no ceiling: the previous
+  prints bytes, ~tokens, and the gap to its `targetBytes`. There is no ceiling: the previous
   ratchet was raised 94 times across 23 commits and sat with zero slack, which is to say it
   enforced nothing and taxed every legitimate change.
 
@@ -851,19 +836,7 @@ stale anchors. They are gone.
   and expectations, which is how two doctrines are compared A/B; `--json <file>` keeps every
   run's verdict, skills fired, tools used before the first skill, turns, model and transcript
   path; `--rescore <json>` re-judges a recorded battery with the rules of the current checkout,
-  no agent runs and no tokens; `--list` names the cases and which are two-turn, running nothing.
-  A case that declares a `followUp` in `expectations.json` is **two-turn**: turn 1 runs, then
-  `prompts/<id>.followup.txt` is sent into the same session (`claude -p --resume <session_id>`, the
-  id read from turn 1's `result` event). The case's own assertions judge turn 1 only; the
-  `followUp` assertions judge turn 2 only, so a router fired in turn 1 never counts for turn 2 (events
-  that turn 1 already carried are ignored, should `--resume` replay them).
-  That is how router reentry is measured (`reentry-after-read`, `reentry-after-unrelated`). A turn 1
-  with no session id, one that never reported a `result` (killed by the timeout), or one that ended
-  in an error fails the case with that reason, and turn 2 is not run. Every agent run, each turn
-  included, is capped by `--max-budget-usd 1`; the cost the run reports is recorded in the `--json`
-  file, shown next to its verdict, and summed in the closing `cost:` line. A resumed session
-  continues from the saved total, so a two-turn run costs what turn 2 reported (it already includes
-  turn 1); each turn's own cost and the figures as reported are kept per turn in `turns`.
+  no agent runs and no tokens.
 - **Baseline** (`tests/baseline`): the same task twice, with and without the harness — tokens,
   turns, and wall-clock side by side, both sides working on the same small invoice app that
   `tests/baseline/fixture.mjs` materializes (the runner refuses to start without it). It
