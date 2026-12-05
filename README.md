@@ -465,6 +465,12 @@ flowchart LR
    to readiness; a touched `.env` or build input recreates the stack without cache) → the **final
    review** of `base-sha..candidate-head` by an independent reviewer → the **checklist**, plan
    and spec re-read requirement by requirement → **`pelizzai-verify`** with the fresh evidence.
+   The final review returns three verdicts — spec, quality, and **security** — and the security
+   one is always present: it lists the surfaces the range touches, runs only the scanners the
+   project already has (a category with none is declared unverified), and blocks on Critical/High
+   findings. A blocking finding is resolved by a fix, which reopens the cycle, or by a risk you
+   accept explicitly in chat, recorded with an expiry date (`pelizzai/data/risk-register.md`); an
+   expired acceptance blocks again.
 4. Any fix along the way — security, UI, or docs included — **invalidates the candidate**: the
    fix is committed, the flow returns to step 1, and the final review reopens.
 

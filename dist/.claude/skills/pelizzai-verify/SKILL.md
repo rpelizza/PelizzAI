@@ -233,7 +233,9 @@ After all product mutations and the final commit strategy:
 2. Capture candidate-head = git rev-parse HEAD.
 3. Confirm the evidence of the overlays already completed and run the final review,
    checks/checklist, and this Verification against candidate-head; any fix or reopened overlay
-   restarts the candidate.
+   restarts the candidate. When the delivery went through the final review (planned tracks), it
+   must carry its security verdict (`pelizzai-security` → "Security verdict"); without it there
+   is no seal.
 4. Confirm HEAD is still candidate-head.
 5. Consumer: record the full candidate-head in state as validated-head, without committing.
    Source mode: record it in the execution record and keep the working tree clean.

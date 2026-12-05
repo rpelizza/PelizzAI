@@ -9,7 +9,8 @@ When the tasks are finished, the coordinator validates the whole delivery. The o
 Re-evaluate `base-sha..HEAD` and run, when applicable, **before** the final review:
 
 ```text
-- pelizzai-security: any sensitive surface in its §When list;
+- pelizzai-security: any sensitive surface in its §When list (it stays here, before the review: a
+  fix it writes is then judged by the final review's security verdict, step 3);
 - pelizzai-interface: anti-slop requirements during implementation + running app, states and
   viewports in the visual validation;
 - pelizzai-docs: documentation required for a new stable surface.
@@ -39,18 +40,23 @@ After this step, `git status --porcelain` must be empty and `validated-head` rem
    invent a suite for a static artifact.
 3. FINAL REVIEW via pelizzai-review on the exact range `base-sha..candidate-head`. Use an
    independent reviewer, at the model and effort ratified for the final reviewer (recommended: the
-   session's tier at the highest effort the platform allows — see task-cycle §8).
+   session's tier at the highest effort the platform allows — see task-cycle §8). It returns
+   three verdicts — spec, quality/evidence, and security (format owned by `pelizzai-security` →
+   "Security verdict") — and the security verdict judges this final range, including whatever the
+   step-1 overlay fixed.
    Narrow exception: a single `bounded` task, `read-only`/`write-local` effect, low risk,
    zero findings, and no later mutation may reuse the task's review
-   if `reviewed-tree == candidate-head^{tree}`. Missing any item — `write-shared` effect,
+   if `reviewed-tree == candidate-head^{tree}`; the security verdict is still produced over the
+   range. Missing any item — `write-shared` effect,
    medium/high risk, or a sensitive surface — requires a normal
-   review (see `pelizzai-review` → "Final branch review"). Critical/Important block.
+   review (see `pelizzai-review` → "Final branch review"). Critical/Important block, and so do
+   Critical/High security findings.
 4. Re-read the plan/spec requirement by requirement and point to where each one was delivered.
 5. Run pelizzai-verify with the fresh evidence.
 ```
 
-Any fix in steps 2–5 — including security, UI, or docs — invalidates the candidate: write
-`validated-head: <none>`, commit the fix, go back to step 1 (overlays), re-consolidate if the
+Any fix or risk-acceptance entry in steps 2–5 — including security, UI, or docs — invalidates the
+candidate: write `validated-head: <none>`, commit the fix or entry, go back to step 1 (overlays), re-consolidate if the
 strategy is squash-final, and **reopen the final review**. Apply the task-cycle circuit breaker
 to the loop.
 

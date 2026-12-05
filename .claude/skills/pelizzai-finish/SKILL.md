@@ -135,7 +135,12 @@ Classify each surface as COVERED or UNCOVERED:
 ```
 
 **Covered: do not ask.** An overlay recorded and evidenced in the final validation is settled;
-repeating the question at closeout is noise and undermines the work already done.
+repeating the question at closeout is noise and undermines the work already done. A security
+surface counts as COVERED only when the final review's security verdict lists it as touched, with
+the lenses applied. The verdict is present on every delivery sealed through the final review; the
+bug and tweak tracks have none, and there the classification follows the overlay record. A surface
+the diff shows but the verdict omitted or declared untouched is UNCOVERED — this net exists to
+catch a classification error, so it never trusts the classification it is checking.
 
 **Uncovered: offer ONCE**, one question per surface, in the order security → UI → documentation,
 with the cost on the table:

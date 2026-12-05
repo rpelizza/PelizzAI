@@ -103,7 +103,7 @@ confirm by running the check is **UNVERIFIED**, never ✅. Use the full rubric i
   patterns, the domain skills and the project's rules PREVAIL.
 ```
 
-If the diff touches a **sensitive surface** (auth, user input, query/SQL, secrets, upload, new dependencies), or the reviewer flags one, trigger `pelizzai-security` (OWASP) before concluding.
+If the diff touches a **sensitive surface** (auth, user input, query/SQL, secrets, upload, new dependencies), or the reviewer flags one, trigger `pelizzai-security` (OWASP) before concluding. That is the per-task rule; the final review does not wait for a trigger — it always carries the security verdict (§Final branch review).
 
 ---
 
@@ -123,7 +123,8 @@ Use an **independent reviewer** — always: the coordinator never grades its own
 one dispatch with **[references/task-reviewer.md](references/task-reviewer.md)** (both rubrics, in
 order). On the final range, two dispatches: the blind spec lens with
 **[references/spec-reviewer.md](references/spec-reviewer.md)** and quality/evidence with
-**[references/code-reviewer.md](references/code-reviewer.md)**. When no independent reviewer can
+**[references/code-reviewer.md](references/code-reviewer.md)**, which also returns the security
+verdict. When no independent reviewer can
 be dispatched in the environment, the degradation is DECLARED, never silent — and it is a last
 resort for environments that CANNOT dispatch (headless, no subagent tooling), not for a dispatch
 that failed once: retry or repair the dispatch before degrading, because the inline fallback is
@@ -158,6 +159,8 @@ Fill in with:
   write `none — source mode`. A domain skill promised but not pasted is a blind lens
   without a contract — paste the operational points, not just the names. With no coverage for the
   area, write "none" and ask the reviewer to flag the gap.
+- Final range only: the risk register for the `{RISK_REGISTER}` slot of `code-reviewer.md` — the
+  file in a consumer, the pasted entries of the execution record in source mode, or `none`.
 - Cross-cutting skills/overlays recorded in the state/execution record (pasted) — frontend, security,
   documentation, or any other applicable constraint is also part of the review contract.
 ```
@@ -193,7 +196,8 @@ These rules protect the review's independence (the other skills reference this s
 ## Severity and output format
 
 The reviewer returns Strengths, Issues grouped as Critical / Important / Minor, Recommendations, a
-Verification block, and an Assessment (Yes | No | With fixes); the exact format is owned by
+Verification block, and an Assessment (Yes | No | With fixes) — and, on the final range, the
+`### Security verdict`; the exact format is owned by
 `references/code-reviewer.md`. Categorize by REAL severity — not everything is Critical.
 
 ---
@@ -210,6 +214,14 @@ validation") and happens **after** the overlays that may write (security, fronte
 and before the full suite, checklist, and `pelizzai-verify`. Open
 Critical/Important findings block completion.
 
+**The final review returns three verdicts:** spec compliance, quality/evidence, and **security**.
+The security verdict is always present — a range with no sensitive surface still returns it, with
+the list of surfaces checked — and `pelizzai-security` → "Security verdict" owns its format, the
+scanner rule, and the risk-acceptance register. It judges the final range, so a security fix made
+by the overlay in step 1 is reviewed here with the rest. Open Critical/High security findings
+block completion like Critical/Important ones; a `blocked` verdict is resolved by a fix or by a
+valid risk acceptance, never by the coordinator.
+
 Reuse exception (narrow, and never the default path): a plan of **a single bounded task**,
 with `read-only` or `write-local` effect, low risk, with no
 findings and no later content mutation may treat the task's review as the final review when
@@ -218,7 +230,11 @@ Verification. If even **one** of these items is missing — `write-shared`/produ
 medium/high risk, sensitive surface (security, data, migration, public contract),
 multiple tasks, a later overlay/fix, compaction without evidence, or any doubt — the
 normal final review becomes mandatory again. The exception exists to avoid duplicating a provably
-identical review, not to waive the final validation.
+identical review, not to waive the final validation — and it never waives the security verdict:
+the task review did not return one, so it is still produced over the final range: dispatch
+`references/code-reviewer.md` to an independent reviewer asking only for the `### Security
+verdict` block, with the slots filled. If that verdict finds a sensitive surface, the exception
+falls and the normal final review applies.
 
 Any fix — from a finding, overlay, test, checklist, or visual verification — changes the candidate:
 invalidate `validated-head`, consolidate the fix, re-run the affected overlays, and **reopen the
@@ -318,6 +334,7 @@ On a GitHub PR, reply in the inline comment THREAD.
 - Fixing the final review's findings with one fixer per finding (it is ONE fixer for all).
 - Using `<BASE>..<HEAD>` in the per-task review; before the commit, the scope is always `--working-tree`.
 - Accepting as final a review older than the last fix or overlay that wrote files.
+- A final review with no security verdict, or with a verdict that lists no surfaces checked.
 ```
 
 ---
@@ -329,5 +346,5 @@ On a GitHub PR, reply in the inline comment THREAD.
 - `pelizzai-execute` — per-task review (one dispatch, both verdicts) and final review; see `task-cycle.md`.
 - `pelizzai-tdd` — the tests the review checks are born from the TDD cycle.
 - `pelizzai-isolate` — handback when acting on feedback turns into writing code.
-- `pelizzai-security` — the review's security (OWASP) dimension.
+- `pelizzai-security` — the review's security dimension: the per-task trigger and the final review's security verdict.
 - `pelizzai-verify` / `pelizzai-finish` — completion after the final review.

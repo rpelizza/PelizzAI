@@ -34,6 +34,15 @@ domain skills. Judge the delivery against them, and read each proof the way its 
 way is UNVERIFIED, never ✅. If the slot arrives "none" and the change clearly sits on a surface
 the project measures, say so in the verdict.
 
+## Risk register (final range)
+
+{RISK_REGISTER}   # consumer: the file pelizzai/data/risk-register.md, or "none" when absent;
+                  # source mode: the register entries of the native execution record, pasted,
+                  # or "none"
+
+The accepted risks and their expiry dates. The `### Security verdict` reads the entries that cover
+the surfaces the range touches (`pelizzai-security` → "Risk acceptance").
+
 ## Implementer's report — claims to verify
 
 {IMPLEMENTER_REPORT}   # paste the author's report; this lens (quality/evidence) RECEIVES and VERIFIES it
@@ -108,7 +117,8 @@ The sibling check (a distinct step — reading the neighbor is not mutating the 
 
 Architecture:
 - Sound design decisions? Reasonable scalability/performance? Does it integrate cleanly?
-- Security concerns? (for OWASP in depth, see pelizzai-security)
+- Security concerns? (the depth lives in pelizzai-security; on the final range it becomes the
+  `### Security verdict` below)
 
 Tests:
 - Do they verify real behavior, not mocks? Edge cases covered? Integration tests where they matter?
@@ -158,9 +168,20 @@ For each issue: file:line · what is wrong · why it matters · how to fix.
 Any check that could not run is UNVERIFIED — never reported as passing. Do NOT infer pass/fail
 from the diff.]
 
+### Security verdict
+[FINAL RANGE ONLY (scope A over `base-sha..candidate-head`) — always returned there, even when
+the range touches no sensitive surface; omit it in a per-task or standalone review, which triggers
+`pelizzai-security` only when a sensitive surface appears. Fill it in exactly as `pelizzai-security`
+→ "Security verdict" defines: the surfaces touched (or the list checked when there are none), the
+lenses applied, scanner evidence (command + output + exit code, or UNVERIFIED per category), the
+risk-register entries you read with their expiry state, the findings in the proof format, and
+`pass | blocked | pass with accepted risk`.]
+
 ### Assessment
 **Ready to merge?** [Yes | No | With fixes]
 **Rationale:** [1-2 technical sentences]
+(A `blocked` security verdict is never "Yes": open Critical/High security findings block like
+Critical/Important ones.)
 
 ## Rules
 
@@ -170,4 +191,4 @@ DO NOT: say "looks good" without checking; mark a nitpick as Critical; opine on 
     you did not read; be vague ("improve error handling"); dodge the verdict.
 ````
 
-**Placeholders:** `{DESCRIPTION}` (what was built) · `{REQUIREMENTS_OR_PLAN}` (task text, consumer plan path in `pelizzai/plans/`, or the native plan/execution record in source mode) · `{DOMAIN_SKILLS}` · `{VERIFICATION_STANDARD}` (the applicable acceptance criteria of `pelizzai/data/verification-standard.md`, or `none — source mode`) · `{IMPLEMENTER_REPORT}` (the author's claims — only this lens receives it) · `<BASE_SHA>`/`<HEAD_SHA>` (range, in the final review).
+**Placeholders:** `{DESCRIPTION}` (what was built) · `{REQUIREMENTS_OR_PLAN}` (task text, consumer plan path in `pelizzai/plans/`, or the native plan/execution record in source mode) · `{DOMAIN_SKILLS}` · `{VERIFICATION_STANDARD}` (the applicable acceptance criteria of `pelizzai/data/verification-standard.md`, or `none — source mode`) · `{RISK_REGISTER}` (final range: `pelizzai/data/risk-register.md` in a consumer; in source mode the pasted entries of the execution record; or `none`) · `{IMPLEMENTER_REPORT}` (the author's claims — only this lens receives it) · `<BASE_SHA>`/`<HEAD_SHA>` (range, in the final review).
