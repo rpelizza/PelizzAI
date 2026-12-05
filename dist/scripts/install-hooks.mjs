@@ -4,14 +4,10 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFil
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-// Claude Code: the shell hooks cover both shell tools (Bash and PowerShell). Codex has its own
-// matchers, derived in definitionsFor().
-const SHELL_MATCHER = 'Bash|PowerShell';
-
 const DEFINITIONS = [
   {
     event: 'PreToolUse',
-    matcher: SHELL_MATCHER,
+    matcher: 'Bash',
     commands: [
       'node "$CLAUDE_PROJECT_DIR/.claude/hooks/pelizzai-guardrails.mjs"',
       'node "$CLAUDE_PROJECT_DIR/.claude/hooks/pelizzai-writegate.mjs"',
@@ -194,7 +190,7 @@ function definitionsFor(platform) {
   // dispatch, without interpolating a machine path or using shell-specific syntax.
   return DEFINITIONS.map(definition => ({
     ...definition,
-    matcher: { [SHELL_MATCHER]: 'Bash', 'Write|Edit|MultiEdit|NotebookEdit': 'apply_patch' }[definition.matcher] ?? definition.matcher,
+    matcher: definition.matcher === 'Write|Edit|MultiEdit|NotebookEdit' ? 'apply_patch' : definition.matcher,
     commands: definition.commands.map(command => {
       const script = `pelizzai-${hookId(command)}.mjs`;
       const code = "const{spawnSync}=require('node:child_process');" +
@@ -243,8 +239,8 @@ try {
     // a real defect — and (b) with --only, the absence of something the caller declared they
     // expect. A PelizzAI handler in a different form than the one this installer writes
     // (hand-written quotes/path) is noted, not failed: it is registered and works.
-    // ATTENTION: the writegate appears TWICE in the standard (matcher Bash|PowerShell + Write|Edit|
-    // MultiEdit|NotebookEdit). Duplication means a count ABOVE the standard, never "it showed up repeated".
+    // ATTENTION: the writegate appears TWICE in the standard (matcher Bash + Write|Edit|MultiEdit|
+    // NotebookEdit). Duplication means a count ABOVE the standard, never "it showed up repeated".
     const actual = installedCommands(settings);
     const canonical = new Map();
     for (const command of expectedCommands(allDefinitions)) canonical.set(command, (canonical.get(command) ?? 0) + 1);
@@ -252,7 +248,6 @@ try {
     for (const command of actual) counted.set(command, (counted.get(command) ?? 0) + 1);
 
     const problems = [];
-    const uncovered = new Set();
     // Opt-in absence is legitimate; a present hook attached to the wrong event is not.
     const present = new Set(actual.map(hookId));
     for (const definition of allDefinitions) {
@@ -266,10 +261,7 @@ try {
           if (!group.matcher || group.matcher === '*' || definition.event === 'UserPromptSubmit') return true;
           try { return new RegExp(group.matcher).test(probe); } catch { return false; }
         }));
-        if (!covered) {
-          problems.push(`${id}: missing coverage for ${definition.event}/${definition.matcher || '*'}`);
-          uncovered.add(id);
-        }
+        if (!covered) problems.push(`${id}: missing coverage for ${definition.event}/${definition.matcher || '*'}`);
       }
     }
     const duplicated = [...counted]
@@ -292,12 +284,7 @@ try {
     }
 
     if (problems.length) {
-      // A registration written before PowerShell coverage (matcher Bash only) lands here: the fix is
-      // to run the installer again, which migrates it in place.
-      const fix = uncovered.size
-        ? ` To fix it, run node scripts/install-hooks.mjs again with the same accepted hooks, including ${[...uncovered].join(', ')} (same --platform; with --only, include those ids); it migrates the registration in place.`
-        : '';
-      console.error(`FAIL: ${problems.join('; ')} in ${settingsPath}.${fix}`);
+      console.error(`FAIL: ${problems.join('; ')} in ${settingsPath}.`);
       process.exitCode = 1;
     } else {
       const ids = [...new Set(actual.map(hookId))];

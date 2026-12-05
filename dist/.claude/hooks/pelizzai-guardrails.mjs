@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * PelizzAI — git guard hook (PreToolUse, tools Bash and PowerShell). OPT-IN.
+ * PelizzAI — git guard hook (PreToolUse, tool Bash). OPT-IN.
  *
  * Blocks, BEFORE they run, destructive git commands that the harness gates already
  * forbid in prose — here the prohibition becomes executable enforcement (the only spot
@@ -36,7 +36,7 @@
  * Installation (opt-in, recommended by pelizzai-onboard at bootstrap). For Codex use
  * scripts/install-hooks.mjs --platform codex (registers .codex/hooks.json).
  * Claude Code example in the consumer project's .claude/settings.json:
- *   { "hooks": { "PreToolUse": [ { "matcher": "Bash|PowerShell", "hooks": [
+ *   { "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [
  *       { "type": "command",
  *         "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/pelizzai-guardrails.mjs\"" } ] } ] } }
  *

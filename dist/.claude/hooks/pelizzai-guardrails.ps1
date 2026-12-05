@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# PelizzAI - git guard hook (PreToolUse, tools Bash and PowerShell), PowerShell variant. OPT-IN.
+# PelizzAI - git guard hook (PreToolUse, tool Bash), PowerShell variant. OPT-IN.
 #
 # Equivalent to pelizzai-guardrails.mjs, for fleets without Node. Requires PowerShell 7+ (pwsh).
 #
@@ -31,7 +31,7 @@
 #
 # Installation (opt-in, recommended by pelizzai-onboard). Claude Code example in .claude/settings.json:
 # For Codex use scripts/install-hooks.mjs --platform codex (registers .codex/hooks.json).
-#   { "hooks": { "PreToolUse": [ { "matcher": "Bash|PowerShell", "hooks": [
+#   { "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [
 #       { "type": "command",
 #         "command": "pwsh -NoProfile -File \"${CLAUDE_PROJECT_DIR}/.claude/hooks/pelizzai-guardrails.ps1\"" } ] } ] } }
 #

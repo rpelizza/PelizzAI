@@ -10,7 +10,7 @@
  *
  * Fires BEFORE the write, on two sibling matchers that share this same file:
  *  - Write | Edit | MultiEdit | NotebookEdit  → reads tool_input.file_path / .notebook_path;
- *  - Bash | PowerShell                        → detects write redirection in
+ *  - Bash                                     → detects write redirection in
  *    tool_input.command (>, >>, &>, tee, sed -i, Set-Content/Add-Content/Out-File) to
  *    paths INSIDE the project root. Same rule on both sides. Null sinks (NUL, $null,
  *    /dev/null) and targets that resolve OUTSIDE the root (incl. $env:TEMP, %TEMP%, absolutes)
@@ -62,7 +62,7 @@
  *       { "matcher": "Write|Edit|MultiEdit|NotebookEdit", "hooks": [
  *           { "type": "command",
  *             "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/pelizzai-writegate.mjs\"" } ] },
- *       { "matcher": "Bash|PowerShell", "hooks": [
+ *       { "matcher": "Bash", "hooks": [
  *           { "type": "command",
  *             "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/pelizzai-writegate.mjs\"" } ] } ] } }
  *
