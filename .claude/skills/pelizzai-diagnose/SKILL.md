@@ -191,7 +191,7 @@ Always:
 
 ```text
 [ ] Original oracle re-run and green.
-[ ] `rg "\[DEBUG-"` finds no instrumentation from this session.
+[ ] `grep`/`rg "\[DEBUG-"` finds no instrumentation from this session.
 [ ] Prototypes and experimental changes removed.
 [ ] Diff contains only the fix and its proof.
 [ ] Confirmed cause — the winning hypothesis — recorded in the COMMIT MESSAGE of the fix.
@@ -216,11 +216,9 @@ User phrases that carry a diagnosis — decode and act, do not argue:
 - Investigating at length while the damage continues and reversible containment is available.
 - Declaring root cause from temporal correlation.
 - Demanding 3–5 hypotheses for a direct error, or accepting a single one in a distributed system without evidence.
-- Using OODA as a name for every command/test.
-- Fixing duplication with nothing but frontend debounce/delay.
-- Raising a timeout, disabling security, or hiding the symptom as the definitive solution.
-- Stacking changes and then asking which one worked.
-- Attempting fix #4 after three failures without returning the decision to the user.
+- Treating the symptom with a delay, retry, or longer timeout instead of the cause (e.g. a frontend
+  debounce for a duplicated request), disabling security, or hiding the symptom, and calling it the
+  definitive fix.
 - Writing an artificial test just to claim TDD was used.
 ```
 

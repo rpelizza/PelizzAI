@@ -47,7 +47,7 @@ handing control back.
 4. **During execution, at every gap** — protocol in the "Gap mode" section.
 
 A greenfield project always runs 1–3, even with the stack already defined (its full flow lives in
-`pelizzai-router`). A `bounded` lane the user has specified himself
+`pelizzai-router`). A `bounded` lane the user has specified themselves
 (goal, acceptance, and approach given) waives 1–3, but **never waives item 4**: the trigger is the
 gap, not the lane.
 
@@ -134,7 +134,7 @@ land in the artifact at the first AUTHORIZED write, never on the current branch 
   closed question where the decision is genuinely open. This bullet forbids fabricating choices;
   it never forbids using the platform's selector for real ones.
 - Explain why the answer changes the delivery. Cut cosmetic questions that do not alter the result;
-  reversible product choices still belong to the user, but he can explicitly delegate
+  reversible product choices still belong to the user, but the user can explicitly delegate
   them.
 
 Follow the platform tool's own restrictions without changing these waiting semantics. Both
@@ -173,7 +173,7 @@ it is not approved — present it before implementing.**
 does not interview the user: stop at step 1, build steps 2 and 3, and return `NEEDS_CONTEXT` with
 the named gap, the options, and the recommended one, also declaring it under
 `Deviations from plan:`.
-The coordinator conducts the interview; he re-dispatches the task after ratification.
+The coordinator conducts the interview and re-dispatches the task after ratification.
 
 If the gap is large enough to undo the plan, do not close it with a spot question: hand back to
 `pelizzai-plan` (replan) or `pelizzai-discovery` (redesign).

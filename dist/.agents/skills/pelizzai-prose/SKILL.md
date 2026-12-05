@@ -14,7 +14,13 @@ place, and the writer's real voice survives the edit.**
 
 **Edit (default).** The text is yours to improve: make the minimum effective edit using the
 principles below and the pattern catalog, and say what changed in one short block. A rough draft
-with a real voice still sounds like the same person afterward. The change summary speaks the conversation's language (the edited text keeps its own).
+with a real voice still sounds like the same person afterward. The change summary speaks the conversation's language (the edited text keeps its own). For example:
+
+```text
+Before: It's worth noting that our new pipeline significantly improves efficiency.
+After:  The new pipeline cut deploy time from 40 minutes to 4.
+Summary: cut the throat-clearing opener; replaced "improves efficiency" with the figure from your notes.
+```
 
 **Detect.** Asked whether a text reads as AI, or to audit without rewriting: name each pattern
 from [references/patterns.md](references/patterns.md) that appears, quote the offending line, and
@@ -51,7 +57,7 @@ The full catalog does not apply to everything the harness writes:
 | Level | Applies to | Rules |
 | --- | --- | --- |
 | **1 — human copy** | READMEs, docs, reports, commit/PR messages, UI copy, specs and plans | the whole of [references/patterns.md](references/patterns.md): word lists, named patterns, judgment patterns, em-dash discipline |
-| **2 — LLM instruction** | the harness's own SKILL.md files, subagent briefings, prompt templates | word lists and named patterns only, with the technical vocabulary released (`robust`, `seamless`, `elevate`, `underscore`, `pivotal`, `leverage` have legitimate technical readings — `leverage` is canonical vocabulary in pelizzai-module-design) — and the hardening repetition and triadic checklists those files use exist ON PURPOSE; do not strip the mechanisms that make an instruction survive |
+| **2 — LLM instruction** | the harness's own SKILL.md files, subagent briefings, prompt templates | word lists and named patterns only, with the technical subset of the word list released (the list and the released subset live in [references/patterns.md](references/patterns.md), §Words to cut) — and the hardening repetition and triadic checklists those files use exist ON PURPOSE; do not strip the mechanisms that make an instruction survive |
 
 Applying level 1 to a skill file attacks exactly what makes skills work; applying level 2 to a
 README ships slop. Say which level you are applying when it is not obvious.
@@ -59,7 +65,7 @@ README ships slop. Say which level you are applying when it is not obvious.
 ## Governance
 
 A rule that produces a false positive is not silently bypassed — propose the amendment to this
-skill (via the harness's normal flow) so the rule improves for everyone. Rewording to sneak past a
+skill (through `pelizzai-skill-lab`, or `pelizzai-evolve` when it comes from an observed failure) so the rule improves for everyone. Rewording to sneak past a
 pattern the catalog names is the failure, not the fix.
 
 ## Integration

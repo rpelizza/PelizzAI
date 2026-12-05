@@ -77,7 +77,9 @@ Treat skills as versioned behavior. Use the smallest evidence that detects the r
 Domain skills capture **this project's** patterns, stacks, and conventions, making the harness assertive.
 
 ```text
-- NEVER use the `pelizzai-` prefix (reserved for harness skills).
+- Do not use the `pelizzai-` prefix: harness updates treat every `pelizzai-*` skill directory as
+  harness-owned and replace it, so a project skill under that prefix would be overwritten, removed as
+  an orphan, or flagged as a conflict.
 - Name with the project prefix + a descriptive verb: e.g. `<project>-generate-report`,
   `<project>-migrate-schema`.
 - A skill for an external stack/lib must be **grounded in context7 or current official documentation**
@@ -194,7 +196,7 @@ Triggered in `bootstrap-write`, after `pelizzai-onboard` has mapped the context 
 
 Keeps the **domain** skills alive as the project evolves. Full detail in **[references/domain-skill-maintenance.md](references/domain-skill-maintenance.md)**. Three axes — two **update** what already exists, one **creates** the first skill for a new stack:
 
-> **Scope (non-negotiable):** proactive detection across the three axes and the cadence acts only
+> **Scope (non-negotiable: detection runs unprompted, so it may only propose):** proactive detection across the three axes and the cadence acts only
 > on domain skills and only proposes changes. Harness skills (`pelizzai-*`) are never changed
 > without the user's explicit request.
 
@@ -203,7 +205,7 @@ Keeps the **domain** skills alive as the project evolves. Full detail in **[refe
 - **Adoption-driven (new stack — CREATES):** the task adopted a significant dependency/service **not yet covered** by a catalog skill (new top-level in the manifests, absent from the **Stack baseline** and the catalog) → **propose CREATING** the first skill for that stack, **grounded in context7 or current official documentation** for the pinned version — not just updating. The proposal is ALWAYS presented at closeout, grouped; create/defer/don't-create is the user's decision. It is the only axis that CREATES outside bootstrap: it tracks the stack's evolution between bootstraps instead of letting coverage age until the next repo-scan.
 
 <HARD-GATE>
-**Refresh never overwrites blindly.** When updating an existing skill: read the current skill,
+**Refresh never overwrites blindly**, because the project's customizations in a skill are the part no re-read of the docs can recover. When updating an existing skill: read the current skill,
 change **only** what the new version/pattern requires, **preserve the customizations** the project
 added, and **show the diff to the user BEFORE writing**. Each skill must be covered by explicit approval or the bounded standing authorization in
 `references/domain-skill-maintenance.md`; never infer it from approval of another skill. Recreating a skill from scratch on top of another is

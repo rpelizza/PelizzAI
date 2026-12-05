@@ -274,9 +274,11 @@ Response pattern: READ → UNDERSTAND (restate the requirement or ask) → VERIF
 ASSESS (is it technically correct for THIS project?) → RESPOND (technical acknowledgement or
 grounded push back) → IMPLEMENT one item at a time, testing each one.
 
-NEVER: "you're absolutely right", "great point", "great feedback", nor thanking — actions speak.
-       Do not implement before verifying. Do not implement partially while items remain not understood
-       (ask for clarification of ALL of them first — items may be related).
+Skip the performed agreement ("you're absolutely right", "great point", thanking): it stands in for
+verifying the feedback, and the fix itself shows you listened.
+
+Do not implement before verifying. Do not implement partially while items remain not understood
+(ask for clarification of ALL of them first — items may be related).
 WHEN you fix it: "Fixed. [what changed]" — and the code shows you listened.
 YAGNI: if the reviewer suggests "implementing it properly", grep the real usage; if it is unused, propose removing it.
 Push back when: it breaks something existing, the reviewer lacks full context, it violates YAGNI, it is incorrect for the stack,
@@ -302,7 +304,7 @@ On a GitHub PR, reply in the inline comment THREAD.
 - Marking a nitpick as Critical, or being vague ("improve error handling").
 - Reporting as ✅ a check that did not run (evidence inferred from the diff).
 - Passing the session history to the reviewer (it receives only fabricated context).
-- Performative agreement when receiving feedback ("you're absolutely right", thanking).
+- Performed agreement in place of verifying the feedback ("you're absolutely right", thanking).
 - Inverting the rubric order (quality before spec), per task or on the final range.
 - Handing the implementer's report to the final range's blind spec lens — it judges the code
   against the contract, without the author's narrative.

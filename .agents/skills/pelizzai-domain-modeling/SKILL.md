@@ -10,7 +10,7 @@ description: "Make the domain model explicit. Overlay for 'new domain term', 're
 Make code, spec, and product language express the same model, using concrete scenarios
 to expose ambiguity — without turning every noun into DDD ceremony.
 
-**Announce when material**, in the conversation's language: that you are using PelizzAI Domain Modeling to resolve the model change.
+**Announce when the skill will change the model (a glossary term, an ADR, a rejection record, or a renamed concept)** (not when it only reads them), in the conversation's language: that you are using PelizzAI Domain Modeling to resolve the model change.
 
 ## Effect and persistence gate
 
@@ -34,8 +34,8 @@ ADR/rejection recording follows the gate, never reflex:
   validation/completion edge (which is already a gate) before writing the ADR.
 - Creating the ADR is the **coordinator's** action; a team member only flags the decision in
   the report, without writing.
-- **Never** write an ADR after `candidate-head`/`validated-head`: a doc written after the seal
-  invalidates the candidate. Pin the write to the cycle of the task where the decision is made
+- **Never** write an ADR once final validation has captured `candidate-head` (`pelizzai-execute`,
+  final validation, step 1): a doc written after that point invalidates the candidate. Pin the write to the cycle of the task where the decision is made
   (pre-seal).
 - In read-only analysis, only **propose** the record; the write returns to the first-write gate.
 

@@ -9,13 +9,7 @@ description: "Use in every conversation, before any response or action — even 
 If you received a closed briefing as a subagent/teammate, do not reopen the lifecycle. Apply only the skills and contracts in the briefing. `<TEAM-MEMBER-STOP>` (used by the team-member skills) is this same closed-briefing rule for team members, under its own marker.
 </SUBAGENT-STOP>
 
-<EXTREMELY-IMPORTANT>
-If you think there is at least a 1% chance that a SKILL applies to the task you are doing, you ABSOLUTELY MUST trigger that SKILL.
-
-IF A SKILL APPLIES TO YOUR TASK, YOU HAVE NO CHOICE. YOU MUST USE IT.
-
-This is not negotiable. This is not optional. You cannot rationalize your way out of it.
-</EXTREMELY-IMPORTANT>
+Before acting, check the catalog: if there is even a 1% chance that a skill applies, load it and evaluate it. Skipping the check is how a skill that applied gets missed, and the check costs one read. Once a loaded skill applies, use it; a candidate that turns out not to apply is dropped with the reason stated (see Activation rule).
 
 ## Purpose
 
@@ -51,8 +45,8 @@ Two different questions, never conflated.
    → pelizzai-router with effect: external.
 ```
 
-**Routing is an invocation, not an announcement.** For branches 2–4, **Call the Skill tool with
-"pelizzai-router"** — actually invoke it. Narrating the route and jumping to a head skill is the measured
+**Routing is an invocation, not an announcement.** For branches 2–4, **invoke the skill
+`pelizzai-router`** (the Skill tool in Claude Code; the platform's equivalent elsewhere) — actually invoke it. Narrating the route and jumping to a head skill is the measured
 failure mode (trigger tests: 3 runs out of 4). Knowing the answer does not skip the hop: the router is
 where the classification becomes a recommendation the user can see and adjust at the kickoff gate, and
 where exactly one head skill and the overlays are chosen.
@@ -73,8 +67,8 @@ Ambiguity:   is something missing that would materially change the outcome?
 Use context, code, and documentation before asking, to eliminate **factual** doubt — Context7 first for
 libraries, versions, and APIs. Never use that evidence to decide product intent: requirements, scope,
 UX, architecture, data, security, cost, acceptance, and accepted risk belong to the user and are closed
-with `pelizzai-interview`, one question at a time, with a recommendation (`CLAUDE.md` §The LLM never
-decides alone). Flag a non-technical audience or two material readings to the router; it re-presents
+with `pelizzai-interview`, one question at a time, with a recommendation (the rule lives in
+`pelizzai-interview`). Flag a non-technical audience or two material readings to the router; it re-presents
 the understanding at the kickoff gate.
 
 ## Global preferences layer
@@ -125,7 +119,7 @@ flowchart TD
     CONC -- "Yes" --> ANSC["Answer directly<br/>without bootstrap"]
     CONC -- "No" --> RT["pelizzai-router: effect,<br/>one row of the table, lane, overlays"]
     RT --> BOOT{"Consumer harness initialized?<br/>pelizzai/domain-skills.md exists?<br/>(source repo, by sentinel: skip)"}
-    BOOT -- "No, in a consumer / 1st interaction / 'bootstrap'" --> AUD["pelizzai-onboard: maps project/workspace,<br/>MCPs, git/host, creates domain skills + docs"]
+    BOOT -- "No, in a consumer / 1st interaction / 'bootstrap'" --> AUD["pelizzai-onboard: maps project/workspace,<br/>MCPs, git/host, proposes domain skills + docs"]
     AUD --> CLS
     BOOT -- "Yes / source mode" --> CLS{"Classify the intent and the lane"}
     CLS --> KICK["Kickoff gate: route as a recommendation to ratify"]
@@ -158,6 +152,6 @@ are `pelizzai-continuity`'s decision; never compact mid-mutation or before recor
 ## Final instruction
 
 Trigger the applicable skills, understand the goal, classify the effect, and — for anything that inspects
-or changes a project — **Call the Skill tool with "pelizzai-router"** before any head skill. Use the
+or changes a project — **invoke `pelizzai-router`** before any head skill. Use the
 smallest combination of skills that preserves the invariants and produces sufficient evidence; smallest
 never means none.

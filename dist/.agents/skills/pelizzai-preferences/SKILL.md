@@ -59,7 +59,7 @@ Do not repeat here the process of skills that already have an owner: frontend (`
 ## 5. Code and configuration
 
 - Write readable, cohesive, testable code aligned with the language's and the project's conventions.
-- **Docstrings are allowed and welcome.** Document modules, classes, functions, and public APIs with docstrings in the language's idiomatic format (JSDoc/TSDoc, Python docstrings, C# XML docs, godoc, rustdoc, PHPDoc, etc.): purpose, parameters, return value, and errors/exceptions when relevant. Use English, unless a contrary convention is already established in the project (same rule as section 2).
+- **Docstrings are welcome on new or changed code** (not on the neighborhood: documenting untouched code adds noise to the diff). Document modules, classes, functions, and public APIs you write or change with docstrings in the language's idiomatic format (JSDoc/TSDoc, Python docstrings, C# XML docs, godoc, rustdoc, PHPDoc, etc.): purpose, parameters, return value, and errors/exceptions when relevant. Use English, unless a contrary convention is already established in the project (same rule as section 2).
 - Inline comments are for the **why** the code does not express (constraints, trade-offs, workarounds with context) — not for narrating what the line does. Do not write placeholder comments ("TODO: improve later") or redundant comments. For the text, apply `pelizzai-prose`.
 - Do not hardcode business values, URLs, credentials, external IDs, or environment configuration when they can vary across environments or over time. A stable, local constant is allowed when it improves clarity and does not represent external configuration.
 - Never expose a secret, token, password, API key, or personal data in code, logs, documentation, or responses. Use environment variables, secret providers, or the project's approved configuration mechanism.
@@ -74,7 +74,6 @@ Do not repeat here the process of skills that already have an owner: frontend (`
 - Avoid needless blocking operations, especially in servers, APIs, and interfaces. For heavy or decouplable work, use a queue, an async job, or background processing when the architecture supports it.
 - Timers only when they are part of the behavior (debounce, retry with backoff, controlled polling, expiration, rate limiting); never as a substitute for correct synchronization, state confirmation, or event handling.
 - Do not create silent fallbacks that hide failure, weaken security, or change results without observability. Fallbacks and graceful degradation are allowed when explicit, safe, documented, and monitorable.
-- Prefer the tool/source that answers the question directly and interpret the result before the next action.
 
 ## 7. Tests and validation
 
@@ -116,7 +115,6 @@ Sub-case rules live in `references/`; read the one that matches the task:
 ## Anti-patterns
 
 ```text
-- Repeating the process of a specialized skill.
 - Applying every section, including the irrelevant ones, by default.
 - Asking before consulting the context.
 - "While I'm here" in the diff.

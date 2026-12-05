@@ -26,7 +26,7 @@ The default mode is `read-only`:
 
 If the user asks for a persistent artifact or chooses to implement a candidate, return to the router,
 reclassify to `write-local`, and go through `pelizzai-isolate` **before** the first write.
-A consumer uses the harness paths; source mode uses the repo's native paths and never creates `pelizzai/`.
+In a consumer, persistent artifacts (ADRs, out-of-scope records) go under `pelizzai/`; in source mode they go to the repo's native documentation, and `pelizzai/` is never created.
 
 ## Scope
 

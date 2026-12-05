@@ -124,7 +124,7 @@ Detection never reads the global `~/.claude/settings.json`; if the user wants th
 }
 ```
 
-> Windows + PowerShell environment (this user's case): even with Agent Teams enabled, **split-panes** mode requires tmux or iTerm2 and does **not** work in Windows Terminal, the VS Code integrated terminal, or Ghostty. On Windows, use the **in-process** display mode (the default). This does not prevent teammates — only the pane visualization.
+> On Windows (PowerShell): even with Agent Teams enabled, **split-panes** mode requires tmux or iTerm2 and does **not** work in Windows Terminal, the VS Code integrated terminal, or Ghostty. On Windows, use the **in-process** display mode (the default). This does not prevent teammates — only the pane visualization.
 
 ```mermaid
 flowchart TD

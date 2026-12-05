@@ -40,8 +40,8 @@ of dispatch: Codex requires project and definition trust in the host. Explain th
 granting or bypassing trust, then observe a harmless invocation before claiming the hook works.
 The export flag `--install-hooks` retains Claude as its default; use the platform installer for Codex.
 
-`PreToolUse` has **two** groups: the writegate also runs on `Bash`, otherwise writes via
-recognized shell writes reach the gate too. This is the Claude Code registration shape:
+`PreToolUse` has **two** groups: the writegate also runs on the `Bash` matcher to catch writes made
+through the shell. This is the Claude Code registration shape:
 
 ```json
 {

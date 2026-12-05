@@ -23,7 +23,7 @@ How to build the oracle — the reproduction command that Step 2 of `pelizzai-di
 
 5. **Captured-trace replay** — record ONE real occurrence (HAR, request dump, structured log, session recording) and build a replayer that reinjects it. Turns "it happened in production" into a local command.
 
-6. **Throwaway harness** — a disposable script that imports only the suspect module and calls it with the case's data. Cuts the rest of the system out of the path; deleted in the post-mortem, never committed.
+6. **Throwaway harness** — a disposable script that imports only the suspect module and calls it with the case's data. Cuts the rest of the system out of the path; deleted at closeout, never committed.
 
 7. **Property/fuzz with ~1000 inputs** — when the exact breaking input is unknown: generate ~1000 inputs (random with a logged seed, or property-based) and assert the violated invariant. The first input that fails becomes tactic 3's fixture.
 

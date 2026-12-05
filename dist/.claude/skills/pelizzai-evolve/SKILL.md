@@ -11,11 +11,10 @@ past work or maintaining memory. Preserve this skill's separate Active rules/Inc
 
 The self-optimization cycle: two files, two channels, one rule.
 
-<EXTREMELY-IMPORTANT>
-**Self-improvement is a side effect of fixing a real, observed failure — never a reason to go
-looking for something to change.** No sweep, no refresh, no "while I'm here". Nothing enters
-this cycle that cannot name the failure that produced it.
-</EXTREMELY-IMPORTANT>
+Without an observed failure there is no oracle: a change with no failure behind it cannot be checked
+against anything, so it only adds noise. Self-improvement is therefore a side effect of fixing a real
+failure, never a reason to go looking for something to change. No sweep, no refresh, no "while I'm
+here"; nothing enters this cycle that cannot name the failure that produced it.
 
 **Announce on start**, in the conversation's language: that you are using the PelizzAI Evolve
 skill to update the project's verification standard or learnings from an observed failure.

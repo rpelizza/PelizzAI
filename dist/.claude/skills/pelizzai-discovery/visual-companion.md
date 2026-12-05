@@ -2,6 +2,20 @@
 
 Browser-based discovery visual companion for showing mockups, diagrams, and options.
 
+## Contents
+
+- [When to Use](#when-to-use)
+- [How It Works](#how-it-works)
+- [Starting a Session](#starting-a-session)
+- [The Loop](#the-loop)
+- [Writing Content Fragments](#writing-content-fragments)
+- [Available CSS Classes](#available-css-classes)
+- [Browser Event Format](#browser-event-format)
+- [Design Tips](#design-tips)
+- [File Naming](#file-naming)
+- [Cleanup](#cleanup)
+- [Reference](#reference)
+
 ## When to Use
 
 Decide per question, not per session. The test is: **would the user understand better by seeing than by reading?**

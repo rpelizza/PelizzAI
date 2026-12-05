@@ -37,7 +37,9 @@ fill**: name the gap and return `NEEDS_CONTEXT`. Do not orchestrate or commit. S
 
 ---
 
-## Sequential post-plan setup gate (MANDATORY before Task 1)
+## Sequential post-plan setup gate (runs before Task 1)
+
+This gate always runs, because executing with a setup the user has not ratified reopens decisions that belong to them.
 
 The normal case is that the task/planning branch already exists: `pelizzai-isolate`
 created it **before** the spec/plan and recorded `base-ref`/`base-sha`. If an external plan
@@ -173,7 +175,9 @@ In the consumer, the `pelizzai/` directory follows the harness pattern and state
 
 ---
 
-## Build the skill package (mandatory in all three modes)
+## Build the skill package (all three modes)
+
+The package is built in every mode: a task executed without the project's domain skills is judged against rules the executor never saw.
 
 Before final review/verification seals the delivery, reconcile authorized knowledge corrections
 for territories actually verified by this task, following `pelizzai-evolve`'s project-memory
@@ -437,8 +441,8 @@ AUTONOMY (without asking at every step):
 Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), do not open gates or policy recaps:
 apply the briefing and escalate to the coordinator whatever requires a decision.
 
-NEVER the "hands-free" mode that removes the edge gates (failed in the field in the previous
-harness).
+Do not run a "hands-free" mode: it removes the human gates at the edges (setup, final validation),
+and those are where the user's decisions are protected.
 ```
 
 ---

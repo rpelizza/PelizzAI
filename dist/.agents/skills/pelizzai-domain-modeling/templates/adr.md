@@ -2,7 +2,8 @@
 
 <!--
 Copy this file when recording an ADR. Number sequentially in the mode's ADR directory:
-consumer `pelizzai/adr/` (ADR-0001, ADR-0002, …); in source mode, the repo's native ADR path.
+consumer `pelizzai/adr/` (ADR-0001, ADR-0002, …); in source mode, an ADR path the repo already uses
+(never `pelizzai/`; with none, and no file requested, the decision stays in the native design artifact).
 One decision per ADR. No frontmatter. Short format: just enough for the decision to stop being
 surprising to whoever arrives later.
 -->

@@ -41,7 +41,7 @@ the first mutation. Effect, not size, decides whether the kickoff gate stops.
 | the record and Git disagree | — | `pelizzai-resume` | reconciliation → the interrupted flow resumes |
 | a new product, system, service, or MVP — **even with the stack chosen** | `exploratory` | `pelizzai-discovery` | interview → spec → stress → approval → plan → stress → approval → setup → `pelizzai-execute` |
 | a feature/refactor/infra whose design is approved and whose plan exists | plan's lane | `pelizzai-execute` | post-plan setup gate → tasks → final validation → `pelizzai-finish` |
-| a feature/refactor/infra whose design is approved but has no plan | see lanes | `pelizzai-plan` | plan → stress when the lane asks → setup → `pelizzai-execute` |
+| a feature/refactor/infra whose design is approved but has no plan, **or** a `bounded`/`standard` one with no separate design yet (the lanes table below sends both to the plan — a `standard` one with a real trade-off left adds a compact discovery first; `exploratory` goes to `pelizzai-discovery`) | see lanes | `pelizzai-plan` | plan → stress when the lane asks → setup → `pelizzai-execute` |
 | stress an existing design or plan; "interview me"; a flagged material gap | — | `pelizzai-interview` | one decision per turn → back to the phase that raised it |
 | "bootstrap", "reinitialize", or an accepted bootstrap proposal | — | `pelizzai-onboard` | catalog + profile + domain skills → the original request |
 
@@ -143,14 +143,13 @@ never applies `worktree` or `squash-final` on its own and never repeats the ques
 
 ## 6. Hand off
 
-After the "yes" — immediately, for a tweak, bug, or spike with a stated contract — **Call the Skill tool with
-the head skill's name** — exactly one — and pass what you understood: the row, lane, effect, overlays,
+After the "yes" — immediately, for a tweak, bug, or spike with a stated contract — **invoke the head skill** (the Skill tool in Claude Code; the platform's equivalent elsewhere) — exactly one — and pass what you understood: the row, lane, effect, overlays,
 audience, the state read, and the recommended setup. Announcing the head skill in prose and working on
 is the measured failure; the hop is an invocation. In a
 consumer, record `slug`, `track`, `lane`, `effect`, `overlays`, `audience` in `pelizzai/data/state.md`
 and leave `kickoff: pending`: the `kickoff: ratified <YYYY-MM-DD>` marker belongs to the head skill's
 compact confirm or to the post-plan gate, before the first product write (the writegate's Rule B reads
-it). A new task never inherits `lane`, `kickoff`, `audience`, base, branch, or strategy from the
+it; see `pelizzai-onboard` `references/hooks.md`). A new task never inherits `lane`, `kickoff`, `audience`, base, branch, or strategy from the
 previous one; the profile's ratified policy is a pre-selected recommendation, not inheritance.
 
 For a mutating task in Git, observe reality before proposing: `git status --short --branch`,
@@ -158,8 +157,8 @@ For a mutating task in Git, observe reality before proposing: `git status --shor
 only the relevant delta; do not fetch in a read-only analysis without need.
 
 A material gap that appears **after** kickoff — in spec, plan, implementation, debugging, review, or
-closeout — stops the work and returns to the user through `pelizzai-interview` (`CLAUDE.md` §The LLM
-never decides alone). The router does not re-run; the head skill raises it.
+closeout — stops the work and returns to the user through `pelizzai-interview` (the rule lives in
+`pelizzai-interview`). The router does not re-run; the head skill raises it.
 
 ## Red flags
 
@@ -182,7 +181,7 @@ and the trigger battery (`tests/trigger`, `--runs 5`, compared A/B against the p
 ## Final instruction
 
 Classify the effect, find the row, derive lane and overlays, run the proposal analysis when a material
-reading is open, and **Call the Skill tool with the head skill's name**: right away for a tweak, bug, or spike
+reading is open, and **invoke the head skill**: right away for a tweak, bug, or spike
 with a stated contract (its compact confirm is the stop), only after an explicit "yes" at the kickoff
 gate for every other mutating route. Greenfield always discovers, specifies, stress-tests, and plans
 before implementing. The route is the harness's recommendation; the decision is the user's.

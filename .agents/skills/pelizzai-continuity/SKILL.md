@@ -16,10 +16,10 @@ inventing state that Git can prove.
 
 At a real phase boundary (a phase just ended and the next is about to start), read
 [references/phase-boundaries.md](references/phase-boundaries.md) and walk its five moves in order —
-continue, clear, handoff, subagent, compact; the first honest yes is the RECOMMENDATION, presented
-with its one-line why for the user to ratify before it is applied — recommendation, why, and question in the conversation's language — a boundary move can change
-route, scope, or execution mode, and those are never chosen in silence. A material gap at the
-boundary stops and goes to `pelizzai-interview`. The quick form:
+continue, clear, handoff, subagent, compact. The first honest yes is the recommendation: present it
+with a one-line why and a question, in the conversation's language, and apply it only after the user
+ratifies. A boundary move can change the route, scope, or execution mode, so it is never chosen in
+silence. A material gap at the boundary stops and goes to `pelizzai-interview`. The quick form:
 
 ```text
 nothing has to travel → continue, clear, subagent or compact, per the five moves

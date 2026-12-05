@@ -40,18 +40,7 @@ state in source mode is normal. Separate:
 
 If it is a directory false alarm, fix the context and return to the router without touching the record.
 
-**Delivery in `delivered` on resumption.** If state shows `phase: delivered`, the task was sealed and
-its destination executed, leaving only the observation of `done` — this is **not** WIP divergence.
-Apply the same reconciliation as `pelizzai-execute` (`references/delivery-seal.md`, "Reconciliation of the previous delivery"):
-check `confirm:` against git (read-only) — does `base-ref` contain `validated-head`? PR merged?
-branch integrated? (local delivery: does the user accept?). Observed → stamp the `## History` index
-line with `done <YYYY-MM-DD>` + 1-line evidence and record `phase: done` — the full block
-already migrated to `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` at the `delivered` seal, so
-there is no block to move here; writing metadata in `pelizzai/` is valid on any branch, but the commit waits for
-the new task branch (never on a protected one). Failed (PR closed without merge) → do not record
-`done`; report and propose resuming the branch or archiving as `abandoned`. No working file is moved
-in this observation. Source mode: the same observation applies to the native execution record,
-without creating `pelizzai/` or `history/`.
+**Delivery in `delivered` on resumption.** Entry condition: state shows `phase: delivered`. The task was sealed and its destination executed, so this is not WIP divergence. Follow `pelizzai-execute` `references/delivery-seal.md`, "Reconciliation of the previous delivery", which owns the check (`confirm:` against git, read-only), the `done` stamp, the failed-delivery case, and the source-mode variant; do not restate it here.
 
 **Stale cursor short of `delivered`.** If the phase is earlier than `delivered`,
 `validated-head` is a full SHA (a `<none>`/missing value never enters this path), and `base-ref`

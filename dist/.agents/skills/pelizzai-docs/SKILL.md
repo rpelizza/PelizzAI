@@ -49,7 +49,7 @@ Validate applicable links, examples, snippets, and build/render. The doc is deli
 consolidate it via the head skill's commit-strategy **before** the final review and
 `validated-head`. Any fix reopens the affected proofs.
 
-Under `commit-strategy: granular` the doc goes in **its own commit** — `docs(<feature>): <description>`
+Under `commit-strategy: granular` the doc goes in **its own commit**, following the project's commit convention (default: `docs(<feature>): <description>`)
 — never mixed into a code commit: separating doc from code is history hygiene, not preference, and
 that commit is definitive; in `squash-final` it is the WIP `docs(...)` commit,
 which the head skill consolidates with the others into the single final commit **before** the final

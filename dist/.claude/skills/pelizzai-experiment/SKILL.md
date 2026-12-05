@@ -78,7 +78,7 @@ answer a domain question, or a mock to remove precisely the boundary being teste
 
 ## Experiment contract
 
-Before coding, record in the plan/execution record:
+This is the record written **after the yes**, before coding, in the plan/execution record. Question, timebox, and destination are copied from the confirm line the user just answered (never asked twice); the other fields are filled by you from what you know of the question:
 
 ```text
 question

@@ -159,7 +159,7 @@ accepted, or converted into an investigation task before leaving the design edge
 
 Compact mode: do a short counterexample pass. Escalate to an interview only if you find material ambiguity.
 
-Do not require stress twice on the same decisions. Writing Plans tests the plan's executability
+Do not require stress twice on the same decisions. `pelizzai-plan` tests the plan's executability
 without reopening the approved design absent new evidence.
 
 ### 7. Approve at the right edge
@@ -194,7 +194,7 @@ Hard-to-reverse decisions
 
 Record an ADR only for an approved decision that is hard to reverse, surprising without context, and carries a real trade-off. The spec may point to the ADR; do not duplicate the whole explanation.
 
-Self-review inline: placeholders, contradictions, ambiguity, scope creep, and unverifiable requirements. Fix the document; do not create a separate ritual.
+Self-review inline: placeholders, contradictions, ambiguity, scope creep, and unverifiable requirements. Fix the document; do not create a separate ritual. When the spec is large or high-risk and an independent read is worth the cost, [spec-document-reviewer-prompt.md](spec-document-reviewer-prompt.md) is the optional prompt for a reviewer subagent or teammate.
 
 ### 9. Transition
 

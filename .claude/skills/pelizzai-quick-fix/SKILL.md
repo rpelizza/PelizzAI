@@ -34,7 +34,7 @@ criterion of the quick-fix, never a reason for promotion. Promote only when some
 a NEW public surface/contract with clear acceptance → `bounded` lane and a compact plan; a real
 design decision or uncertainty → `standard`/`exploratory` and proportional discovery. In doubt
 between tweak and bounded, recommend `tweak` at kickoff — promoting later is cheap; a plan to swap
-a button is not. Something **broken** uses debugging.
+a button is not. Something **broken** goes to `pelizzai-diagnose`.
 
 ## Process
 
@@ -65,13 +65,14 @@ open no gates: apply the briefing and escalate to the coordinator whatever requi
    protected branch). With the `worktree` override, the branch is created with `git switch -c`,
    the stamp of the previous delivery's reconciliation lands on it, and `pelizzai-isolate` §6 moves it to the
    worktree — never a `git worktree add -b` from the base.
-1.5. Local rules — in a consumer, check `pelizzai/domain-skills.md` AND the **Active rules** of
+2. Local rules — in a consumer, check `pelizzai/domain-skills.md` AND the **Active rules** of
    `pelizzai/data/learnings.md` (the short section only; the Incident log is not read here); in
    source mode, use the repo's own rules/skills. Follow only those applicable to the area.
-1.6. Record the ratification (after the compact confirm's "ok") — write the marker `kickoff: ratified <YYYY-MM-DD>`
+3. Record the ratification (after the compact confirm's "ok") — write the marker `kickoff: ratified <YYYY-MM-DD>`
    (with `isolation`/`execution-mode`/`commit-strategy` ratified) BEFORE the first product write;
-   this head skill is its sole owner in the `tweak` track (`pelizzai-router` §5).
-2. Change + minimal verification — every changed line must trace directly to the request
+   this head skill is its sole owner in the `tweak` track (`pelizzai-router` §5). Without the marker, in a consumer with
+   the writegate installed, its Rule B (defined in `pelizzai-onboard` `references/hooks.md`) blocks the write.
+4. Change + minimal verification — every changed line must trace directly to the request
    (a line without a trace is scope creep: remove it or escalate). Choose the bucket honestly:
    - Testable behavior (constant, condition, return value): pelizzai-tdd — smallest failing test first, then the change.
    - Behavior-preserving refactor (rename/extract/inline): do NOT fabricate a RED — ensure characterization/a green suite first, refactor in a small step, and run the same proof after.
@@ -80,15 +81,15 @@ open no gates: apply the briefing and escalate to the coordinator whatever requi
      proof defined there; TDD enters only if there is behavior.
    - Documentation, label, or copy: lint/links/build-render or proportional static inspection; nothing to unit-test.
    Do not self-classify a behavior change as "cosmetic"/"config" to skip the test.
-3. Prove the working tree — run the proof selected above and, when there is executable code, the
+5. Prove the working tree — run the proof selected above and, when there is executable code, the
    project's relevant suite. Fix before consolidating.
-3.5. Commit the **content** with exact paths (plus the `pelizzai/data/history/` file stamped by the
+6. Commit the **content** with exact paths (plus the `pelizzai/data/history/` file stamped by the
    previous delivery's reconciliation, if one is still uncommitted — on a worktree it was already
    checkpointed by `pelizzai-isolate` §6) and a definitive message
    `<type>(<scope>): <description>`. A quick-fix already produces a single content commit (plus, on a worktree, the §6 checkpoint of the
    history stamp); do not create
    WIP nor leave a squash for `pelizzai-finish`.
-4. Seal and close — run `pelizzai-verify` against that HEAD, record
+7. Seal and close — run `pelizzai-verify` against that HEAD, record
    `validated-head` only after success, and invoke `pelizzai-finish`: a consumer adds
    only the metadata closure (the task's history file; the cursor stays local);
    source mode closes the execution record without a closure file/commit.

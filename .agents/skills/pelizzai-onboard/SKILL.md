@@ -6,14 +6,16 @@ description: "Initialize PelizzAI in a project or workspace. Use on first contac
 # PelizzAI Onboard
 
 <FIRST-TIME-USING-PELIZZAI>
-The **first time** the user interacts with the PelizzAI harness in this project, or whenever they
-type **"bootstrap"**, this skill **MUST** be invoked before any work — at minimum in `scan-only`.
-Without this mapping, the harness works blind.
+Propose, never write without a yes. The first time the user interacts with the PelizzAI harness in
+a consumer project, or whenever they type **"bootstrap"**, this skill maps the project (at minimum in
+`scan-only`, which writes nothing) before project work begins, because without that mapping the
+harness works blind.
 
 The harness is initialized in this project when the file `pelizzai/domain-skills.md` exists. If it
-does **not** exist, treat this as the first time: map the project and actively PROPOSE the
-bootstrap, without waiting for the user to discover it exists. Invoking is mandatory; **writing
-still depends on the user's answer** (see *Choosing the mode*).
+does not exist, treat this as the first time: map the project and propose the bootstrap, without
+waiting for the user to discover it exists. Writing depends on the user's answer (see *Choosing the
+mode*). A purely conceptual question does not trigger the mapping, a read-only request stays in
+`scan-only`, and the source repo has no consumer bootstrap at all (see below).
 </FIRST-TIME-USING-PELIZZAI>
 
 ## Goal
@@ -209,7 +211,7 @@ or generic tool is not coverage. The proposal grows with real project patterns, 
 
 Zero domain skills is a possible outcome WHEN the user ratifies it against the proposal — the decision not to create is the user's, not the classifier's.
 
-ALWAYS present the candidates (name + error they prevent) and wait for confirmation before writing them — the proposal is presented in full, including when the recommended set is small or empty, and the user may create all, trim, defer, or decline. For an external stack/lib, the skill must be grounded in `context7` or current official documentation for the pinned version; for internal rules observed in the repo, `context7` is preferred, not a blocker.
+Present the candidates (name + error they prevent) and wait for confirmation before writing them. The proposal is presented in full, including when the recommended set is small or empty, because the user decides what exists and can only trim, defer, or decline what they can see. For an external stack/lib, the skill must be grounded in `context7` or current official documentation for the pinned version; for internal rules observed in the repo, `context7` is preferred, not a blocker.
 
 ### 4. Create the artifacts
 

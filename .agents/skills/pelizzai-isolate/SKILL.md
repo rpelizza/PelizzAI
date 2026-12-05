@@ -312,7 +312,7 @@ divergence calls `pelizzai-resume`, not heuristics.
 ## Integration
 
 **Called by:** the router before discovery/spec/plan; `pelizzai-execute` at the
-post-plan gate; debugging/quick-fix before writing code.
+post-plan gate; `pelizzai-diagnose` and `pelizzai-quick-fix` before writing code.
 
 **Combines with:** `pelizzai-execute`, `pelizzai-resume`, `pelizzai-finish`, and
 `pelizzai-onboard`.
