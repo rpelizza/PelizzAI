@@ -1,6 +1,6 @@
 ---
 name: pelizzai-router
-description: "Use for any request that inspects or changes a project — a bug, a feature, a tweak, a question about the code. Picks the head skill and overlays and presents the route for the user to ratify before any mutating work. Conceptual questions with no project context skip it."
+description: "Use for any request that inspects or changes a project — a bug, a feature, a tweak, a question about the code. Picks the head skill and overlays and presents the route for the user to ratify before any mutating work. Also use for each new request later in the same session, even after a finished task or an unrelated earlier route. Conceptual questions with no project context skip it."
 ---
 
 # PelizzAI Router
@@ -16,6 +16,10 @@ request, find its row, recommend the route, wait for the user, invoke one head s
 decides the **lifecycle**; the head skill decides the heuristics within it.
 
 **Announce**, in the conversation's language: that you are using the PelizzAI Router skill to classify the task and propose the route.
+
+**Every new request is routed again, in any turn.** Each request that inspects or changes the project gets its own route before its first write, including after a task was finished in the same session, after a read-only answer, or when it is unrelated to the previous one; skipping the router is how later turns mutate the product without a ratified route. The previous route's ratification covered that request's scope only and does not carry over. A small correction to the work in progress is the same task, not a new request: a new goal, scope, or surface is a new request, while adjusting what was just delivered for the same goal is not. The tasks of an approved plan
+under `pelizzai-execute` are that same request, and resuming the same task in a later session keeps
+its ratified route.
 
 ## 1. Effect
 

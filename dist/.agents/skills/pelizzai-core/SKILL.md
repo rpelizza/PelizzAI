@@ -1,6 +1,6 @@
 ---
 name: pelizzai-core
-description: "Use in every conversation, before any response or action — even a one-line question or a trivial tweak. Entry point of the harness: if a skill might apply, check it first. Any request that inspects or changes a project goes to pelizzai-router before any mutation."
+description: "Use in every conversation, before any response or action — even a one-line question or a trivial tweak. Entry point of the harness: if a skill might apply, check it first. Any request that inspects or changes a project goes to pelizzai-router before any mutation — each new request in the same session too, even after a finished task."
 ---
 
 # PelizzAI Core
@@ -50,6 +50,8 @@ Two different questions, never conflated.
 failure mode (trigger tests: 3 runs out of 4). Knowing the answer does not skip the hop: the router is
 where the classification becomes a recommendation the user can see and adjust at the kickoff gate, and
 where exactly one head skill and the overlays are chosen.
+
+**Every new request goes through the router again, in any turn** — even after a finished task in this session, a read-only answer, or an unrelated earlier route: each request needs its own route, and skipping the hop is how later turns mutate the product without one. What counts as a new request, and what stays the same task, is defined in `pelizzai-router`.
 
 ## Understand the goal
 
