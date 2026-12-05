@@ -107,7 +107,8 @@ Every mutating route that will produce a plan or a spec stops here — `bounded`
 Three routes do not: a **tweak**, a **bug**, or a **spike** (a feasibility question whose probe is
 throwaway) whose goal and acceptance the user already stated — for a spike, the question is the
 goal — hands off directly, and the head skill's one-line compact confirm (branch, base, isolation,
-mode, commits or probe timebox and destination, all named, one "ok") **is** the kickoff of that
+mode, commits or probe timebox and destination, and, when a subagent is dispatched, its
+model/effort — all named, one "ok") **is** the kickoff of that
 track — one stop before the first write, never two. A tweak, bug, or spike whose contract is still
 open, or that the proposal analysis promotes, stops here like the others. `read-only` review, analysis, or explanation informs the route and proceeds. The router
 is the sole issuer of this block; the head skill is the sole issuer of the compact confirm and, after its

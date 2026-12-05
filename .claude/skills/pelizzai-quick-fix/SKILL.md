@@ -46,6 +46,8 @@ in one line, with the decisions visible and named, and waits:
 
 `Kickoff: quick-fix on branch <type>/<slug> @ <base-ref> (<short-sha>) — isolation: branch · mode: inline · commits: granular. Ok? (overrides: worktree · subagents/team · squash-final · different name/base)`
 
+When the route will dispatch a subagent, its model and effort travel inside this same line (`subagent <role>: <model>/<effort>`, recommended one first, no extra stop) and are recorded per `pelizzai-execute` → `references/task-cycle.md` §8; an inline route adds nothing. If the diff later promotes the tweak to an independent review, the reviewer's model and effort are asked in one line before that dispatch, with the same record.
+
 The line is emitted in the conversation's language — the template above fixes the STRUCTURE and
 the technical identifiers (branch, refs, decision names stay verbatim), not the prose around them.
 

@@ -277,9 +277,9 @@ itself (`Plan: approved on YYYY-MM-DD`), not in state. In source mode, hand the 
 plan/execution record to `pelizzai-execute` in a discoverable way. Branch/base are already
 set; **forward to the post-plan setup gate** of `pelizzai-execute` only after content
 approval. The gate ratifies the **how** in sequential decisions — isolation (keep the branch or
-convert to a feasible worktree), mode (only feasible options), commits, and the executor tier;
+convert to a feasible worktree), mode (only feasible options), commits, and the model and effort of each dispatched role;
 branch base and name were already ratified by `pelizzai-isolate` BEFORE the spec/plan, and the
-task review is never a question. `pelizzai-plan` carries recommendations, not decisions:
+task review itself is never a question. `pelizzai-plan` carries recommendations, not decisions:
 
 ```text
 isolation: branch recommended; worktree only if requested/justified — taken to the gate

@@ -38,8 +38,8 @@ After this step, `git status --porcelain` must be empty and `validated-head` rem
    and the stack bring-up hold this position, before the final review (task-cycle §2). Do not
    invent a suite for a static artifact.
 3. FINAL REVIEW via pelizzai-review on the exact range `base-sha..candidate-head`. Use an
-   independent reviewer, at the session's model — never a smaller one — and the
-   highest effort the platform allows (see task-cycle §8).
+   independent reviewer, at the model and effort ratified for the final reviewer (recommended: the
+   session's tier at the highest effort the platform allows — see task-cycle §8).
    Narrow exception: a single `bounded` task, `read-only`/`write-local` effect, low risk,
    zero findings, and no later mutation may reuse the task's review
    if `reviewed-tree == candidate-head^{tree}`. Missing any item — `write-shared` effect,

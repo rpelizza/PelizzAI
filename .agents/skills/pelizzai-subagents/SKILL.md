@@ -37,6 +37,8 @@ convention, default, Context7, or "reasonable inference"; the coordinator takes 
 - Inspect the actual agent API: context inheritance, messaging, persistence, model selection and
   read-only restrictions differ between Claude Code and Codex. Do not assume a call terminates
   the agent, that messaging exists, or that the briefing is its only context.
+- Before a standalone dispatch, ask model and effort in one line with a recommendation, and
+  record the answer per `pelizzai-execute` → `references/task-cycle.md` §8.
 - Map each role to the API's demonstrated tools and restrictions. In Claude Code, when offered,
   Explore/Plan are read-only examples and general-purpose/custom agents may write. Other APIs
   may use different names or permissions; never send unsupported agentType values.

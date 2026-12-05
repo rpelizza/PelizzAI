@@ -22,7 +22,12 @@
 - worktree-path: <none | path of the worktree, when isolation: worktree>
 - execution-mode: <pending | team | subagents | inline>   # <pending> until ratification; offer only feasible modes; read-only review is independent
 - commit-strategy: <pending | granular | squash-final>   # <pending> until ratification; squash-final only on the user's explicit request
-- executor-tier: <pending | session | mid>   # implementers' tier ratified at setup-gate step 4; inline mode = session; dispatches read THIS value — a missing/pending field after resumption means not ratified, ask again
+- role-models: <pending | map below>   # model/effort per dispatched role, ratified at setup-gate step 4 (task-cycle §8); dispatches read THIS map — a pending/missing role after resumption means not ratified, ask again
+  - implementer: <pending | n/a | model/effort>   # inline mode: the session executes, not asked
+  - task-reviewer: <pending | n/a | model/effort>
+  - final-reviewer: <pending | n/a | model/effort>   # final blind review, final validation dispatches, and the loop breaker (never below task-reviewer)
+  - researcher: <pending | n/a | model/effort>
+  - diagnoser: <pending | n/a | model/effort>
 - effect: <read-only | write-local | external>
 - risk: <low | medium | high>
 - overlays: <none | comma-separated names>   # required cross-cutting skills, e.g. pelizzai-interface, pelizzai-security

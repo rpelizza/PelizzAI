@@ -204,9 +204,10 @@ The two gates that share the word "kickoff" are distinct on purpose. **GATE 1** 
 written later, at **GATE 3** — the post-plan setup gate — after the structural decisions are
 answered one question at a time: isolation (branch or worktree), execution mode (inline ·
 subagents · `team`, filtered by demonstrated capabilities), commit strategy (granular by default;
-`squash-final` only on explicit request), and the executor's model tier. On the short routes
-(tweak, bug, spike) the same decisions collapse into a compact one-line confirm — still answered, never
-defaulted.
+`squash-final` only on explicit request), and the model and effort of each role the task
+dispatches (implementer, reviewers, research, diagnosis — one question per role, with a
+recommendation). On the short routes (tweak, bug, spike) the same decisions collapse into a
+compact one-line confirm — still answered, never defaulted.
 
 In **Codex**, required decisions use numbered options in the chat and end the turn. The harness
 waits for the user's answer; a dismissed selector, silence, elapsed time, or an unrelated reply
@@ -430,10 +431,12 @@ no new TODO, debug output, or dead code, and both review verdicts approved.
 
 Each task receives a fresh briefing with constraints, domain skills, overlays, and expected
 evidence. The per-task review uses the entire working tree — staged, unstaged, and untracked. The
-final review uses the `base-sha..HEAD` range, with **the model you chose — never a smaller one —
-and the highest effort your platform allows**: the harness elevates the reasoning of any model,
-the math of which model to use is yours, and process depth is proportional to risk — never lowered
-to compensate for a smaller model.
+final review uses the `base-sha..HEAD` range. The harness recommends **the model you chose and the
+highest effort your platform allows** for every role that judges, and says why; the choice per role
+is yours and is honored. The harness elevates the reasoning of any model, and process depth is
+proportional to risk — never lowered to compensate for a smaller model. Each dispatch records what
+it requested (`requested: <model>/<effort>`) and, only when the platform's return identifies the
+model actually used, `confirmed: <model>`; otherwise the record says `requested, unconfirmed`.
 
 ---
 
@@ -530,6 +533,7 @@ provisional arrangement until a shared task record replaces it. Main fields:
 | `confirm` | observable condition that becomes `done` — observed against Git |
 | `kickoff` | `pending` until the post-plan setup gate (or the compact confirm) ratifies it |
 | `isolation` · `execution-mode` · `commit-strategy` | born `pending`; never become a silent default |
+| `role-models` | model/effort per dispatched role, born `pending`; every dispatch reads it |
 | `effect` · `lane` · `overlays` · `audience` | derived by the router; modulate depth and language |
 | `spec` · `plan` · `project` | path of the artifact or a dated explicit waiver |
 

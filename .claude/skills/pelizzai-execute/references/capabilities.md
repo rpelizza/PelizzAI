@@ -17,8 +17,10 @@ exists. Read-only agents do not need worktrees. Do not create a worktree solely 
 The same framework is not a blocker; shared runtime resources or project policy can be.
 
 Before delegating, determine whether context is inherited, whether agents can communicate,
-whether they persist, and whether model selection is supported. Do not generalize one client's
-Agent/Task API to another. Inherit the user's model unless they authorized a change.
+whether they persist, and whether model and effort selection is supported. Do not generalize one
+client's Agent/Task API to another. Dispatch with the model and effort the user ratified per role
+(task-cycle §8); without a ratified answer, reopen that role's question (task-cycle §8). When the
+platform cannot select model or effort for a role, follow the same section: say so once, record it.
 Use fresh context for blind review when the API allows it; disclose inherited context otherwise.
 
 Separate installation from execution: hook file present, registered in the correct event/matcher,

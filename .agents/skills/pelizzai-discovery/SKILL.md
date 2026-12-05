@@ -67,7 +67,7 @@ Read only what you need to answer:
 - Which domain skills and overlays apply?
 ```
 
-Use a read-only subagent only when the search has independent fronts. Do not run a full repo scan by reflex.
+Use a read-only subagent only when the search has independent fronts. Do not run a full repo scan by reflex. Before dispatching, ask model and effort in one line with a recommendation, and record the answer per `pelizzai-execute` → `references/task-cycle.md` §8.
 
 When external technology affects feasibility or options, identify the version in manifests/lockfiles
 and consult Context7 before formulating the question. In greenfield with no dependencies
@@ -194,7 +194,7 @@ Hard-to-reverse decisions
 
 Record an ADR only for an approved decision that is hard to reverse, surprising without context, and carries a real trade-off. The spec may point to the ADR; do not duplicate the whole explanation.
 
-Self-review inline: placeholders, contradictions, ambiguity, scope creep, and unverifiable requirements. Fix the document; do not create a separate ritual. When the spec is large or high-risk and an independent read is worth the cost, [spec-document-reviewer-prompt.md](spec-document-reviewer-prompt.md) is the optional prompt for a reviewer subagent or teammate.
+Self-review inline: placeholders, contradictions, ambiguity, scope creep, and unverifiable requirements. Fix the document; do not create a separate ritual. When the spec is large or high-risk and an independent read is worth the cost, [spec-document-reviewer-prompt.md](spec-document-reviewer-prompt.md) is the optional prompt for a reviewer subagent or teammate. Before dispatching, ask model and effort in one line with a recommendation, and record the answer per `pelizzai-execute` → `references/task-cycle.md` §8.
 
 ### 9. Transition
 

@@ -51,6 +51,8 @@ or a plan:
 Kickoff: spike on branch spike/<slug> @ <base-ref> (<short-sha>) — question: <question> · probe: <what will be built> · isolation: branch · mode: inline · timebox: <cap> · destination: delete (default) | absorb | task. Ok? (overrides: worktree · subagents/team · different name/base · different destination)
 ```
 
+When the route will dispatch a subagent, its model and effort travel inside this same line (`subagent <role>: <model>/<effort>`, recommended one first, no extra stop) and are recorded per `pelizzai-execute` → `references/task-cycle.md` §8; an inline route adds nothing.
+
 After the "ok": `pelizzai-isolate` creates the branch; then record `kickoff: ratified <YYYY-MM-DD>`
 (with isolation/mode/timebox/destination) in the consumer state or, in source mode, in the native
 execution record — this skill owns the marker on this track, as quick-fix and diagnose do on theirs

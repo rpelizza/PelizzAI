@@ -261,7 +261,7 @@ git worktree add <path-outside-the-repo> <type>/<slug>
    artifacts, when they exist.
 7. In a consumer, record `isolation: worktree` and `worktree-path` in the cursor of the main
    checkout — together with the gate decisions (`kickoff: ratified`, `execution-mode`,
-   `commit-strategy`, `executor-tier`), which are written BEFORE the copy — and then copy it into
+   `commit-strategy`, `role-models`), which are written BEFORE the copy — and then copy it into
    the worktree (see "Cursor in a worktree" in §5); every later write goes to the worktree's copy.
    No commit of any kind. Before Task 1, require a clean working tree inside the worktree. In source mode, update only the native execution
    record; do not create state.

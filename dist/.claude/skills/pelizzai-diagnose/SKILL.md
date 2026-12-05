@@ -136,6 +136,8 @@ it:
 
 `Kickoff: fix on branch fix/<slug> @ <base-ref> (<short-sha>) — isolation: branch · mode: inline · commits: granular. Ok? (overrides: worktree · subagents/team · squash-final · different name/base)`
 
+The fix is always reviewed by an independent reviewer (step 3 of the closeout), so this line always carries `reviewer: <model>/<effort>` (recommended one first, no extra stop); any other subagent the route dispatches adds `subagent <role>: <model>/<effort>` to it. Both are recorded per `pelizzai-execute` → `references/task-cycle.md` §8; an inline implementation needs nothing more.
+
 A single "ok" ratifies base, name, and the three decisions at once; a named override adjusts only
 that item. Only then is the branch created — do not scatter this line into separate questions. The
 head skill records the `kickoff: ratified <YYYY-MM-DD>` marker (with isolation/mode/commit) — in a

@@ -29,13 +29,18 @@ when there are mirrors, synced and verified; never assume `.claude/skills` in ev
 > between `<>` (the menu below, `<unset>`) reads as NOT ratified; the SessionStart hook recap
 > fires on ANY raw value outside `<...>` and `unset` — including `branch`, `inline`, or
 > `squash-final`. The hook reads only `isolation-default`, `execution-mode-default`, and
-> `commit-strategy-default`; `executor-tier-default` stays out of the recap — the setup gate
-> reads it directly at step 4.
+> `commit-strategy-default`; the `role-models-default` recommendations stay out of the recap — the
+> setup gate reads them directly at step 4.
 
 - isolation-default: <branch|worktree|unset>
 - execution-mode-default: <inline|subagents|team|unset>
 - commit-strategy-default: <granular|squash-final|unset>
-- executor-tier-default: <session|mid|unset>
+- role-models-default:   # per-role RECOMMENDATION only — step 4 still asks every dispatched role, every task
+  - implementer: <model/effort|unset>
+  - task-reviewer: <model/effort|unset>
+  - final-reviewer: <model/effort|unset>
+  - researcher: <model/effort|unset>
+  - diagnoser: <model/effort|unset>
 - Ratified on: <YYYY-MM-DD> | Overrides since then: <n>
 <!-- destination is not persistable: push/PR/publish require per-task confirmation -->
 

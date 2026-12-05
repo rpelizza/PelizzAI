@@ -12,7 +12,7 @@ quality, and evidence gates remain observable.
 5. [Review-loop circuit breaker](#5-review-loop-circuit-breaker) — five rounds, then adjudication
 6. [Commit as a gate](#6-commit-as-a-gate)
 7. [Advancing the cursor](#7-advancing-the-cursor)
-8. [Model selection per role](#8-model-selection-per-role) — tier by role, ratified
+8. [Model and effort per role](#8-model-and-effort-per-role) — asked per role, ratified, recorded
 9. [Phase timing](#9-phase-timing-lightweight-instrumentation)
 
 ## 0. Autonomy between tasks and the material-gap stop
@@ -229,7 +229,7 @@ The member reports one of these statuses:
 | `DONE`               | Work complete                                   | Proceed to the review                                          |
 | `DONE_WITH_CONCERNS` | Complete, but with caveats                      | Read the caveats before proceeding; a domain skill gap goes to the record and is accumulated for the adoption-driven axis at closeout (it does not become a per-task gate) |
 | `NEEDS_CONTEXT`      | Missing information **or** a named material gap | Context you have (it is in the plan/spec): provide it and re-dispatch. Material gap (user decision): consolidate it and take it to the human via `pelizzai-interview` before the workstream continues — consolidating is not deciding (§0) |
-| `BLOCKED`            | Cannot finish                                   | Assess: give context → change the approach/split the task → escalate to the human (the model is already the top — see §8) |
+| `BLOCKED`            | Cannot finish                                   | Assess: give context → change the approach/split the task → escalate to the human (model and effort come from the ratified role map — see §8) |
 
 Every task report — in any status — includes the mandatory field **`Deviations from plan:`**
 (or `none`): technical, scope, or approach decisions that departed from what the plan/spec wrote,
@@ -346,34 +346,68 @@ size and `done` is observed afterward.
 In source mode, advance the native execution record after the commit and do not create
 state/closure.
 
-## 8. Model selection per role
+## 8. Model and effort per role
 
-Harness policy — **tier by role, ratified at the setup gate, never switched silently**:
+Harness policy — **model and effort are asked per dispatched role, ratified at the setup gate,
+and never switched silently**. The orchestrator is the session itself, and the harness cannot
+switch the session's model: for it, the harness only recommends the session's tier at the highest effort. Every dispatched role is a
+question at setup-gate step 4 (one per turn, only for roles this task dispatches; in inline mode
+the implementer is the session and is not asked). The roles, with the recommendation each starts from:
 
 ```text
-Session tier (the model the user chose):  spec, plan, ORCHESTRATION (the coordinator),
-                                          every review, the breaker, final validation.
-Ratified executor tier:                   implementation members run the tier the user chose at
-                                          setup-gate step 4 — the session's tier, or a mid tier
-                                          when the tasks are mechanical against a ratified plan.
+implementer          the session's tier, or a mid tier when the tasks are mechanical against a
+                     ratified plan; effort by the task's risk.
+task reviewer        the session's tier at the highest effort the platform allows.
+final reviewer       the session's tier at the highest effort the platform allows — the final
+                     blind review, the final validation dispatches, and the per-task loop
+                     breaker (§5); the breaker never runs below the ratified task reviewer.
+research /           the weight of the question: a mid tier for bounded lookups, the session's
+exploration          tier when the answer feeds a decision.
+diagnosis            the session's tier at high effort — a wrong root cause misleads the fix.
 ```
 
-The asymmetry has evidence behind it: plans and reviews concentrate the judgment, and a weaker
-**orchestrator** — not just a weaker reviewer — is what ships planted defects. That is why the
-coordinator never runs below the session's tier, whatever the executors run. Specify model and
-effort explicitly on EVERY dispatch, per role: implementation members take the persisted
-`executor-tier`; reviewers, the breaker, and final validation ALWAYS take the session tier —
-the executor-tier never reaches a reviewer dispatch. For implementers, take the value from the
-persisted `executor-tier` (state field in a
-consumer; native execution record in source mode), never from memory of the gate: after a
-resumption the record is what was ratified. A `pending`/missing field means the tier was never
-ratified — reopen setup-gate step 4 instead of defaulting.
+Roles that **judge** (reviewers, the breaker, final validation) are recommended the session's
+tier at the highest effort, and the question says why (the `final-reviewer` question also says it
+arbitrates the per-task loops, §5): plans and reviews concentrate the
+judgment, and a weaker reviewer or orchestrator is what ships planted defects. The user may
+choose lower; when they do, the question has stated the risk in one line and the ratified choice
+is honored — lowering is capacity the user owns, and a lowered review is never the harness's
+own initiative. Each question offers the real options the platform can select, with the
+recommended one and a one-line why.
+
+Persist the answers as a per-role map — `role-models` in the state (consumer) or in the native
+execution record (source mode) — one line per role, `<model>/<effort>` (`n/a` for a role this
+task does not dispatch). On the light tracks without a setup gate (tweak, bug, spike), a route
+that will dispatch a subagent carries its model and effort inside the compact confirm line, with
+no extra stop, and the answer is recorded in the same map; an inline implementation needs nothing
+more, except on the bug track, whose closeout always dispatches an independent reviewer, so its
+line always carries `reviewer: <model>/<effort>`. A dispatch outside both the setup gate and a
+compact confirm — discovery research or spec review, a standalone `pelizzai-subagents`
+delegation, a tweak promoted to independent review — asks its model and effort in one line,
+with the recommendation, before dispatching, and records the answer the same way.
+
+Specify model and effort explicitly on EVERY dispatch, taking them from the persisted map and
+never from memory of the gate: after a resumption the record is what was ratified. A `pending` or
+missing role means it was never ratified — reopen that role's question instead of defaulting.
+The same holds when the answer cannot be honored: if the ratified model is unavailable, or the
+round-4 escalation of §5 wants more capability, stop and ask — recommend and wait, never switch
+silently.
+
+**Record of what ran.** Every dispatch records `requested: <model>/<effort>` for its role in the
+same record, appended to the task's progress line like the §9 timing. Dispatches with no task line — research,
+diagnosis, the final review — record on the progress line of the step they serve (for the final
+review, the final-review line of the record); before any task record exists, as with discovery
+research, in the native record or the History entry of that phase. When the platform's return
+identifies the model actually used, also record `confirmed: <model>`; otherwise record
+`requested, unconfirmed`. Never write `confirmed` without that evidence. If the platform cannot
+select model or effort for a role (see `capabilities.md`), say so once and record it; do not
+simulate the capability.
 
 The harness elevates the reasoning of **any** model: the right technique, a verifiable protocol,
 and fresh evidence do not depend on the model's capability. Proportionality still applies to the
 depth of the process (interview, discovery, TDD, overlays) — and it is **never lowered to
 compensate for a smaller model**: a mid-tier executor demands an intact process, not a shallower
-one, and the session-tier review is exactly the net under it.
+one, and the review is exactly the net under it.
 
 Escalating capability is always **recommend and ratify** — the bill is the user's, never an
 automatic swap. The two places it happens: round 4 of the fix loop (§5), and a BLOCKED whose

@@ -202,9 +202,9 @@ Verification block, and an Assessment (Yes | No | With fixes); the exact format 
 
 When all tasks are complete, review the **entire branch** over the committed range
 `<base-sha>..<HEAD>` — after the `squash-final` consolidation, when chosen — and not only per
-task. Use an independent reviewer, with the **session's model** — the one the user chose, never
-a lesser one — and the **highest effort the platform allows**: the last filter before the seal is
-no place to economize or to tune the process around a lesser model. It is step 1 of the coordinator's
+task. Use an independent reviewer. The recommendation is the **session's tier** at the **highest effort the platform allows**; the
+model and effort come from the user's ratified answer for this role, and the why and the lower
+choice are in `pelizzai-execute` → `references/task-cycle.md` §8. It is step 1 of the coordinator's
 **final delivery validation** (`pelizzai-execute` → "Final delivery
 validation") and happens **after** the overlays that may write (security, frontend, and documentation)
 and before the full suite, checklist, and `pelizzai-verify`. Open
@@ -301,8 +301,8 @@ On a GitHub PR, reply in the inline comment THREAD.
   `review degraded: single-context` first line.
 - Promising domain skills to the reviewer and dispatching the briefing with the `{DOMAIN_SKILLS}` slot
   empty — the blind lens is left without the project contract it should judge against.
-- Downgrading model or effort below the session's in a review (per-task or final) to save cost —
-  capacity is the user's choice, and the harness never reduces it silently.
+- Lowering the model or effort of a review (per-task or final) without the user's ratified answer
+  to save cost — capacity is the user's choice, and the harness never reduces it silently.
 - Ignoring a Critical, or moving on with an Important open.
 - Giving feedback on code you did not actually read.
 - Marking a nitpick as Critical, or being vague ("improve error handling").

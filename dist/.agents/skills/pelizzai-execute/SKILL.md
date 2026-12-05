@@ -82,19 +82,16 @@ profile — push/PR/publication are decided per task in `pelizzai-finish`.
    Recommended: granular — preserves checkpoints; squash-final only if you ask for it.
    Question: which strategy do you choose?
 
-4. Executor tier (only after 3; skip when the mode is inline — the session's model executes)
-   The task review is not a choice: ONE independent dispatch, both verdicts, in every lane
-   (task-cycle §3); the truly blind spec lens runs on the final range.
-   What IS a choice is the implementers' model tier. Spec, plan, orchestration, and review stay
-   on the session's tier — the evidence is that a weaker orchestrator ships planted defects —
-   while implementation subagents may run a mid tier when the tasks are mechanical against a
-   ratified plan.
-   Recommended: <session tier | mid tier> — <one-line why grounded in the tasks' risk and shape>.
-   Question: which tier do the implementers run on?
-   The harness never switches models on its own; the bill is the user's. The round-4 escalation
-   of the fix loop (task-cycle §5) also recommends and waits. Record the answer as
-   `executor-tier` in the state (source mode: in the native execution record): dispatches fill
-   `model`/`effort` from the persisted value, so a resumption never re-defaults it silently.
+4. Model and effort per role (only after 3; one question per role, in sequence)
+   Ask only for roles this task will dispatch; in inline mode the session is the implementer
+   and that role is not asked. Roles, options, and recommendations: task-cycle §8.
+   The task review itself is not a choice (ONE independent dispatch, both verdicts, task-cycle
+   §3) — only the model and effort it runs on are.
+   Recommended: <model>/<effort> — <one-line why grounded in the role and the tasks' risk>.
+   Question: which model and effort does <role> run on?
+   The harness never switches models on its own; the bill is the user's. Record the answers as
+   the `role-models` map in the state (source mode: in the native execution record): every
+   dispatch reads that map, so a resumption never re-defaults it silently.
 ```
 
 Rules: every option, recommendation, question, and confirmation of this gate is emitted in the
@@ -111,7 +108,9 @@ gates: apply the briefing and escalate to the coordinator whatever requires a de
 **Policy already ratified.** Reuse explicit answers in this conversation and project policies
 whose recorded scope covers this task. Recap their origin instead of asking again. A preference
 without standing authorization is a recommendation; it cannot approve a new scope or external
-effect. Ask only unanswered decisions or a material departure from the authorized policy.
+effect. Ask only unanswered decisions or a material departure from the authorized policy. Step 4 is the
+exception: `role-models-default` and earlier answers only pre-select the recommendation, and every
+dispatched role is asked on every task (task-cycle §8).
 
 If the signals diverge from the policy, explain the divergence in the recommendation. An override
 does not change the profile; changing the policy requires separate confirmation before writing.
@@ -119,9 +118,9 @@ In source mode, use the native execution record as the task's memory, never as i
 authorization.
 
 **Applying the isolation — invoke `pelizzai-isolate` (POST-ratification).** Only after EVERY step
-of the gate has its answer — 0 through 4, where step 4 is skipped only in inline mode (the
-session's model executes); in subagents/team, applying anything before the tier's answer starts
-Task 1 without a ratified tier. Then apply the choice through `pelizzai-isolate` §6: `branch` keeps
+of the gate has its answer — 0 through 4, where step 4 skips only the implementer in inline
+mode (the session executes); applying anything before every dispatched role has its answer
+would start Task 1 without a ratified model and effort. Then apply the choice through `pelizzai-isolate` §6: `branch` keeps
 the current branch; `worktree` moves that **existing branch** (never a new one from the base) and carries the git-ignored cursor,
 already holding the gate decisions, into the worktree, where that copy becomes the live one.
 Both start implementation with a clean working tree. Worktree does not authorize concurrent
@@ -418,7 +417,8 @@ GATES (recommend-and-ratify; never apply a structural decision in silence):
 - Plan: content and stress-test are approved before setup.
 - Post-plan setup: isolation, execution mode with **options
   filtered by the capability check**, commit strategy (**squash-final only on explicit
-  user request**), and the executor tier (step 4; skipped in inline mode) are asked ONE PER TURN,
+  user request**), and the model and effort of each dispatched role (step 4; the implementer is
+  not asked in inline mode) are asked ONE PER TURN,
   always with a recommendation, and ratified before Task 1 — the task review itself is never a
   question (one independent dispatch, both verdicts, in every lane). Branch base and name were
   already ratified before planning.
