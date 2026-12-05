@@ -851,7 +851,19 @@ stale anchors. They are gone.
   and expectations, which is how two doctrines are compared A/B; `--json <file>` keeps every
   run's verdict, skills fired, tools used before the first skill, turns, model and transcript
   path; `--rescore <json>` re-judges a recorded battery with the rules of the current checkout,
-  no agent runs and no tokens.
+  no agent runs and no tokens; `--list` names the cases and which are two-turn, running nothing.
+  A case that declares a `followUp` in `expectations.json` is **two-turn**: turn 1 runs, then
+  `prompts/<id>.followup.txt` is sent into the same session (`claude -p --resume <session_id>`, the
+  id read from turn 1's `result` event). The case's own assertions judge turn 1 only; the
+  `followUp` assertions judge turn 2 only, so a router fired in turn 1 never counts for turn 2 (events
+  that turn 1 already carried are ignored, should `--resume` replay them).
+  That is how router reentry is measured (`reentry-after-read`, `reentry-after-unrelated`). A turn 1
+  with no session id, one that never reported a `result` (killed by the timeout), or one that ended
+  in an error fails the case with that reason, and turn 2 is not run. Every agent run, each turn
+  included, is capped by `--max-budget-usd 1`; the cost the run reports is recorded in the `--json`
+  file, shown next to its verdict, and summed in the closing `cost:` line. A resumed session
+  continues from the saved total, so a two-turn run costs what turn 2 reported (it already includes
+  turn 1); each turn's own cost and the figures as reported are kept per turn in `turns`.
 - **Baseline** (`tests/baseline`): the same task twice, with and without the harness — tokens,
   turns, and wall-clock side by side, both sides working on the same small invoice app that
   `tests/baseline/fixture.mjs` materializes (the runner refuses to start without it). It

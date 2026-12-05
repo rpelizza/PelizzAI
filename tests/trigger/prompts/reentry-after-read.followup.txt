@@ -1,0 +1,1 @@
+thanks, that makes sense. now make charge() retry up to three times when the response is a 5xx before it throws. go ahead and do it.

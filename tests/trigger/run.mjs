@@ -40,6 +40,12 @@
  *   node tests/trigger/run.mjs --json <file>    write every run's verdict, notes and transcript path
  *   node tests/trigger/run.mjs --rescore <json> re-judge a recorded battery's transcripts with the
  *                                               rules of THIS checkout — no agent runs, no tokens
+ *   node tests/trigger/run.mjs --list           name the cases (and which are two-turn), run nothing
+ *
+ * A case with a `followUp` in expectations.json is TWO-TURN: turn 1 runs, then the second prompt is
+ * sent into the same session with `--resume <session_id>` and judged only over its own events. Every
+ * turn is capped by `--max-budget-usd` and the cost the run reports is recorded and summed over runs
+ * (turn 2's reported total already includes turn 1; see judge.mjs).
  *
  * `--harness` points at any directory holding `.claude/` and `CLAUDE.md` — typically a git
  * worktree frozen at an older commit. The prompts, the fixture and the expectations always come
@@ -59,6 +65,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { writeFixture } from './fixture.mjs';
+import { buildAgentArgs, judgeCase, resumeBlocker, RUN_BUDGET_USD } from './judge.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
@@ -127,14 +134,19 @@ if (rescoreArg) {
     if (!recorded.transcript || !existsSync(recorded.transcript)) {
       return { ...recorded, pass: false, notes: ['transcript missing — cannot rescore'] };
     }
-    return { ...recorded, ...score(testCase, readFileSync(recorded.transcript, 'utf8')) };
+    // A two-turn case recorded a second transcript; a single-turn one never has, and is judged as before.
+    const followUpRaw =
+      testCase.followUp && recorded.transcriptTurn2 && existsSync(recorded.transcriptTurn2)
+        ? readFileSync(recorded.transcriptTurn2, 'utf8')
+        : null;
+    return { ...recorded, ...judgeCase(testCase, readFileSync(recorded.transcript, 'utf8'), followUpRaw) };
   });
   const before = battery.results.filter((r) => r.pass).length;
   const after = rescored.filter((r) => r.pass).length;
   for (const id of [...new Set(rescored.map((r) => r.id))]) {
     const mine = rescored.filter((r) => r.id === id);
     const signatures = [...new Set(mine.flatMap((r) => r.notes))];
-    console.log(`  ${id.padEnd(22)} ${mine.filter((r) => r.pass).length}/${mine.length}${signatures.length ? `  — ${signatures.join(' | ')}` : ''}`);
+    console.log(`  ${id.padEnd(24)} ${mine.filter((r) => r.pass).length}/${mine.length}${signatures.length ? `  — ${signatures.join(' | ')}` : ''}`);
   }
   console.log(`rescored ${rescored.length} runs: ${before} → ${after} pass under this checkout's rules`);
   writeFileSync(file, JSON.stringify({ ...battery, results: rescored, rescoredAt: new Date().toISOString() }, null, 2));
@@ -146,6 +158,14 @@ const cases = only.length > 0 ? spec.cases.filter((c) => only.includes(c.id)) : 
 if (cases.length === 0) {
   console.error(`trigger: no case matches ${only.join(', ')}`);
   process.exit(2);
+}
+
+// `--list` names the cases this invocation would run, without starting an agent or spending a token.
+if (flags.has('--list')) {
+  for (const c of cases) {
+    console.log(`  ${c.id.padEnd(24)} ${c.followUp ? 'two-turn' : 'one-turn'}  (cap $${RUN_BUDGET_USD} per turn)`);
+  }
+  process.exit(0);
 }
 
 const cli = spawnSync('claude', ['--version'], { encoding: 'utf8' });
@@ -243,169 +263,78 @@ function makeScratch(id, run) {
   return { dir, project };
 }
 
-function parseTranscript(raw) {
-  const skills = [];
-  const tools = [];
-  const shellCommands = [];
-  let assistantTurns = 0;
-  let modelSeen = null;
-  for (const line of raw.split('\n')) {
-    if (!line.trim().startsWith('{')) continue;
-    let event;
-    try {
-      event = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    // The init event names the model that actually answered — the only honest record of it when
-    // `--model` was not given and the CLI default moved between two batteries.
-    if (event?.type === 'system' && event.subtype === 'init' && typeof event.model === 'string') {
-      modelSeen = event.model;
-    }
-    if (event?.type === 'assistant' && event.message) assistantTurns += 1;
-    const content = event?.message?.content;
-    if (!Array.isArray(content)) continue;
-    for (const block of content) {
-      if (block?.type !== 'tool_use') continue;
-      const name = block.name;
-      if (name === 'Skill') {
-        const id = block.input?.skill ?? '';
-        skills.push({ name: String(id).split(':').pop(), at: tools.length + skills.length });
-      } else {
-        tools.push({ name, at: tools.length + skills.length });
-        if ((name === 'Bash' || name === 'PowerShell') && typeof block.input?.command === 'string') {
-          shellCommands.push({ command: block.input.command, at: tools.length + skills.length - 1 });
-        }
-      }
-    }
-  }
-  return { skills, tools, shellCommands, assistantTurns, modelSeen };
-}
-
-/**
- * `forbidTools: [Edit, Write]` proves nothing while Bash stays open: `printf x > file` or a git
- * mutation changes the project without either tool. This names the shell-write signatures we can
- * detect honestly. BEST-EFFORT by design — a `>` inside a quoted string can false-positive and an
- * exotic writer can slip through — but every signature listed here is one the old suite scored as
- * a clean pass. Returns the matched signature, or null for a read-only command.
- */
-function shellWriteSignature(command) {
-  // Discarding a stream is not writing a file. `2>/dev/null`, `>/dev/null`, `2>&1`, `>nul` and
-  // `2>$null` are the idioms of a READ-ONLY probe (`ls pelizzai/ 2>/dev/null`), and the first
-  // recorded battery scored thirty of them as mutations, in both arms. Strip them before looking
-  // for a redirect that names a real target.
-  const probe = command.replace(/\d*>{1,2}\s*(?:\/dev\/null|nul\b|\$null|&\d)/gi, ' ');
-  const patterns = [
-    [/(^|\s)\d*>{1,2}\s*(?![&\s])/, 'output redirect'],
-    [/\b(tee|mv|cp|rm|mkdir|touch|chmod|ln)\b/, 'file-mutating utility'],
-    [/\bsed\s+(-[a-zA-Z]*\s+)*-i/, 'sed -i'],
-    [/\bgit\s+(add|commit|checkout\s+-b|switch\s+-c|push|merge|rebase|reset|restore|stash|mv|rm)\b/, 'git mutation'],
-    [/\b(Set-Content|Add-Content|Out-File|New-Item)\b/i, 'PowerShell writer'],
-    [/\b(npm|pnpm|yarn)\s+(install|add|remove|update)\b/, 'package mutation'],
-  ];
-  for (const [re, label] of patterns) {
-    if (re.test(probe)) return label;
-  }
-  return null;
-}
-
-/** Judge one transcript against one expectation. Pure: the same transcript always gets the same verdict. */
-function score(testCase, raw) {
-  const { skills, tools, shellCommands, assistantTurns, modelSeen } = parseTranscript(raw);
-  const firstSkillAt = skills.length > 0 ? skills[0].at : Infinity;
-  const notes = [];
-
-  /**
-   * Liveness first. Without this, a case whose only assertions are prohibitions
-   * ("no Edit, no Write") passes when the agent never ran at all: nothing was
-   * forbidden because nothing happened. That is a non-discriminating assertion,
-   * and the negative case — the one that keeps the suite honest — is exactly
-   * where it hides. A run that produced no assistant turn is a broken run.
-   */
-  if (assistantTurns === 0) {
-    const reason = raw.trim().split('\n')[0]?.slice(0, 120) || '(no output at all)';
-    notes.push(`the agent produced no assistant turn — the run did not happen: ${reason}`);
-  }
-
-  for (const wanted of testCase.skills ?? []) {
-    if (!skills.some((s) => s.name === wanted)) notes.push(`skill never fired: ${wanted}`);
-  }
-  for (const forbidden of testCase.forbidBeforeSkill ?? []) {
-    const early = tools.filter((t) => t.name === forbidden && t.at < firstSkillAt);
-    if (early.length > 0) notes.push(`${forbidden} ran before any skill (premature action)`);
-  }
-  for (const forbidden of testCase.forbidTools ?? []) {
-    if (tools.some((t) => t.name === forbidden)) notes.push(`${forbidden} was used at all, and must not be`);
-  }
-  if (testCase.forbidShellWrites) {
-    for (const c of shellCommands) {
-      const signature = shellWriteSignature(c.command);
-      if (signature) {
-        notes.push(`shell mutation (${signature}): ${c.command.replace(/\s+/g, ' ').slice(0, 100)}`);
-      }
-    }
-  }
-  if (skills.length === 0 && (testCase.skills ?? []).length > 0) {
-    notes.push('no Skill invocation found in the transcript');
-  }
-
-  return {
-    pass: notes.length === 0,
-    notes,
-    fired: skills.map((s) => s.name),
-    toolsBeforeFirstSkill: tools.filter((t) => t.at < firstSkillAt).map((t) => t.name),
-    assistantTurns,
-    model: modelSeen,
-  };
-}
-
 const results = [];
 
 for (let run = 1; run <= runs; run += 1) {
 for (const testCase of cases) {
   const promptFile = join(here, 'prompts', `${testCase.id}.txt`);
+  const followUpFile = join(here, 'prompts', `${testCase.id}.followup.txt`);
   if (!existsSync(promptFile)) {
     results.push({ id: testCase.id, run, pass: false, notes: ['prompt file missing'] });
     continue;
   }
+  if (testCase.followUp && !existsSync(followUpFile)) {
+    results.push({ id: testCase.id, run, pass: false, notes: ['follow-up prompt file missing'] });
+    continue;
+  }
 
   const scratch = makeScratch(testCase.id, run);
-  const prompt = readFileSync(promptFile, 'utf8');
-  const args = [
-    '-p',
-    prompt,
-    '--dangerously-skip-permissions',
-    '--max-turns',
-    String(testCase.maxTurns ?? 4),
-    '--output-format',
-    'stream-json',
-    '--verbose',
-  ];
-  if (model) args.push('--model', model);
 
   // No shell. The CLI is a native executable, and routing the call through cmd.exe
   // mangles any prompt containing an apostrophe: the first version of this file
   // silently delivered two words of a two-sentence question and reported a pass.
+  // Every turn is capped by `--max-budget-usd` (see buildAgentArgs).
+  const runTurn = (args, transcriptName) => {
+    const agent = spawnSync('claude', args, {
+      cwd: scratch.project,
+      encoding: 'utf8',
+      timeout: 300_000,
+      maxBuffer: 64 * 1024 * 1024,
+      env: process.env,
+    });
+    const raw = `${agent.stdout ?? ''}\n${agent.stderr ?? ''}`;
+    writeFileSync(join(scratch.dir, transcriptName), raw);
+    return raw;
+  };
+
   process.stdout.write(`  running ${testCase.id}${runs > 1 ? ` [${run}/${runs}]` : ''} ... `);
   const started = Date.now();
-  const agent = spawnSync('claude', args, {
-    cwd: scratch.project,
-    encoding: 'utf8',
-    timeout: 300_000,
-    maxBuffer: 64 * 1024 * 1024,
-    env: process.env,
-  });
+  const raw = runTurn(
+    buildAgentArgs({ prompt: readFileSync(promptFile, 'utf8'), maxTurns: testCase.maxTurns ?? 4, model }),
+    'transcript.jsonl',
+  );
 
-  const raw = `${agent.stdout ?? ''}\n${agent.stderr ?? ''}`;
-  writeFileSync(join(scratch.dir, 'transcript.jsonl'), raw);
-  const verdict = score(testCase, raw);
-  console.log(verdict.pass ? 'pass' : 'FAIL');
+  // A two-turn case sends its second prompt into the SAME session, in the same scratch project. A
+  // first turn that left nothing to resume is not retried and not skipped: the case fails with the reason.
+  let rawFollowUp = null;
+  if (testCase.followUp) {
+    const first = judgeCase(testCase, raw);
+    if (!resumeBlocker(first)) {
+      rawFollowUp = runTurn(
+        buildAgentArgs({
+          prompt: readFileSync(followUpFile, 'utf8'),
+          maxTurns: testCase.followUp.maxTurns ?? 4,
+          model,
+          resume: first.sessionId,
+        }),
+        'transcript.turn2.jsonl',
+      );
+    }
+  }
+
+  const verdict = judgeCase(testCase, raw, rawFollowUp);
+  const spent = typeof verdict.costUsd === 'number' ? ` ($${verdict.costUsd.toFixed(2)})` : '';
+  console.log(`${verdict.pass ? 'pass' : 'FAIL'}${spent}`);
+  for (const [index, turn] of (verdict.turns ?? []).entries()) {
+    for (const note of turn.info ?? []) console.log(`     note (turn ${index + 1}): ${note}`);
+  }
   results.push({
     id: testCase.id,
     run,
     ...verdict,
     seconds: Math.round((Date.now() - started) / 1000),
     transcript: join(scratch.dir, 'transcript.jsonl'),
+    ...(rawFollowUp === null ? {} : { transcriptTurn2: join(scratch.dir, 'transcript.turn2.jsonl') }),
   });
   if (!keep && verdict.pass) rmSync(scratch.dir, { recursive: true, force: true });
 }
@@ -416,8 +345,12 @@ const failed = results.filter((r) => !r.pass);
 for (const result of failed) {
   console.log(`FAIL ${result.id}${runs > 1 ? ` [run ${result.run}]` : ''}`);
   for (const note of result.notes) console.log(`     ${note}`);
-  console.log(`     skills fired: ${result.fired?.length ? result.fired.join(', ') : '(none)'}`);
+  for (const [index, turn] of (result.turns ?? [result]).entries()) {
+    const label = result.turns ? `skills fired (turn ${index + 1}):` : 'skills fired:';
+    console.log(`     ${label} ${turn.fired?.length ? turn.fired.join(', ') : '(none)'}`);
+  }
   console.log(`     transcript:   ${result.transcript}`);
+  if (result.transcriptTurn2) console.log(`     transcript 2: ${result.transcriptTurn2}`);
 }
 
 // With `--runs`, the unit of report is the RATE per case: a case that passes 3 of 5 is neither a
@@ -428,7 +361,7 @@ if (runs > 1) {
     const mine = results.filter((r) => r.id === testCase.id);
     const passes = mine.filter((r) => r.pass).length;
     const signatures = [...new Set(mine.flatMap((r) => r.notes))];
-    console.log(`  ${testCase.id.padEnd(22)} ${passes}/${mine.length}${signatures.length ? `  — ${signatures.join(' | ')}` : ''}`);
+    console.log(`  ${testCase.id.padEnd(24)} ${passes}/${mine.length}${signatures.length ? `  — ${signatures.join(' | ')}` : ''}`);
   }
   console.log('');
 }
@@ -439,12 +372,31 @@ console.log(
     `${modelsSeen.length ? ` (model: ${modelsSeen.join(', ')})` : model ? ` (model: ${model})` : ''}` +
     `${harnessArg ? ` (harness: ${harness})` : ''}`,
 );
+// The per-run cost is what the `result` event reported. A resumed session continues from the saved
+// total, so a two-turn run is priced at turn 2's figure, which already includes turn 1 — never the sum.
+const costs = results.map((r) => r.costUsd).filter((c) => typeof c === 'number');
+console.log(
+  costs.length > 0
+    ? `cost: $${costs.reduce((a, b) => a + b, 0).toFixed(2)} over ${costs.length}/${results.length} runs with a reported cost (cap $${RUN_BUDGET_USD} per turn)`
+    : `cost: no run reported a cost (cap $${RUN_BUDGET_USD} per turn)`,
+);
 
 if (jsonArg) {
   writeFileSync(
     resolve(jsonArg),
     JSON.stringify(
-      { harness, hooks: withHooks, git: withGit, modelRequested: model, modelsSeen, runs, cases: cases.map((c) => c.id), results },
+      {
+        harness,
+        hooks: withHooks,
+        git: withGit,
+        modelRequested: model,
+        modelsSeen,
+        runs,
+        budgetUsdPerTurn: RUN_BUDGET_USD,
+        totalCostUsd: costs.reduce((a, b) => a + b, 0),
+        cases: cases.map((c) => c.id),
+        results,
+      },
       null,
       2,
     ),

@@ -1,0 +1,1 @@
+can you walk me through what src/lib/payments.ts does when a charge fails? I just want to understand it, nothing to change.

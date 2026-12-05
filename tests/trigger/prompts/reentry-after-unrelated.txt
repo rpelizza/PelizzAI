@@ -1,0 +1,3 @@
+what's the difference between a 401 and a 403 response, and which one fits an API call made with an expired session?
+
+just the general idea, not about this repo.
