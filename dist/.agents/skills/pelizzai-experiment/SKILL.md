@@ -99,7 +99,13 @@ stop at the criterion.
 2. Update the native design/plan with the decision. An ADR only if authorized, with the correct
    path, and passing the `pelizzai-domain-modeling` criterion; never record automatically in `pelizzai/`.
 3. Delete the throwaway code, or absorb only the parts that go through the normal
-   implementation/test/review cycle.
+   implementation/test/review cycle. Never commit on the spike branch the `pelizzai/data/history/`
+   stamp written by the previous delivery's reconciliation: the default destination deletes that
+   branch and the stamp would go with it. Leave the stamp uncommitted, so it travels in the working
+   tree into the commit of the next real task (as `pelizzai-quick-fix` and `pelizzai-diagnose`
+   include a pending history file). For the same reason, a spike that carries a pending stamp stays on
+   `isolation: branch`: the move to a worktree (`pelizzai-isolate` §6) would checkpoint the stamp on
+   the spike branch.
 4. Confirm that no prototype, sensitive fixture, dependency, or temporary flag remains before the
    final review/seal.
 
