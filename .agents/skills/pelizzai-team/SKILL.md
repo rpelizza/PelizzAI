@@ -1,6 +1,6 @@
 ---
 name: pelizzai-team
-description: "Use when the user asks for a team of agents or the task needs real parallelism — independent roles, competing hypotheses, multi-perspective review. Coordinates teammates natively or via subagents."
+description: "Coordinate a team of agents. Use for 'agent team', 'parallel agents', 'multi-lens review', or work with independent roles or competing hypotheses that gains from real parallelism. Runs natively or via subagents. Not for one workstream that only reports — that is pelizzai-subagents."
 ---
 
 # PelizzAI Team

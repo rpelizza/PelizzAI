@@ -1,6 +1,6 @@
 ---
 name: pelizzai-skill-lab
-description: "Creates, edits, validates, and maintains skills, the authoring engine for a project's domain skills. Use at bootstrap via pelizzai-onboard, on maintenance cadence, or when the user asks for a skill."
+description: "Create, edit, validate, and maintain skills — the authoring engine for a project's domain skills. Use for 'create a skill', 'turn this into a skill', 'update skill X', 'review the project's skills', at bootstrap via pelizzai-onboard, or on maintenance cadence."
 ---
 
 # PelizzAI Skill Lab

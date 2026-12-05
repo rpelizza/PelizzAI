@@ -1,6 +1,6 @@
 ---
 name: pelizzai-onboard
-description: "Initializes PelizzAI in a project or workspace. Invoke on the user's first contact with the harness, or on 'bootstrap', 'remap', 'onboard'. Scans first; writes only after ratification."
+description: "Initialize PelizzAI in a project or workspace. Use on first contact with the harness — 'set up PelizzAI here', 'map this repo', 'first time using the harness', 'bootstrap', 'remap', 'onboard'. Writes nothing until the user ratifies."
 ---
 
 # PelizzAI Onboard

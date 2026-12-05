@@ -1,6 +1,6 @@
 ---
 name: pelizzai-diagnose
-description: "Head skill for anything broken — a bug, an incident, a test breaks in the middle of another task, 'it doesn't work', 'it broke', 'stop guessing'. Contain damage reversibly first."
+description: "Diagnose anything broken — an exception, crash, failing test, regression, flaky test, 500, or 'it broke again'. Use for 'it doesn't work', 'it broke', 'stop guessing', or a test that breaks in the middle of another task. Root cause before fix."
 ---
 
 # PelizzAI Diagnose

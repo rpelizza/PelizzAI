@@ -1,6 +1,6 @@
 ---
 name: pelizzai-interface
-description: "Use when building or changing UI — pages, components, dashboards, forms, empty states — or when the user asks for design, redesign, polish, or critique. Direction is decided before pixels."
+description: "Design and build UI with the direction decided before pixels. Overlay for any UI work: pages, components, dashboards, forms, empty states, 'landing page', 'CSS/layout', 'styling', 'responsive', or when the user asks for design, redesign, polish, or critique."
 ---
 
 # PelizzAI Interface

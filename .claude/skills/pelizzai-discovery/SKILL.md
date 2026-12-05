@@ -1,6 +1,6 @@
 ---
 name: pelizzai-discovery
-description: "Use before implementing a greenfield product or any change with open trade-offs in requirements, architecture, UX, data, or risk. Turns intent into a design the user decides and ratifies."
+description: "Turn an idea into a design the user decides. Use before building a greenfield product or any change with open trade-offs in requirements, architecture, UX, data, or risk: 'I want to build', 'let's think through the solution', 'how should we approach this'. Not for closing a single gap mid-task — that is pelizzai-interview."
 ---
 
 # PelizzAI Discovery

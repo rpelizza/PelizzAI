@@ -1,6 +1,6 @@
 ---
 name: pelizzai-module-design
-description: "Shared vocabulary for deep modules. Use when designing or improving a module's interface, deciding where a seam goes, or making code more testable and navigable."
+description: "Design deep modules: decide where a seam goes, shrink an interface, make code more testable and navigable. Use when designing or restructuring a module — 'what should the interface look like', 'this is too shallow', 'hard to test'. Not for a repo-wide debt review (pelizzai-architecture) or naming domain concepts (pelizzai-domain-modeling)."
 ---
 
 # PelizzAI Module Design

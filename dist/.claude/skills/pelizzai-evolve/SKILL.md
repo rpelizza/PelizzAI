@@ -1,6 +1,6 @@
 ---
 name: pelizzai-evolve
-description: "Use when a failure recurs, a lesson should become a standing rule, or to promote, retire, or archive learnings. The self-optimization cycle over learnings and the verification standard."
+description: "Turn an observed failure into a standing rule and maintain learnings. Use when 'this keeps happening', 'make this a rule', 'add a lesson', a failure recurs, or to promote, retire, or archive learnings or update the verification standard. Never a sweep for things to change."
 ---
 
 # PelizzAI Evolve

@@ -1,6 +1,6 @@
 ---
 name: pelizzai-verify
-description: "Use before claiming anything is done, fixed, or passing — before committing, integrating, pushing, or opening a PR. Run the proof, read the output, then claim; evidence before assertion."
+description: "Evidence before assertion. Use before claiming anything is done, fixed, or passing — 'is it done?', 'all green?', 'can we merge?' — and before committing, integrating, pushing, or opening a PR."
 ---
 
 # PelizzAI Verify

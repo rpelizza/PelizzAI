@@ -1,6 +1,6 @@
 ---
 name: pelizzai-loop
-description: "Use to drive macro loops to delivery — task-by-task execution, fix and re-review, or investigation in rounds — with OODA, a Definition of Done, and an explicit stop criterion."
+description: "Drive work to an explicit stop criterion with OODA and a Definition of Done. Use for 'keep going until tests pass', 'iterate until green', fix and re-review rounds, or investigation in rounds; it is the lens inside plan execution, not its head (that is pelizzai-execute). Not for a single repro, fix, verify bug — that is pelizzai-diagnose."
 ---
 
 # PelizzAI Loop

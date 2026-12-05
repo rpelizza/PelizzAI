@@ -1,6 +1,6 @@
 ---
 name: pelizzai-prose
-description: "Use when writing or editing text for humans — docs, READMEs, UI copy, reports, commit messages. Clear, vigorous prose; names and removes AI-writing patterns."
+description: "Write or edit text for humans — docs, READMEs, UI copy, reports, commit messages. Use for 'rewrite this', 'make this clearer', 'tighten this', 'sounds like AI'. Names and removes AI-writing patterns. Not for deciding what a doc should cover — that is pelizzai-docs."
 ---
 
 # PelizzAI Prose

@@ -1,6 +1,6 @@
 ---
 name: pelizzai-interview
-description: "Canonical gap-closing mechanism. Use whenever a product, scope, UX, architecture, data, or acceptance decision is not covered by spec or plan. One question at a time, with a recommendation."
+description: "Close a decision gap with the user, one question at a time with a recommendation. Use whenever a product, scope, UX, architecture, data, or acceptance decision is not covered by spec or plan, or on 'interview me', 'stress-test the design', 'I have doubts about the requirement'. Never fill the gap by default or convention."
 ---
 
 # PelizzAI Interview

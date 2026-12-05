@@ -1,6 +1,6 @@
 ---
 name: pelizzai-continuity
-description: "Use at a phase edge or when asked to save context, continue elsewhere, or hand work to a teammate or another harness. Compaction continues same-session work."
+description: "Save and carry context across a boundary. Use when the user says 'save context', 'continue in another session', 'hand this off to a teammate or another harness', or at a phase edge. Compaction already continues same-session work. Not for picking up interrupted work — that is pelizzai-resume."
 ---
 
 # PelizzAI Continuity

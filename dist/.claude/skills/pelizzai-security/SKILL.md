@@ -1,6 +1,6 @@
 ---
 name: pelizzai-security
-description: "Security overlay for any diff touching auth, untrusted input, queries, sensitive data, uploads, CORS/SSRF, dependencies, integrity, or logging — web, API, or AI systems, whatever the stack."
+description: "Security overlay for any diff touching auth, untrusted input, queries, sensitive data, uploads, CORS/SSRF, dependencies, integrity, or logging — web, API, or AI systems, whatever the stack. Use for 'is this change secure', 'security review of this branch or PR'. Scoped to a diff or range, not a whole-repo audit. A general code review is pelizzai-review."
 ---
 
 # PelizzAI Security

@@ -1,6 +1,6 @@
 ---
 name: pelizzai-resume
-description: "Use to continue where work left off: interruption, crash, orphaned worktree, wrong directory, or Git and the task record disagreeing. Reconciles read-only first; never stashes without confirmation, resets, or deletes."
+description: "Continue where work left off. Use after an interruption, crash, orphaned worktree, wrong directory, or when Git and the task record disagree — 'continue where we stopped', 'where were we'. Reconciles read-only; never stashes without confirmation, resets, or deletes. Not for saving context — that is pelizzai-continuity."
 ---
 
 # PelizzAI Resume

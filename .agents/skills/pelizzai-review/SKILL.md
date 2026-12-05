@@ -1,6 +1,6 @@
 ---
 name: pelizzai-review
-description: "Use after every task in plan execution, when a feature completes, before integrating, or when the user asks to review a working tree, branch, diff, or PR."
+description: "Review code and act on review feedback. Use for 'review my PR', 'code review this', 'address review comments', after each task of plan execution, when a feature completes, before integrating, or when asked to review a working tree, branch, diff, or PR."
 ---
 
 # PelizzAI Review

@@ -1,6 +1,6 @@
 ---
 name: pelizzai-subagents
-description: "Use to delegate one focused task to an isolated subagent: 'run this in a subagent', 'delegate this' — research, sweeps, analysis, contained implementations. For dialogue between roles, pelizzai-team."
+description: "Delegate one focused task to an isolated subagent that reports back. Use for 'run this in a subagent', 'delegate this' — research, sweeps, analysis, contained implementations. For roles that must dialogue, use pelizzai-team."
 ---
 
 # PelizzAI Subagents

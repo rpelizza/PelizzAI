@@ -1,6 +1,6 @@
 ---
 name: pelizzai-docs
-description: "Overlay for human documentation of a feature's stable contract — routes, commands, APIs, screens. Use when docs are in scope or the diff creates a surface that needs explaining."
+description: "Document a feature's stable contract for humans — routes, commands, APIs, screens. Overlay for 'document this feature', 'update the README', 'write the docs', or when the diff creates a surface that needs explaining. Not for wording (pelizzai-prose) or ADRs (pelizzai-domain-modeling)."
 ---
 
 # PelizzAI Docs

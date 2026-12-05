@@ -1,6 +1,6 @@
 ---
 name: pelizzai-experiment
-description: "Head skill for a feasibility question — 'can we', 'is it possible', 'quick and dirty is fine'. The output is an answer, not code you keep. Also an overlay mid-route."
+description: "Answer a feasibility question with a throwaway experiment. Use for 'can we', 'is it possible', 'spike', 'prototype', 'proof of concept', 'quick and dirty is fine'. The output is an answer, not code you keep. Also an overlay when such a question arises mid-route."
 ---
 
 # PelizzAI Experiment

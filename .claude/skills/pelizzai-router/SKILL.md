@@ -1,6 +1,6 @@
 ---
 name: pelizzai-router
-description: "Use for any request that inspects or changes a project. Looks up the head skill from the request, presents the route at the kickoff gate, and invokes the head skill only after the user ratifies."
+description: "Use for any request that inspects or changes a project — a bug, a feature, a tweak, a question about the code. Picks the head skill and overlays and presents the route for the user to ratify before any mutating work. Conceptual questions with no project context skip it."
 ---
 
 # PelizzAI Router

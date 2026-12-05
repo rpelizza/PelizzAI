@@ -1,6 +1,6 @@
 ---
 name: pelizzai-finish
-description: "Use after final validation seals validated-head: 'finish the task', 'close this out', 'seal the delivery'. Integrates exactly the validated content and resolves the destination."
+description: "Deliver validated work. Use after final validation for 'finish the task', 'close this out', 'open a PR', 'push this branch', 'wrap up the branch', or to keep the work local. Integrates exactly the validated content, with no new changes. Not for validating — that is pelizzai-verify."
 ---
 
 # PelizzAI Finish

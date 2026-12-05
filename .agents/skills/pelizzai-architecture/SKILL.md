@@ -1,6 +1,6 @@
 ---
 name: pelizzai-architecture
-description: "Read-only head skill for a proactive, codebase-wide architecture and debt review. Use on request, or when the harness offers it after a concrete signal. Returns prioritized candidates; writes nothing."
+description: "Review the architecture for observable cost. Use on 'review the architecture', 'where is the tech debt', 'what is worth refactoring', or when the harness offers it after a concrete signal (a large delivery closed, the same area touched again) — never on a schedule. Read-only: returns prioritized candidates and writes nothing. Not for designing one module — that is pelizzai-module-design."
 ---
 
 # PelizzAI Architecture

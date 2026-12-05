@@ -1,6 +1,6 @@
 ---
 name: pelizzai-preferences
-description: "The behavioral floor of every non-trivial task — communication, engineering, code, concurrency, validation, security, documentation, portability. Load on every non-trivial task; it is the floor, not an overlay to choose."
+description: "Use on every non-trivial task: the behavioral floor (communication, engineering, code, concurrency, validation, security, documentation, portability). It is always loaded, not an overlay to choose."
 ---
 
 # PelizzAI Preferences

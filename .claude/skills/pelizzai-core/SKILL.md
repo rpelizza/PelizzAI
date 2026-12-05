@@ -1,6 +1,6 @@
 ---
 name: pelizzai-core
-description: "Use in every conversation. Sweeps the skill catalog before any response, understands the goal, classifies the effect, and hands project work to pelizzai-router before any mutation."
+description: "Use in every conversation, before any response or action — even a one-line question or a trivial tweak. Entry point of the harness: if a skill might apply, check it first. Any request that inspects or changes a project goes to pelizzai-router before any mutation."
 ---
 
 # PelizzAI Core

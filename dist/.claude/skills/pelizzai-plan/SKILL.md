@@ -1,6 +1,6 @@
 ---
 name: pelizzai-plan
-description: "Use when a ratified spec, PRD, or design needs an implementation plan. Produces a durable, stress-tested plan executable with zero repo context, approved before any code."
+description: "Write the implementation plan for a ratified spec, PRD, or design. Use for 'make the plan', 'break it into tasks', 'plan the implementation'. The plan must be executable with zero repo context and approved before any code. Not for implementing it — that is pelizzai-execute."
 ---
 
 # PelizzAI Plan

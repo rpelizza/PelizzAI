@@ -1,6 +1,6 @@
 ---
 name: pelizzai-merge-recovery
-description: "Use when a git merge or rebase conflict is in progress. Preserves the intent of both sides; never aborts on its own — an unresolvable conflict escalates to the user."
+description: "Resolve git merge or rebase conflicts. Use when a merge or rebase stops with 'CONFLICT (content)', conflict markers in files, or the user says 'resolve the conflicts'. Preserves the intent of both sides; never aborts on its own — an unresolvable conflict escalates to the user."
 ---
 
 # PelizzAI Merge Recovery

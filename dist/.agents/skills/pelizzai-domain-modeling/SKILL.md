@@ -1,6 +1,6 @@
 ---
 name: pelizzai-domain-modeling
-description: "Overlay for a model change: 'new domain term', 'rename this concept', 'new invariant or bounded context', 'write an ADR'. Makes the model explicit; ADRs are written here."
+description: "Make the domain model explicit. Overlay for 'new domain term', 'rename this concept', 'new invariant or bounded context', 'update the glossary', 'ubiquitous language', 'document this decision (ADR)'; ADRs are written here. Not for module interfaces — that is pelizzai-module-design."
 ---
 
 # PelizzAI Domain Modeling

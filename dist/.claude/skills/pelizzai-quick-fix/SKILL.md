@@ -1,6 +1,6 @@
 ---
 name: pelizzai-quick-fix
-description: "The cheapest mutating route. Use for a local low-risk tweak — text, label, color, a field on an existing screen, a constant, an obvious config. No spec, no plan."
+description: "Make a local, low-risk tweak with no spec or plan. Use for 'change this text', 'swap the color', 'rename the button', a constant, a field on an existing screen, or an obvious config. Not for broken behavior (pelizzai-diagnose) or open design trade-offs (pelizzai-discovery)."
 ---
 
 # PelizzAI Quick Fix

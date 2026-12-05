@@ -1,6 +1,6 @@
 ---
 name: pelizzai-isolate
-description: "Use before the first artifact of any task that may commit. Detects the workspace, discovers the real base, and creates the task branch or worktree before anything is written."
+description: "Create the task branch or worktree before anything is written. Use before the first artifact of any task that may commit, or on 'create a branch for this', 'I want a worktree', 'work in isolation'."
 ---
 
 # PelizzAI Isolate

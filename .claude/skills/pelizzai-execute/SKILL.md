@@ -1,6 +1,6 @@
 ---
 name: pelizzai-execute
-description: "Use when an approved plan is ready to implement: 'execute the plan', 'implement this plan', 'run the tasks'. Task by task with fresh briefs and review, sealing the validated candidate."
+description: "Implement an approved plan. Use for 'execute the plan', 'implement this plan', 'go ahead and code it', 'run the tasks' once a plan exists and is approved. Not for writing the plan — that is pelizzai-plan."
 ---
 
 # PelizzAI Execute

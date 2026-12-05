@@ -1,6 +1,6 @@
 ---
 name: pelizzai-tdd
-description: "Per-task test-first discipline — red, green, refactor in vertical slices. Use when implementing each code task of a plan and whenever a team or subagent member writes code."
+description: "Test-first discipline: red, green, refactor in vertical slices. Use for 'TDD', 'write the test first', 'fix with a regression test', 'add a test for this behavior', each code task of a plan, and whenever a team or subagent member writes code."
 ---
 
 # PelizzAI TDD
