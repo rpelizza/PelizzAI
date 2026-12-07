@@ -396,9 +396,9 @@ Common invariants:
 
 The consumer cursor (`pelizzai/data/state.md`) is **local per dev and git-ignored**: advance it
 with a plain file write after each task; it is never staged and never committed. After
-compaction, trust the state + `git log`, never post-compaction memory. In source mode the cursor
-lives in the native plan/execution record; missing state is the contract, not a divergence.
-Read [references/state-cursor.md](references/state-cursor.md) when you create or advance the
+compaction, print the resume block (`pelizzai-continuity` → After a compaction), trust the
+state + `git log`, never memory. In source mode the cursor lives in the native plan/execution
+record; missing state is the contract, not a divergence. Read [references/state-cursor.md](references/state-cursor.md) when you create or advance the
 cursor, record progress, or rebuild after compaction (who writes it, progress hygiene).
 
 **At the delivery edges** — sealing `delivered`, and opening the next task on top of a delivered

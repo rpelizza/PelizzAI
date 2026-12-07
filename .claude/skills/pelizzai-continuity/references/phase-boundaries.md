@@ -41,7 +41,8 @@ sweep — send it to a **subagent** with a closed briefing and leave this sessio
 
 Relevant context, same repo, and you must stay in the loop: this is where the walk usually lands.
 Give the compaction an instruction ("we are going to QA area X") so the summary keeps what the next
-phase needs. Compaction is the **default, not the first reach**: the four questions above are all
+phase needs; afterward, print the resume block before acting (SKILL.md → "After a compaction").
+Compaction is the **default, not the first reach**: the four questions above are all
 cheaper or more precise, and starting here produces the classic failure — a fresh session
 confidently wrong about a decision the summary flattened.
 

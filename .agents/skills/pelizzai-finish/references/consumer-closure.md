@@ -39,18 +39,24 @@ archive; a `retired` entry never counts as recurrence — its failure mode was d
 so a new occurrence means the retirement was wrong: flag exactly that. For each confirmed defect:
 
 - **No entry in the Incident log** → offer it ONCE as an incident candidate, with every
-  `pelizzai-evolve` field (trigger, root cause, smallest durable fix, rule learned, scope,
-  revert, `status: candidate`). An entry that was expected from the fix's own commit and is
+  `pelizzai-evolve` candidate field (trigger, root cause, smallest durable fix, rule learned,
+  scope, revert, provenance, `cause:`, `incident:`, `status: candidate` — see
+  `pelizzai-evolve` → `templates/learnings.md`; remedy and proof wait for the promotion). An
+  entry that was expected from the fix's own commit (`pelizzai-diagnose` proposes it there) and is
   missing gets flagged as such — the offer repairs the omission, it does not normalize it.
 - **Entry already present with `status: candidate` or `promoted`** → it is a **recurrence**.
   Count it over the WHOLE corpus
   (`learnings.md` plus every existing `pelizzai/data/history/learnings-<YYYY>.md`) and at 2–3
-  occurrences offer the promotion via `pelizzai-evolve` (ratified, never automatic).
+  occurrences offer the promotion via `pelizzai-evolve` (ratified, never automatic — recurrence
+  alone does not promote: evolve also requires a remedy on its ladder and the proof). An entry
+  whose `incident:` is this delivery's own (typically the one `pelizzai-diagnose` wrote in the
+  fix's commit) is this delivery's occurrence, not a repeat.
 - **Entry present but `retired`** → no count, no promotion: only the wrong-retirement flag from
   the identity rule above — the failure mode declared impossible happened again.
-- **Recurrence with the rule ALREADY in Active rules** → not silence either: the standing rule
-  did not prevent the defect, which is the worth-it gate's second condition — flag THAT to
-  `pelizzai-evolve` in place of the promotion.
+- **Recurrence with the rule ALREADY in Active rules, or a `promoted` entry with a proven remedy**
+  → not silence either: the standing rule or remedy did not prevent the defect, which is the
+  worth-it gate's second condition — flag THAT to `pelizzai-evolve` in place of the promotion (an
+  `instruction-only` rule is the first to move up its ladder).
 
 While touching the file, check its budgets **per section, never summed** (the ceilings are
 `pelizzai-evolve`'s) and route a section at or past its ceiling — the valve (retire / archive with

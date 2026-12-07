@@ -547,7 +547,11 @@ while the worktree exists, and copies it back to the main checkout before removi
 
 Below the cursor sit only `## Progress` (one line per task; a long report goes to `data/reports/`
 and the link stays) and `## History` (durable index). On resumption, all of it is checked against
-Git; dangerous divergence goes to `pelizzai-resume`.
+Git; dangerous divergence goes to `pelizzai-resume`. After a compaction, `pelizzai-continuity`
+prints a short resume block (task, phase, last step, next step) read from the cursor and Git
+before any action, and a step the record shows as done is never re-run without fresh evidence. A
+missing cursor is rebuilt by `pelizzai-resume` from Git, the plan/spec header, and
+`data/history/`, and a lagging one is merged, never replaced; a ratification is carried over only when an artifact records it, never inferred.
 
 ### Human collaboration (`solo` vs. `team`)
 
@@ -590,14 +594,22 @@ Two knowledge files close the loop between what a delivery taught and what the n
 - **`learnings.md`** — Active rules (a hard 40-line budget) and an incident log. The rules are
   read where they change behavior: pasted into every execution briefing, read by the planner
   before choosing approaches, by reviewers when instructed, by `pelizzai-verify` before judging,
-  by quick-fix before the change, and by diagnose on entry. Promotion to an Active rule requires
-  a failure that **recurred 2–3 times** and your ratification — one bad day does not legislate.
+  by quick-fix before the change, and by diagnose on entry. Promotion requires
+  a failure that **recurred 2–3 times**, a remedy on the ladder (check, hook, domain skill, and
+  only then an instruction) with proof that it catches the old case — or an explicit
+  `instruction-only` mark — and your ratification; one bad day does not legislate. A proven
+  remedy replaces the Active-rule line (the entry stays `promoted`, and keeps counting); only
+  `instruction-only` rules occupy the 40-line section. Every entry
+  records its provenance, and a learning only adds constraints: one that relaxes a gate or the
+  standard is refused.
 - **`verification-standard.md`** — the acceptance bar per surface, the stack startup procedure,
   and baselines. It is **read-only during any fix**: when the output fails the standard, the
-  output is corrected — never the standard.
+  output is corrected — never the standard. Each criterion is tagged `executable` (a command
+  proves it) or `judgment` (a reading), so what could become a CI check or hook stays visible.
 
 `pelizzai-evolve` owns the cycle: promotion, retirement, and archiving, always from observed
-failure, never speculation. At closeout, `pelizzai-finish` proposes the write-back
+failure, never speculation. A bug fix proposes its incident entry in the fix's own commit
+(`pelizzai-diagnose`); at closeout, `pelizzai-finish` proposes the write-back
 (recommend-and-ratify) — baseline lines, incidents, and the lessons flagged during execution.
 
 The memory loop also has a retrieval path:

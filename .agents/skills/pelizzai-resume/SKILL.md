@@ -37,7 +37,7 @@ is normal. Separate:
 | Class | Example | Conduct |
 | --- | --- | --- |
 | wrong directory | record points to a valid worktree, but the command ran in the main repo | switch to the correct path; zero writes |
-| lagging cursor | Git/commits are coherent and the record lost progress | reconcile only the record, with evidence |
+| lagging cursor | Git/commits are coherent and the record lost progress | reconcile only the record, with evidence — merge into the existing cursor, never replace it |
 | teammate handoff | (`team` mode only) branch carries `pelizzai/data/tasks/<slug>/` with a `handoff` event; local `state.md` is missing or belongs to another task | reconstruct local `state.md` inheriting task decisions; confirm only machine/account-local items |
 | recoverable WIP | dirty working tree on the correct branch | preserve and resume; no reflexive stash |
 | divergent identity | branch/path/base do not match and the WIP's origin is uncertain | human decision after inventory |
@@ -58,6 +58,39 @@ recognizes the ratified kickoff). Hand off to confirm only machine/account-local
 pending item marked `decide: human` to `pelizzai-interview` (see
 [team-record.md](../pelizzai-continuity/references/team-record.md)). Skipped in `solo` and source
 mode.
+
+**Missing local cursor (consumer, any mode).** `state.md` is local and git-ignored, so a new
+clone or a lost file leaves it absent — or holding another task's cursor, which is copied to
+`pelizzai/data/handoffs/` (git-ignored) after confirmation before anything is written; resume never
+deletes. Rebuild it from artifacts, never from memory, as a local file write with no commit:
+
+- **Git** — `branch`; `slug` from the branch name or the plan; `base-ref`/`base-sha` from the
+  branch's merge-base (several plausible bases stop for a confirm); `isolation`/`worktree-path`
+  from `git worktree list`; the commits exclusive to the branch as evidence of progress, and
+  `phase` from that evidenced progress (never from a summary).
+- **Plan/spec header** — `spec:`/`plan:` paths, `track`/`lane` when the plan states them
+  (otherwise `pending`), and the **Approvals** block. Progress `T<n> ✅` only where a commit
+  evidences the task; an unmatched task stays pending, and a doubtful match goes to the user
+  rather than being guessed.
+- **`pelizzai/data/history/`** — a file for this slug means the task was already delivered and
+  migrated: follow "Delivery in `delivered`" or "Stale cursor short of `delivered`" below
+  instead of rebuilding a live task.
+- **Team record** (`collaboration-mode: team`) — already covered by the teammate-handoff
+  paragraph above: point there, do not duplicate it.
+
+A ratification is carried over **only when an artifact records it** — a plan's Approvals line, the
+team `task.md` — and is never inferred from the code existing, the branch name, or a summary: a
+guessed ratification would let writes proceed that the user never approved. What no artifact
+records stays `pending` and is asked again: in `solo` the rebuilt cursor comes back with
+`kickoff: pending` (the marker lives only in the local cursor), so the route is shown and
+re-confirmed in the compact confirm before the next product write; likewise `execution-mode`,
+`commit-strategy`, and `role-models`. `validated-head` is never rebuilt from Git: `<none>` means
+the final validation runs again. Source mode has no cursor to rebuild — reconcile the native
+execution record the same way.
+
+A **lagging** cursor of the same task is not this case: it stays in the "lagging cursor" class,
+which merges the evidenced fields into the existing cursor and never replaces it, preserving its
+`lesson(evolve):` lines, `pending` fields, and links to `data/reports/`.
 
 **Delivery in `delivered` on resumption.** Entry condition: state shows `phase: delivered`. The task was sealed and its destination executed, so this is not WIP divergence. Follow `pelizzai-execute` `references/delivery-seal.md`, "Reconciliation of the previous delivery", which owns the check (`confirm:` against git, read-only), the `done` stamp, the failed-delivery case, and the source-mode variant; do not restate it here.
 
@@ -178,6 +211,7 @@ Verification. Resume never calls `pelizzai-finish` with a stale seal.
 - A full menu for a simple wrong-directory run.
 - Mixing an unrelated file into the checkpoint/commit.
 - Reconciling state/execution record from memory, without Git.
+- Carrying a ratification into a rebuilt cursor that no artifact records.
 - Destructive operation without confirmation and a return point.
 - Preserving validated-head after the content changed.
 ```

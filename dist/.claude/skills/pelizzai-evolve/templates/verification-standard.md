@@ -13,17 +13,23 @@
 
 <!-- Pass/fail, never a 0–5 score. Concrete, objective, observable. Example:
      "Submitting an empty email shows *Enter your email*" passes or fails;
-     "UX quality: 4/5" is an opinion wearing a number. -->
+     "UX quality: 4/5" is an opinion wearing a number.
+     Tag each criterion: `executable` = a command whose output proves it (named in the
+     Procedure; it can become a CI check or a hook later) · `judgment` = a human or agent
+     reading (reported as a judgment with its observation, never as a command-proven pass).
+     An untagged legacy criterion reads as `judgment` until a ratified change tags it. -->
 
-- <criterion — observable pass/fail>
+- [executable | judgment] <criterion — observable pass/fail>
 
 ## Procedure
 
 <!-- Reading the code is not exercising the artifact: review proves intent, execution proves
      behavior. Name the command and the output that proves each criterion; for a web app,
-     drive it in a browser the way a user would and observe the rendered result. -->
+     drive it in a browser the way a user would and observe the rendered result.
+     `executable`: the exact command and the output that proves it. `judgment`: what is read,
+     by whom (human or agent), and the observation that counts as passing. -->
 
-- <criterion> → <command / interaction> → <output that proves it>
+- <criterion> → <command / interaction / reading> → <output or observation that proves it>
 
 ## Stack startup
 

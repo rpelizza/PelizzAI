@@ -10,7 +10,8 @@ each task; it is never staged and never committed — not with the task, not for
 not at the closure. The closure commit carries only the history file and the ratified knowledge
 files. After compaction, trust the state + `git log` (never
 post-compaction memory, which re-dispatches an already completed task) and rebuild from the
-state, the `plan:` file, and Git.
+state, the `plan:` file, and Git — printing the resume block first, per `pelizzai-continuity`
+→ "After a compaction". A missing cursor is rebuilt by `pelizzai-resume`.
 
 **Who writes the cursor.** The file is created by the first among `pelizzai-router` /
 `pelizzai-isolate` / this skill that needs to write — writing is enough, **there is no

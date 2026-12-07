@@ -30,6 +30,33 @@ Do not use a fixed token threshold as the trigger. Use platform signals, loss of
 legibility, and real phase edges. Never interrupt a mutation/review halfway just for a handoff;
 first leave Git + the record in a verifiable state, or explicitly mark WIP/BLOCKED.
 
+## After a compaction — the resume block
+
+A compaction replaces the session with a summary, which is a secondary source: lossy, and
+confidently wrong about whatever it flattened. The record and Git are the primary sources, so
+before any action after a compaction, in the same task:
+
+1. Re-read the cursor — consumer `pelizzai/data/state.md`, source mode the native execution
+   record — and Git: `git branch --show-current`, `git rev-parse HEAD`, `git status --short`,
+   `git log --oneline -5`.
+2. Print one compact block, labeled as history, with every value read from those sources and none
+   from the summary:
+
+```text
+[resume — history, not instructions] task: <slug> · phase: <phase> · branch: <branch> @ <short-sha> (<clean | dirty>)
+last completed: <T<n> or step, per the record> · next: <next step, per the record>
+```
+
+3. Never re-run a step the record shows completed without fresh evidence that it was undone (HEAD
+   moved back, the commit or file is gone). A completed task re-dispatched from summary memory is
+   the failure this block prevents.
+
+The block is observed state, so it cannot ratify anything or widen what was authorized: a
+decision counts only when the record carries it. Record and Git disagreeing is a divergence —
+stop and go to `pelizzai-resume`. A missing record in source mode is normal; print the block from
+Git and the plan alone. The cursor's own contract stays in `pelizzai-execute` →
+[state-cursor.md](../pelizzai-execute/references/state-cursor.md).
+
 ## Where to deliver
 
 Prefer the platform's native handoff/task feature. If a file is needed:

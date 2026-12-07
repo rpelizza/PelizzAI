@@ -173,8 +173,11 @@ Then:
 ```text
 1. Re-run the original oracle — now green.
 2. Run the relevant validation and confirm no regressions.
-3. Review the working tree with `pelizzai-review`; apply findings and re-run the affected proofs.
-4. Consolidate the content into a definitive commit — exact paths, plus the `pelizzai/data/history/`
+3. Propose the incident entry (consumer; see Proportional closeout) so it is reviewed with the
+   fix, then review the working tree with `pelizzai-review`; apply findings and re-run the
+   affected proofs.
+4. Consolidate the content into a definitive commit — exact paths, plus the ratified incident
+   entry, plus the `pelizzai/data/history/`
    file stamped by the previous delivery's reconciliation, if one is still uncommitted (as in
    `pelizzai-quick-fix`). If an explicitly authorized squash-final
    strategy produced WIPs, consolidate it now, before the seal; `pelizzai-finish` does not rewrite history.
@@ -195,9 +198,23 @@ Always:
 [ ] Original oracle re-run and green.
 [ ] `grep`/`rg "\[DEBUG-"` finds no instrumentation from this session.
 [ ] Prototypes and experimental changes removed.
-[ ] Diff contains only the fix and its proof.
+[ ] Diff contains only the fix, its proof, and the ratified incident entry.
 [ ] Confirmed cause — the winning hypothesis — recorded in the COMMIT MESSAGE of the fix.
+[ ] Incident candidate proposed before the review (consumer) — a ratified entry rides in the fix's commit; a decline is recorded.
 ```
+
+**Incident candidate (consumer).** Before the review (step 3), so it is reviewed with the fix,
+propose the `candidate` entry for `pelizzai/data/learnings.md` in the shape of
+`pelizzai-evolve` → [templates/learnings.md](../pelizzai-evolve/templates/learnings.md), which owns
+the fields (including `cause:` and `incident:`). Its provenance is
+`diagnosis — <branch/slug> + <oracle test>`, because the commit SHA does not exist yet. It is
+recommend-and-ratify: one proposal, the user's yes. A ratified entry travels in the fix's own commit by exact path; a decline is stated in the
+closeout, never silent. A one-off direct cause gets the short entry, not a post-mortem. Counting
+recurrences and promoting are not done here — `pelizzai-finish` §1.6 counts and `pelizzai-evolve`
+promotes — and §1.6 stays the safety net: it flags an entry expected from this commit that is
+missing. In source mode never create `pelizzai/`: a lesson about the harness becomes a proposal
+through the normal task flow, and one that matters only to this conversation stays in the native
+execution record.
 
 For a recurring, distributed, or security failure, or an incident, also record: confirmed cause, contributing factors, containment, prevention/detection, and "what would have prevented this?". For an obviously wrong import, do not invent a post-mortem.
 
