@@ -98,9 +98,11 @@ names nothing.
 Then check the task's **Definition of Done** (owner: `pelizzai-execute` → `references/task-cycle.md`
 §3), one line per item in the `### Verification` block:
 
-- every scenario of the task has a test, its RED was observed with a `kills:` line, and it is
-  green — confirm the RED/`kills:` evidence and the green run in the report; re-run a scenario
-  test only on a specific doubt (task-cycle §3). A task with no scenarios skips this item;
+- every scenario of the task has the proof its strategy demands (Definition of Done item 1 in
+  task-cycle §3 owns what counts per strategy) — for a TDD/regression scenario, confirm the
+  RED/`kills:` evidence and the green run in the report; for a visual or static scenario, the
+  proof the plan recorded. Re-run a scenario test only on a specific doubt (task-cycle §3). A task
+  with no scenarios skips this item;
 - the project's CI static checks (lint, format, typecheck — whichever the project's CI runs) pass
   on the files the task touched — run them and paste output + exit code;
 - the diff adds no TODO, debug output, or dead code.

@@ -72,7 +72,7 @@ Small surface: fewer methods = fewer tests; fewer params = simpler test setup.
 
 ## Design the interface twice
 
-When the interface's shape is uncertain and the impact is high, **design it in several radically different ways** and compare them by depth, locality, and seam position. Use `pelizzai-team` or `pelizzai-subagents` to generate the alternatives: in parallel only when the exploration is read-only analysis or each alternative writes to disjoint paths under the ratified isolation, and serially when prototypes share paths. Then compare the alternatives (a search with pruning works when their trade-offs interact) and recommend one. Choosing among them is architecture, which is the user's decision: present the recommended one for ratification and take any material gap to `pelizzai-interview`.
+When the interface's shape is uncertain and the impact is high, **design it in several radically different ways** and compare them by depth, locality, and seam position. Use `pelizzai-team` or `pelizzai-subagents` to generate the alternatives: in parallel only when the exploration is read-only analysis or each alternative writes to disjoint paths under the ratified isolation, and serially when prototypes share paths. Then compare the alternatives (a search with pruning works when their trade-offs interact) and recommend one. Choosing among them is architecture, which is the user's decision: present the recommended one for ratification, in the conversation's language, and take any material gap to `pelizzai-interview`.
 
 ## Integration
 

@@ -43,13 +43,16 @@ proposed → written in the working tree → independent fact check → user app
    a maintenance axis, or a task trigger above). Nothing is written yet.
 2. **Written in the working tree.** The skill is written in the loaded canonical root, uncommitted.
    Nothing is committed yet. The catalog and ledger entries written in the working tree (bootstrap
-   steps 4–5) stay uncommitted too, and are reverted together with a rejected skill. There is no
-   drafts folder.
+   steps 4–5) stay uncommitted too, and are reverted together with a rejected skill, including any
+   mirrored copies a sync created in the other roots. There is no drafts folder.
 3. **Independent fact check.** Runs on every creation and on every edit that changes a rule,
    scoped to the **edited blocks** (`pelizzai-verify` → "re-verification scope is the block").
    A typo, link or format edit does not need it. Dispatch a subagent in clean context with the
    `task reviewer` model and effort from the `role-models` map (`pelizzai-execute` →
-   `references/task-cycle.md` §8); it adds no new role or field.
+   `references/task-cycle.md` §8); it adds no new role or field. When delegation is unavailable
+   (`pelizzai-execute` → `references/capabilities.md`), run the check inline as a separate pass over
+   the edited blocks and label it "not independent" at the approval gate, so the user weighs it
+   knowing no clean-context reader looked.
    - **Brief:** only the skill (or the edited blocks) and read access to the repository — not the
      session history and not the author's reasoning. For each rule: open the target named by its
      origin marker and compare.
@@ -62,7 +65,8 @@ proposed → written in the working tree → independent fact check → user app
      never published. Re-run on the corrected blocks.
 4. **User approval.** The existing HARD-GATE of `pelizzai-skill-lab` applies: show the checked diff
    and get explicit approval, or rely on the bounded standing authorization, before the change is
-   final. Without approval the edit is reverted from the working tree.
+   final. Without approval the edit is reverted from the working tree, together with any mirrored
+   copies a sync created in the other roots.
 5. **Commit.** Only now do the skill, the catalog entry and the ledger row travel in the commit.
    In the source repo the same facts go to the native execution record.
 6. **Retirement.** A skill whose territory no longer exists, or whose rules no longer hold, is
@@ -155,7 +159,8 @@ Git history is evidence of what the harness did well and of what required manual
 
 The rule is the HARD-GATE in `pelizzai-skill-lab` §Maintenance mode — read the current
 skill, change only what the new version/pattern requires, preserve the project's customizations,
-show the diff BEFORE writing, reconcile the catalog entry in the same step (consumer only) — and
+show the diff BEFORE it becomes final (committed; the edit may sit in the working tree for the
+fact check meanwhile), reconcile the catalog entry in the same step (consumer only) — and
 each skill needs its own approval or the bounded standing authorization described above. Recreating
 a skill from scratch on top of an existing one is forbidden. The flow is **detect → concrete diff →
 validate → check authorization → apply → record**.

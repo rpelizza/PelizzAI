@@ -143,9 +143,10 @@ Architecture:
 Tests:
 - Do they verify real behavior, not mocks? Edge cases covered? Integration tests where they matter?
 - Do all tests pass? (confirm in the Verification block with fresh evidence, not inferred.)
-- When the plan's tasks carry Given/When/Then scenarios: does each have a test named or structured
-  after it, green, with its RED/`kills:` evidence in the report? A scenario with no test is an
-  Important issue. The per-task Definition of Done (`task-reviewer.md`) is the full bar per task;
+- When the plan's tasks carry Given/When/Then scenarios: does each have the proof its strategy
+  demands (`pelizzai-execute` → `references/task-cycle.md` §3, Definition of Done item 1) — for a
+  TDD/regression scenario a test named or structured after it, green, with its RED/`kills:`
+  evidence in the report? A TDD/regression scenario with no test, or a visual/static scenario without the recorded proof, is an Important issue. The per-task Definition of Done (`task-reviewer.md`) is the full bar per task;
   here, cross-check the scenarios across the whole range.
 
 Verifying the report's claims (evidence lens):

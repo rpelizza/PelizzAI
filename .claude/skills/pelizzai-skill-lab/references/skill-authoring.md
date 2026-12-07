@@ -366,7 +366,7 @@ Empirical basis: Meincke et al. 2025 — classic persuasion principles raised LL
 | **Liking** | **FORBIDDEN** — praising/pleasing produces sycophancy, not discipline |
 | **Reciprocity** | **FORBIDDEN** — "I did this for you, so…" produces sycophancy, not discipline |
 
-Hard authority belongs to discipline skills under pressure (the "YOU MUST" row above); every other skill explains the why instead of commanding, as the core principle of `pelizzai-skill-lab` says.
+Hard authority belongs to discipline skills under pressure (the "YOU MUST" row above); every other skill explains the why instead of using "YOU MUST"-style hard authority, as the core principle of `pelizzai-skill-lab` says. That restriction is about shouted authority, not about imperative phrasing: domain skills keep their rules as plain imperatives (see Writing patterns above and `domain-skill-body.md`).
 
 Ethics test before using any technique: **"would this technique serve the user's genuine interest if they understood it completely?"** If the answer is no, don't use it.
 

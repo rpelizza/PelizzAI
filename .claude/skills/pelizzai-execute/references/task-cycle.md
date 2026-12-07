@@ -87,7 +87,7 @@ Each task's briefing includes:
   task touches, and the explicit line that the full suite is not this task's job. For external APIs, ground it in Context7
   for the observed version; current official documentation is the fallback, never memory.
 - For a behavioral task, its Given/When/Then scenarios (they ride in the task text) as the source
-  of the RED tests, and the Definition of Done (§3) pasted — so the member works to the bar the
+  of the RED tests under TDD/regression (otherwise the strategy's proof, DoD item 1), and the Definition of Done (§3) pasted — so the member works to the bar the
   reviewer applies, including running the project's CI static checks on the files the task
   touched and reporting each command with its exit code.
 - Reasoning: when the task involves uncertainty, a decision, or a diagnosis, the suggested
@@ -232,9 +232,12 @@ A missing item makes Verdict 2 `No` or `With fixes` — otherwise "done" is the 
 not something a second reader can verify.
 
 ```text
-1. Scenarios: every Given/When/Then scenario of the task has a test, its RED was observed with a
-   `kills:` line (the record `pelizzai-tdd` §1 defines), and the test is green. A task without
-   scenarios (config, docs, style) skips this item and keeps the evidence its row in §2 demands.
+1. Scenarios: every Given/When/Then scenario of the task has the proof its strategy in §2 demands,
+   and that proof passes. A scenario under TDD/regression has a test whose RED was observed with a
+   `kills:` line (the record `pelizzai-tdd` §1 defines) and which is now green. A visual or static
+   scenario uses the proof its §2 row demands (minimum evidence: `pelizzai-verify` → Proof by effect), as recorded in the plan: a RED is not
+   fabricated for CSS or docs. A task without scenarios (config, docs, style) skips this item and
+   keeps the evidence its row in §2 demands.
 2. Static checks: the project's own CI static checks — lint, format, typecheck, whichever the CI
    actually runs — pass on the files the task touched. Discover them from the project's CI config,
    `pelizzai/profile.md`, or `pelizzai/data/verification-standard.md`; in source mode, from the

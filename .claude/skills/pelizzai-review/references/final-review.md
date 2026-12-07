@@ -40,8 +40,9 @@ asking only when a single plausible reading exists. Apply the quality lens + Ver
 creates no state. A Critical finding is not fixed inside the review: it becomes a new bug/tweak
 track via the router; the remaining findings are handed to the user for decision.
 
-When the user authorizes **applying** the findings, apply **all of them** — Critical, Important, and
-Minor (must/should/nice) in one consolidated dispatch, not only the Criticals; a roll-up nobody
-fixes is a silent discard. Each finding that becomes a write follows the router's route
+When the user authorizes **applying** the findings, apply the ones they authorized — **all of them**
+(Critical, Important, and Minor: must/should/nice) unless they scoped the authorization — in one
+consolidated dispatch, not only the Criticals; a roll-up nobody fixes is a silent discard, and a
+finding the user excluded stays excluded. Each finding that becomes a write follows the router's route
 (quick-fix/tdd/debugging) and, after the fixes, **reopen the review** over the new content — "I
 already reviewed before the fix" does not count.

@@ -213,9 +213,9 @@ not create a metadata-only commit** (`chore: start task <slug>`): the cursor is 
 git-ignored, so it is never staged or committed — not in a setup commit, not in Task 1's commit.
 Only when `collaboration-mode: team` is set in `pelizzai/profile.md`, create
 `pelizzai/data/tasks/<slug>/task.md` (in plan tracks with `kickoff` and `commit-strategy` still `pending`, which the post-plan gate
-fills in; in direct tracks with the ratified values, since Task 1's commit creates it) and the initial `claim` event alongside the
+fills in; in direct tracks with the ratified values, since the branch's first commit creates it) and the initial `claim` event alongside the
 first write on the branch and include them (by exact path, never `git add -A`) in the branch's first
-commit — except for a spike, which creates neither and stays off the board (it commits nothing; if
+commit (which commit that is in a direct track: team-record, "Commit and push discipline") — except for a spike, which creates neither and stays off the board (it commits nothing; if
 it becomes implementation, the new task is born with both in its first commit); recommending an
 early push for visibility still requires confirmation (see
 [team-record.md](../pelizzai-continuity/references/team-record.md)). In `solo` mode (or when

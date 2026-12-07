@@ -168,8 +168,8 @@ make the plan uniform.
 **Behavioral tasks carry Given/When/Then scenarios.** A task that changes observable behavior
 lists one scenario per behavior the user can observe, plus one per condition or failure path that
 changes the result. The scenario is the shared contract of three readers: the plan states it, the
-implementer turns it into a RED test named and structured after it (`pelizzai-tdd` owns RED and
-`kills:`), and the reviewer checks it as a line of the checklist — so none of them has to guess
+implementer turns it into a RED test named and structured after it under TDD/regression (`pelizzai-tdd` owns RED and
+`kills:`; otherwise the strategy's proof, per `pelizzai-execute` → `references/task-cycle.md` Definition of Done item 1), and the reviewer checks it as a line of the checklist — so none of them has to guess
 what "works" means. Config, docs, style, and characterization tasks keep their static/validate
 strategy and need no scenarios; do not invent Given/When/Then for them. A scenario that cannot be
 written without deciding behavior the spec does not state is a decision gap: take it to

@@ -51,7 +51,7 @@ failure mode (trigger tests: 3 runs out of 4). Knowing the answer does not skip 
 where the classification becomes a recommendation the user can see and adjust at the kickoff gate, and
 where exactly one head skill and the overlays are chosen.
 
-**Every new request goes through the router again, in any turn** — even after a finished task in this session, a read-only answer, or an unrelated earlier route: each request needs its own route, and skipping the hop is how later turns mutate the product without one. What counts as a new request, and what stays the same task, is defined in `pelizzai-router`.
+**Every new request that falls in branches 2–4 goes through the router again, in any turn** (a conceptual question with no project context still gets a direct answer, branch 1) — even after a finished task in this session, a read-only answer, or an unrelated earlier route: each request needs its own route, and skipping the hop is how later turns mutate the product without one. What counts as a new request, and what stays the same task, is defined in `pelizzai-router`.
 
 ## Understand the goal
 

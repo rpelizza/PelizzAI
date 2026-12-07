@@ -17,9 +17,10 @@ principles below and the pattern catalog, and say what changed in one short bloc
 with a real voice still sounds like the same person afterward. The change summary speaks the conversation's language (the edited text keeps its own). For example:
 
 ```text
+Notes:  deploy time went from 40 minutes to 4 after the pipeline change.
 Before: It's worth noting that our new pipeline significantly improves efficiency.
 After:  The new pipeline cut deploy time from 40 minutes to 4.
-Summary: cut the throat-clearing opener; replaced "improves efficiency" with the figure from your notes.
+Summary: cut the throat-clearing opener; replaced "improves efficiency" with the figure from the notes you supplied.
 ```
 
 **Detect.** Asked whether a text reads as AI, or to audit without rewriting: name each pattern

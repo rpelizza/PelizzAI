@@ -434,10 +434,9 @@ where executable behavior exists, and does not become theater for Markdown or co
 | UI, responsiveness, visual interaction | visual + functional | app running, states and viewports, frontend-overlay QA |
 | docs, prompts, policies, static artifact | static / scenario | lint, render, link/schema/grep, or a consumption scenario |
 
-A task that changes behavior carries Given/When/Then scenarios in the plan; each one becomes a RED
-test and a line of the reviewer's checklist. Each task also has a Definition of Ready (checked
-before it is dispatched) and a Definition of Done (checked by the review): every scenario tested
-with an observed RED and green, the project's own CI static checks passing on the touched files,
+A task that changes behavior carries Given/When/Then scenarios in the plan; each one becomes a line of the reviewer's checklist. Each task also has a Definition of Ready (checked
+before it is dispatched) and a Definition of Done (checked by the review): a behavioral scenario has
+the proof its strategy demands (an observed RED and green under TDD, the recorded visual or static proof otherwise), the project's own CI static checks passing on the touched files,
 no new TODO, debug output, or dead code, and both review verdicts approved.
 
 Each task receives a fresh briefing with constraints, domain skills, overlays, and expected
@@ -594,9 +593,10 @@ In `collaboration-mode: team`:
   whether another remote branch already claims the same `<slug>`. If so, it shows the owner or
   competing handoffs, the branch, and recent activity, and asks how to proceed. Pushing early after
   a claim or handoff is recommended and confirmed per task, but only with `commit-strategy:
-  granular`. With `squash-final` the task appears on the board only at the final push, and a
-  handoff that needs a push (another clone) asks you to switch the task to `granular` first, or
-  waits until after the squash.
+  granular`. With `squash-final` and no earlier push the task never appears on the board
+  (closeout removes its record before the final push), so choose `granular` when others need to see
+  it; a handoff that needs a push (another clone) asks you to switch the task to `granular` first,
+  and if you decline, the task stays with the current owner until delivery.
 - **Structured handoffs and teammate resumption:** a `handoff` event records `from`/`to`, SHAs,
   phase, pointers to ratified decisions, open items marked `decide: human`, secret-free off-Git
   state, and the first resume command. Git ancestry determines which handoff supersedes an earlier
@@ -702,9 +702,9 @@ flowchart TD
     LED["ledger in<br/>data/review-domain-skills.md"] --> NUD{"10 commits<br/>or 10 days?"}
     NUD -- "yes" --> PROP["proposes a review<br/>warns ONCE, never blocks"]
     PROP --> READ["reads the current skill and changes only<br/>what the version or the pattern requires"]
-    READ --> DIFF["shows the diff BEFORE writing"]
+    READ --> DIFF["shows the checked diff BEFORE it is final"]
     DIFF --> APR{"scoped standing authorization<br/>or explicit approval for this diff?"}
-    APR -- "yes" --> W["writes, preserving<br/>your customizations"]
+    APR -- "yes" --> W["commits, preserving<br/>your customizations"]
     APR -- "no" --> SKIP["keeps it as is"]
 ```
 
@@ -725,7 +725,7 @@ new project, rules start as `decision:` and gain a `source:` once code implement
 
 A skill is created or changed in the working tree, then checked by an **independent fact check**: a
 clean-context subagent opens each rule's marker and reports supports, does not support, or no
-marker. Only after your approval does it travel in the commit with its catalog entry and ledger row.
+marker (when delegation is unavailable it runs inline and is labelled "not independent" at the approval gate). Only after your approval does it travel in the commit with its catalog entry and ledger row.
 During a task, the reviewer flags a diff that contradicts a skill's rule; you decide whether to
 update the skill (checked and committed with the task) or leave a pending divergence in the ledger.
 Retiring a skill is always proposed, needs your approval, and is recorded in the ledger with the

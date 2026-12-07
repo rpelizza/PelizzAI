@@ -30,7 +30,7 @@ the same `--only` to `--check` and `--remove` — never batch-install what was n
 not hand-edit the platform settings for a subset the installer already handles in its canonical
 form. `--only` is additive (it does not drop a hook the user had already accepted), bare `--check`
 is an inventory in which a deliberate partial install is not a failure, and `--check --only <ids>`
-turns into a turnstile that requires exactly those hooks. The installer merges
+turns into a turnstile that requires those hooks to be registered (it checks presence, not exclusivity: other hooks may be registered too). The installer merges
 `.claude/settings.json` (Claude) or `.codex/hooks.json` (Codex) without overwriting existing
 hooks/permissions and is idempotent. Codex uses a native `apply_patch` matcher and resolves scripts
 from the active Git root, including when the session starts in a subdirectory. Install at the Git

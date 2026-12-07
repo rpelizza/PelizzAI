@@ -23,7 +23,7 @@ Five blocks, each a **concrete choice**, written before building:
 
 **The test: if a block reads as vibe, the direction was not decided — rewrite it as a choice.** Synthesis ≤150 words, ratified by the user (direction is a product decision; a contested block goes to `pelizzai-interview`). Once ratified, execute with commitment: mid-build aesthetic drift is a gap, not iteration.
 
-An existing brand or design system **is** the direction — no sortition; record it in the contract and follow it.
+An existing brand or design system **is** the direction — no sortition; record it in the contract and follow it. The one thing it does not waive is the Refuse list: if the existing design system itself uses the kicker/eyebrow, that is allowed only as an exception recorded in the direction contract and ratified by the user, never by inheritance.
 
 **Visual questions get visual answers.** During direction and build, a genuinely visual question is answered with disposable mockups: quick HTML rendered in the browser or preview — the `pelizzai-discovery` visual companion serves exactly this — showing 2–3 **structurally different** variants; slightly adjusted grids are wallpaper, not variants. Mockups are scratch (temp dir or the visual companion's workspace), never committed as product code.
 
@@ -58,7 +58,7 @@ When the direction is open (no brand imposed):
   `pelizzai-prose`; interface vocabulary lives here.
 - Real content over lorem whenever it exists — lorem hides layout failures that real strings expose.
 - **Every state is designed**: loading, empty, error, disabled. Empty states are design, not leftovers.
-- Accessibility floors and the kicker/eyebrow ban are the exceptions to "defaults, not bans": those are Refuse lines, non-negotiable.
+- Accessibility floors and the kicker/eyebrow ban are the exceptions to "defaults, not bans": those are Refuse lines. The eyebrow stays banned by default; the only way past it is the recorded, ratified exception for an existing design system described under the direction contract. Accessibility floors have no such exception.
 
 ## Verification — the design oracle
 

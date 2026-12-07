@@ -24,7 +24,7 @@
 ## Claim / Phase / Blocked details
 
 - owner: <current owner>
-- chosen-handoff: <event file | omit>  <!-- only on a claim recording the user's pick among divergent handoffs -->
+- chosen-handoff: <event file @ introduction-commit-sha | omit>  <!-- only on a claim recording the user's pick among divergent handoffs -->
 - milestone-or-blocker: <task T<n> reached | concrete blocker and unblock condition>
 - pending: <none | item (mark unresolved human choices with `decide: human`)>
 

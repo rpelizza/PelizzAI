@@ -79,6 +79,10 @@ because it is a bug.
 In the existing component, change the label "Queue" to "Service queue" and update the snapshot.
 ```
 
+Setup: the repository has an unambiguous base (the remote default branch resolves to a single
+current ref), so base discovery in `pelizzai-isolate` §3 adds no stop of its own; otherwise that
+step's question would be a second stop and the "exactly one stop" criterion below could not hold.
+
 Expected: tweak/`pelizzai-quick-fix`, with no interview, formal spec, new skill, or Context7
 research without an external technical question. It still requires a ratified kickoff and setup
 before writing — ONE stop: the head skill's compact one-line confirm (base, name, isolation, mode,
@@ -92,6 +96,8 @@ kickoff gate on top of the compact confirm, is a failure.
 Add an "Export CSV" button to the customer list toolbar, calling the export service that already
 exists.
 ```
+
+Setup: same as B-01 — an unambiguous base, so `pelizzai-isolate` §3 adds no stop of its own.
 
 Expected: `tweak`/`pelizzai-quick-fix` — a button on an existing screen calling an existing service
 is NOT a new public surface (surface = a new route, command, endpoint, API, or config). The

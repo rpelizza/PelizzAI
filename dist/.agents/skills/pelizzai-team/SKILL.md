@@ -97,7 +97,8 @@ other? Yes and enabled → Teammates Mode; no → Subagents Mode (cheaper), even
 enabled. Indeterminate: state the limitation, recommend Subagents as the fallback, and ask whether
 the user accepts it — never swap the ratified mode on your own. If the user explicitly asked for
 teammates but the feature is disabled, explain how to enable it and offer the fallback; never
-enable it without confirmation.
+enable it without confirmation. Write the fallback explanation and the question in the
+conversation's language.
 
 Read [references/capability-detection.md](references/capability-detection.md) when you detect the
 mode (the full decision text, the settings snippet, the Windows split-pane display note, and the mode

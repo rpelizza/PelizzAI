@@ -197,7 +197,7 @@ Always:
 [ ] Original oracle re-run and green.
 [ ] `grep`/`rg "\[DEBUG-"` finds no instrumentation from this session.
 [ ] Prototypes and experimental changes removed.
-[ ] Diff contains only the fix, its proof, and the ratified incident entry.
+[ ] Diff contains only the fix, its proof, and the incident entry when ratified (a decline is the `incident: declined <cause>` line in the commit message, not a file).
 [ ] Confirmed cause — the winning hypothesis — recorded in the COMMIT MESSAGE of the fix.
 [ ] Incident candidate proposed before the review (consumer) — a ratified entry rides in the fix's commit; a decline is recorded.
 ```

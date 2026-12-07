@@ -110,7 +110,7 @@ Sub-case rules live in `references/`; read the one that matches the task:
 
 - [references/backend.md](references/backend.md) — read when the task touches a backend (input validation, integrations, idempotency, route/service tests).
 - [references/docker-infra.md](references/docker-infra.md) — read when the task touches Docker, images, or infrastructure.
-- [references/shell-windows.md](references/shell-windows.md) — read when the task runs shell commands on Windows/PowerShell (POSIX-to-PowerShell equivalents).
+- [references/shell-windows.md](references/shell-windows.md) — read when the task runs shell commands on Windows/PowerShell, and also when you WRITE PowerShell commands or scripts, even on a non-Windows host (POSIX-to-PowerShell equivalents).
 
 ## Anti-patterns
 

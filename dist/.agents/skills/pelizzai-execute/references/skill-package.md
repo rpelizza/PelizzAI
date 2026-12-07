@@ -29,7 +29,9 @@ their gates into the briefing.
    subagents/team the implementer has an isolated context, and a rule the coordinator read but
    did not paste never reaches the code. Most of them are about HOW YOU PROVE something works,
    which is what a task under time pressure gets wrong first. Source mode: no consumer runtime —
-   use the repo's own rules and do not create `pelizzai/` for this.
+   use the repo's own rules and do not create `pelizzai/` for this. Consumer with no
+   `pelizzai/data/learnings.md` (for example the bootstrap was declined): the briefing states "no
+   active rules" and the request proceeds without creating the declined artifacts.
 2. Read `overlays:` in the state/execution record and complement from the observed effect/surface.
 3. Inline: load domain + overlays. Subagents/Team: PASTE their operational points into the briefing.
 4. Propagate the same package to the reviewer; they must judge UI/security/docs requirements too.

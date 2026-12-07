@@ -134,8 +134,10 @@ coordinator reads the diff's signals, not the author's report, to decide.
 Paste the lens text into the `{LENSES}` slot of the dispatched template (`task-reviewer.md` per
 task, `code-reviewer.md` on the final range — never `spec-reviewer.md`, and on the final range the
 blind spec lens is re-run over the new HEAD with no fix delta), or write `none — no signal`. A lens that applies to part of the diff is
-pasted whole and the reviewer scopes it. The table is the dispatch index; each lens file details its
-signals and what to look for.
+pasted whole and the reviewer scopes it. The table is the dispatch index and summarizes the signals;
+the authoritative list is the "Signals that trigger it" section of each lens file (it also covers,
+for example, a call that crosses a process or the network, or a change in how existing data is read,
+interpreted, or defaulted), so read that section before deciding a lens does not apply.
 
 ---
 
@@ -227,7 +229,7 @@ review as long as it stays trivial.
 
 Read [references/final-review.md](references/final-review.md) for the reuse exception's full
 conditions, how the range includes its documents, the standalone change review, the standalone
-review track, and applying the findings (all of them, in one consolidated dispatch).
+review track, and applying the findings (the ones the user authorized — all by default — in one consolidated dispatch).
 
 Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP): open no gate here; escalate to the coordinator.
 

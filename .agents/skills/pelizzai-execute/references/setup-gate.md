@@ -105,7 +105,7 @@ contract; project defaults live in `pelizzai/profile.md` §Ratified execution de
 Rules: every option, recommendation, question, and confirmation of this gate is emitted in the
 conversation's language (identifiers verbatim). The mode offers only options proven feasible by
 the capability check; explain a relevant unavailable option once. **Squash-final only on explicit user request**; in `collaboration-mode: team`, when it is chosen,
-tell the user once that the task will appear on the board only at the final push (team record,
+tell the user once that, with no earlier push, the task will not appear on the board at all (closeout removes its record before the final push), and that `granular` is the choice for visibility (team record,
 "Commit and push discipline"). The plan's content (the
 WHAT) was already approved at the previous edge; this gate ratifies the HOW without hiding
 several decisions behind a single "ok". Silence and recommendation do not count as an answer. Do

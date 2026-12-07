@@ -14,7 +14,7 @@ Format: **Verify** (how to check, preferably measured in a rendered browser) / *
   Verify: computed `font-size` / `letter-spacing` on the largest heading. Refuse: hero text beyond 6rem or crushed tracking.
 - **Line-height** ≈1.5 for body, ≈1.1–1.2 for display.
   Verify: computed values. Refuse: single-spaced body text.
-- **BAN — kicker/eyebrow labels above headings** (the small all-caps label over a title). This one is a real ban, not a default: it is the single strongest marker of converged AI layouts.
+- **BAN — kicker/eyebrow labels above headings** (the small all-caps label over a title). This one is a real ban, not a default: it is the single strongest marker of converged AI layouts. The only way past it is the exception for an existing design system that `SKILL.md` describes (recorded in the direction contract and ratified).
 
 ## Color
 

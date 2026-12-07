@@ -80,7 +80,7 @@ The post-plan setup gate presents this list: the already-ratified ones (spec/des
 
 _If self-contained, write `none`._
 
-**Scenarios (Given/When/Then)** — for a task that changes observable behavior; any other task writes `not applicable — [its strategy]`. Each scenario becomes one RED test and one line of the reviewer's checklist (rule in `pelizzai-plan`):
+**Scenarios (Given/When/Then)** — for a task that changes observable behavior; any other task writes `not applicable — [its strategy]`. Each scenario becomes one RED test (under TDD/regression; otherwise the strategy's proof, `task-cycle.md` Definition of Done item 1) and one line of the reviewer's checklist (rule in `pelizzai-plan`):
 
 - Scenario: [one observable behavior, one line]
   - Given [starting state]
@@ -92,7 +92,7 @@ _If self-contained, write `none`._
 - Predominant effect: [behavior | refactoring | config/IaC/migration | visual UI | documentation]
 - Implementation: [TDD red→green | characterization on green | validate/plan/dry-run | pelizzai-interface + visual QA | static check]
 - Oracle: [what proves the result]
-- Command(s): `[complete canonical commands; the test command scoped to this task's paths]`
+- Command(s): `[complete canonical commands; the strategy's proof command scoped to this task's paths]`
 - Expected evidence: [exit code, delta, visual state, or exact output]
 - Rollback: [when applicable; otherwise, `not applicable`]
 - Review depth: [which checks the task reviewer should actually run] — [justification by risk/surface]
@@ -103,7 +103,7 @@ _If self-contained, write `none`._
 [ ] objective and out of scope
 [ ] files and interfaces
 [ ] scenarios (behavioral task) or `not applicable`
-[ ] test command scoped to the touched paths
+[ ] the strategy's proof command scoped to the touched paths (a general command when there is no per-file selection; `not applicable — <static check>` allowed)
 [ ] domain skills and overlays
 [ ] no open decision (every material choice is in `## Technical decisions in this plan`)
 ```

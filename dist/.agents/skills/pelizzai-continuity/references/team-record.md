@@ -40,8 +40,9 @@ pelizzai/data/tasks/<slug>/
   `kickoff: pending` and `commit-strategy: pending`, because the post-plan gate ratifies them
   afterwards; after the gate, `pelizzai-execute` writes the ratified values into `task.md` and the
   edit travels in Task 1's commit by exact path, never in a metadata-only commit. In direct tracks
-  (compact confirm, no gate) `task.md` is created in Task 1's commit already carrying the ratified
-  values. `task.md` is the one editable file here:
+  (compact confirm, no gate) `task.md` is created already carrying the ratified values, in the
+  checkpoint commit before Task 1 when one exists (for example a worktree's stamped history file),
+  otherwise in Task 1's commit. `task.md` is the one editable file here:
   it is fixed metadata, while events stay immutable. A teammate reads `kickoff` and
   `commit-strategy` from `task.md`, never from a `phase` event.
 - **Writing events** ([templates/team-event.md](../templates/team-event.md)): name every new file
@@ -61,7 +62,8 @@ pelizzai/data/tasks/<slug>/
 - **Exact paths only:** stage task records and events by exact path (`git add -- pelizzai/data/tasks/<slug>/...`), never `git add -A`.
 - **First commit of the branch:** `task.md` and the initial `claim` event are created alongside the
   first write on the task branch and committed together with that first commit (the planning
-  checkpoint in plan tracks, or Task 1's commit in direct tracks) — avoiding empty setup commits.
+  checkpoint in plan tracks; in direct tracks the checkpoint commit before Task 1 when one exists,
+  e.g. a worktree's stamped history file, otherwise Task 1's commit) — avoiding empty setup commits.
 - **Spikes stay off the board:** a throwaway spike in `team` mode creates no `task.md` and no
   `claim`, and the board (which lists only tasks that commit) never shows it. If the spike becomes
   implementation, that new task is born like any other, with `task.md` and the initial `claim` in
@@ -81,17 +83,22 @@ pelizzai/data/tasks/<slug>/
   Recommend the push and wait for explicit confirmation — pushing is an external action and never
   runs automatically. With `squash-final` there is no early push: the final validation
   (`pelizzai-execute` → `references/final-validation.md`) stops `squash-final` on an already
-  published branch, and a force push is never the way out. The claim then becomes visible only at
-  the final push, and the harness tells the user once, when `squash-final` is ratified, that the
-  task will not appear on the board until then. Why not force granular in team mode: the commit
-  strategy is the user's decision, and the board delay is a cost they can accept knowingly.
+  published branch, and a force push is never the way out. Closeout removes
+  `pelizzai/data/tasks/<slug>/` before the destination, so the final push carries no active
+  record: with `squash-final` and no earlier push the task never appears on the board at all. The
+  harness tells the user once, when `squash-final` is ratified, that the task will stay off the
+  board and that whoever needs visibility chooses `granular` at the gate. Why not force granular
+  in team mode: the commit strategy is the user's decision, and the missing visibility is a cost
+  they can accept knowingly.
 - **Handoff under `squash-final`:** a handoff the receiver can only get through a push (another
   clone) conflicts with `squash-final`, because any push stops the final squash. The harness
   explains that and asks the user to switch the task to `granular` before the push. The switch is
   recorded in `task.md` (`commit-strategy`) and in the local cursor, and travels with the handoff
-  commit. If the user declines, the handoff waits until the squash is done and before the seal, so
-  the handoff event is part of the validated content. Pushing with only a warning, or banning
-  handoffs under `squash-final`, are not options.
+  commit. If the user declines, the task stays with the current owner until delivery: a cross-clone
+  handoff is possible only with `granular`, because a handoff placed after the squash would sit
+  outside the validated content and one inside the squash commit could not reach another clone
+  before the final push. Pushing with only a warning, or banning handoffs under `squash-final`, are
+  not options.
 
 ## Reading the board without a CLI
 
@@ -139,7 +146,9 @@ identifies the work being handed over; the commit adding the event establishes i
 
 Keep every handoff that no other handoff provably supersedes. B supersedes A when their introduction
 commits are distinct and `git merge-base --is-ancestor <A> <B>` succeeds. When candidates live on
-separate refs, merge both sides of the history first, so the comparison sees them together. Two files added in one
+separate refs, compare them without integrating anything: fetch the refs and run
+`git merge-base --is-ancestor <A> <B>` across them. A board query never merges or changes the
+working tree. Two files added in one
 commit have equal standing; divergent commits can also leave several candidates. Missing history
 or a Git error leaves unproven comparisons open. Neither timestamps nor the listing order decide.
 
@@ -163,7 +172,10 @@ descends from the candidates settles the selection on the named handoff, for the
 double-claim check, and resumption alike; without it those readers would keep seeing divergent
 candidates. After the user picks one of several divergent handoffs, record the
 choice as a new `claim` event that names the new `owner` and the chosen handoff in a
-`chosen-handoff: <event file>` field. Its introduction commit descends from both handoffs, so by
+`chosen-handoff: <event file> @ <introduction-commit-sha>` field: the path alone is ambiguous,
+because two divergent legacy handoffs may share one, so selection reads the pair. The claim must be
+committed on a tip that contains both handoffs; reaching that tip (integrating the refs) is part of
+the resuming task, never of a board query. Its introduction commit then descends from both handoffs, so by
 the ancestry rule above it supersedes them and later resumes do not ask again. The claim travels in
 the next task commit; there is no separate `resolve` event type, since a claim already means
 "someone took this over".

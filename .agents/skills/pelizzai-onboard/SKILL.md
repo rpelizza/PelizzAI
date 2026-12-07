@@ -301,9 +301,11 @@ asked only for bootstrap/design, stop at the approved scope.
 
 Hooks are opt-in and separate. Identify the actual host (`claude` or `codex`) first. On a
 consumer's first mutating interaction, run `node scripts/install-hooks.mjs --platform <host>
---check` in read-only mode. If absent, offer the **opt-in hooks** — **one by one, with
+--check` in read-only mode. A bare `--check` exits successfully even when no hook is registered, so
+decide what to offer from the `not registered (opt-in, not a failure): ...` list it prints, not from
+the exit status. For the hooks on that list, offer the **opt-in hooks** — **one by one, with
 confirmation; never impose** — explaining
-the effect of each. Do not reopen the offer once the check passes.
+the effect of each. Do not reopen the offer once the user has answered each listed hook (or the opt-in list is empty).
 
 Read [references/hooks.md](references/hooks.md) when offering or installing hooks: the four hooks and their effects,
 the installer flags (`--only`, `--check`, `--remove`), the Codex/Claude specifics, and the

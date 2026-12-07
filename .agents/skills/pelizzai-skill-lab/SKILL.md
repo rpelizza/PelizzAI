@@ -174,7 +174,7 @@ Triggered in `bootstrap-write`, after `pelizzai-onboard` has mapped the context 
    Members follow the body standard and the template (`references/domain-skill-body.md`).
    DISJOINT PATHS: each member writes ONLY its own candidate's file, one writer per file. No
    member touches the catalog, the ledger, the generated mirrors, or the manifest — those are the
-   coordinator's, serially, in 5.5.
+   coordinator's, serially, in 5.7.
 4. For each skill: follow the authoring rules and validate the frontmatter. CONSUMER ONLY: record
    it in the catalog and the ledger (including the origin: repo-scan or interview). In source mode
    the same facts go to the native execution record — no file under `pelizzai/`.
@@ -184,14 +184,15 @@ Triggered in `bootstrap-write`, after `pelizzai-onboard` has mapped the context 
    task. Write the catalog `pelizzai/domain-skills.md` — its existence marks the bootstrap as
    complete. See Templates. In source mode this step does not run: there is no catalog, no ledger,
    and nothing marks a consumer bootstrap.
-5.5. SERIAL, COORDINATOR ONLY, after every member has returned: run the sync ONCE for the whole
-   batch (§Mandatory sync as part of the edit), plus `--update-manifest` before `--check` when a
-   core skill was created in the source repo. Never let members sync in parallel — concurrent runs
-   regenerate the same mirrors and leave divergent hashes.
-5.7. FACT CHECK, per skill, before presenting: dispatch the independent fact check (Lifecycle in
-   `references/domain-skill-maintenance.md`) — a clean-context subagent that opens each rule's
-   origin marker. A rule that is not supported goes back to its author; nothing unverified is
-   presented as final.
+5.5. FACT CHECK, per skill, before the sync and before presenting: dispatch the independent fact
+   check (Lifecycle in `references/domain-skill-maintenance.md`) — a clean-context subagent that
+   opens each rule's origin marker. A rule that is not supported goes back to its author; nothing
+   unverified is presented as final. It runs first so corrections land before the single sync
+   instead of forcing a second one.
+5.7. SERIAL, COORDINATOR ONLY, after every member has returned and the fact check passed: run the
+   sync ONCE for the whole batch (§Mandatory sync as part of the edit), plus `--update-manifest`
+   before `--check` when a core skill was created in the source repo. Never let members sync in
+   parallel — concurrent runs regenerate the same mirrors and leave divergent hashes.
 6. Offer to install the cadence hook (opt-in; see `references/domain-skill-maintenance.md`).
 7. Present the user the catalog of created skills, with diff and validation — nothing is final
    without their sign-off. Ask for a new decision only for scope/content not covered by the
@@ -227,16 +228,15 @@ in a task, and a recurring finding also trigger an update proposal.
 <HARD-GATE>
 **Refresh never overwrites blindly**, because the project's customizations in a skill are the part no re-read of the docs can recover. When updating an existing skill: read the current skill,
 change **only** what the new version/pattern requires, **preserve the customizations** the project
-added, and **show the diff to the user BEFORE writing**. Each skill must be covered by explicit approval or the bounded standing authorization in
+added, and **show the diff to the user BEFORE it becomes final**. Each skill must be covered by explicit approval or the bounded standing authorization in
 `references/domain-skill-maintenance.md`; never infer it from approval of another skill. Recreating a skill from scratch on top of another is
-forbidden. In the domain-skill lifecycle, "before writing" means before the change becomes final
-(committed): the edit may sit in the working tree for the independent fact check, the user sees the
+forbidden. In the domain-skill lifecycle, "before it becomes final" means committed: the edit may sit in the working tree for the independent fact check, the user sees the
 checked diff, and without approval the edit is reverted.
 </HARD-GATE>
 
 An update follows **detect → diff → validate → check authorization → apply → record**.
 Unbounded hands-free rewriting is unsupported. In an
-edit the user already requested, the proposal is the diff itself: show it before writing, within
+edit the user already requested, the proposal is the diff itself: show it before it is committed, within
 the requested scope, without reopening the authorization they just gave.
 
 In a CONSUMER, editing the BODY of a domain skill opens the review of its catalog entry in the
@@ -317,8 +317,8 @@ Once a skill is ready, you can **optimize the `description`** to improve trigger
 2. AUTHORING: capture the intent → gather evidence → proportional baseline → write the minimal
    skill → validate/forward-test → record in catalog and ledger when it is a domain skill.
 3. BOOTSTRAP: generously enumerate the true candidates → CONFIRM the list with the user
-   (gate 2.5) → write in parallel (team; a subagent when there is just one) → fact check → sync roots →
-   catalog → seed the ledger → final user acceptance.
+   (gate 2.5) → write in parallel (team; a subagent when there is just one) → catalog and ledger entries
+   (seed the ledger) → fact check → sync roots → final user acceptance.
 4. MAINTENANCE: detect the axis (version/history/adoption) → version/rework read the existing
    skill and change only what is needed; adoption PROPOSES creating the new stack's skill
    (context7/current official docs) → confirm when the proposal is proactive → validate

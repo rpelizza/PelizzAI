@@ -1,6 +1,6 @@
 ---
 name: pelizzai-merge-recovery
-description: "Resolve git merge or rebase conflicts. Use when a merge or rebase stops with 'CONFLICT (content)', conflict markers in files, or the user says 'resolve the conflicts'. Preserves the intent of both sides; never aborts on its own — an unresolvable conflict escalates to the user."
+description: "Resolve git merge or rebase conflicts. Use when a merge or rebase stops with 'CONFLICT (content)' or another conflict git does not label that way (modify/delete, unmerged paths in `git status`), conflict markers in files, or the user says 'resolve the conflicts' or 'continue the rebase'. Preserves the intent of both sides; never aborts on its own — an unresolvable conflict escalates to the user."
 ---
 
 # PelizzAI Merge Recovery
@@ -22,7 +22,8 @@ description: "Resolve git merge or rebase conflicts. Use when a merge or rebase 
    - Incompatible, and the ratified goal of the merge decides it: pick the side the goal requires,
      and record that choice and why.
    - Incompatible, and the goal does not decide it: stop and escalate with both options and a
-     recommendation. Picking a side here changes behavior, scope, or risk, which the user ratifies.
+     recommendation, in the conversation's language. Picking a side here changes behavior, scope, or
+     risk, which the user ratifies.
    Do not invent behavior that was on neither side. If the intent cannot be preserved safely
    (fundamentally incompatible sides, insufficient context), do not force it: escalate with the
    options, including aborting (`--abort`) and starting over with more context. The abort is the
