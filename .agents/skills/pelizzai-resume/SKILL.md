@@ -27,18 +27,36 @@ git stash list
 Read `project`, `branch`, `base-ref`, `base-sha`, `validated-head`, `confirm`, `isolation`,
 `worktree-path`, `phase`, the progress, and `next` from the consumer `state.md` or the native
 execution record. While a worktree exists, the cursor copy inside `worktree-path` is the live one
-and the main checkout's copy may lag (provisional arrangement, see `pelizzai-isolate` §5). Missing
-state in source mode is normal. Separate:
+and the main checkout's copy may lag (see `pelizzai-isolate` §5). Only
+when `collaboration-mode: team` is set in the consumer's `pelizzai/profile.md`, also inspect
+`pelizzai/data/tasks/<slug>/task.md` and its latest event/handoff file on the branch (ignored in
+`solo`/absent mode and source mode; full contract in
+[team-record.md](../pelizzai-continuity/references/team-record.md)). Missing state in source mode
+is normal. Separate:
 
 | Class | Example | Conduct |
 | --- | --- | --- |
 | wrong directory | record points to a valid worktree, but the command ran in the main repo | switch to the correct path; zero writes |
 | lagging cursor | Git/commits are coherent and the record lost progress | reconcile only the record, with evidence |
+| teammate handoff | (`team` mode only) branch carries `pelizzai/data/tasks/<slug>/` with a `handoff` event; local `state.md` is missing or belongs to another task | reconstruct local `state.md` inheriting task decisions; confirm only machine/account-local items |
 | recoverable WIP | dirty working tree on the correct branch | preserve and resume; no reflexive stash |
 | divergent identity | branch/path/base do not match and the WIP's origin is uncertain | human decision after inventory |
 | risk of loss / rewritten history | commits vanished, refs changed, dirty orphaned worktree | preserve refs/WIP and escalate |
 
 If it is a directory false alarm, fix the context and return to the router without touching the record.
+
+**Teammate handoff (`collaboration-mode: team` only).** When a consumer with `collaboration-mode:
+team` lands on a branch carrying `pelizzai/data/tasks/<slug>/` with a `handoff` event while local
+`pelizzai/data/state.md` is missing or belongs to another task (if another unfinished local task is
+active in `state.md`, confirm before overwriting it), reconstruct local `pelizzai/data/state.md`
+from `task.md`, the latest `handoff`, and Git. Inherit task decisions without re-asking (`slug`,
+`track`, `lane`, `branch`, `base-ref`, `base-sha`, `spec`, `plan`, technical decisions, accepted
+risks, progress, `commit-strategy`, and `kickoff: ratified <YYYY-MM-DD>` so writegate Rule B
+recognizes the ratified kickoff). Hand off to confirm only machine/account-local items —
+`isolation`, `execution-mode` (filtered by local capabilities), and `role-models` — and route any
+pending item marked `decide: human` to `pelizzai-interview` (see
+[team-record.md](../pelizzai-continuity/references/team-record.md)). Skipped in `solo` and source
+mode.
 
 **Delivery in `delivered` on resumption.** Entry condition: state shows `phase: delivered`. The task was sealed and its destination executed, so this is not WIP divergence. Follow `pelizzai-execute` `references/delivery-seal.md`, "Reconciliation of the previous delivery", which owns the check (`confirm:` against git, read-only), the `done` stamp, the failed-delivery case, and the source-mode variant; do not restate it here.
 
@@ -75,6 +93,11 @@ Use a safe default when unambiguous:
   `base-ref` makes that branch MANDATORY, with its atomic recovery — never a field-only update
   that frees the cursor past the migration and the write-back;
 - active record points to a valid worktree → run from there;
+- `teammate handoff` in `collaboration-mode: team` (clean working tree, valid `task.md` + `handoff`
+  event, no conflicting unfinished local task in `state.md`) → reconstruct local
+  `pelizzai/data/state.md` inheriting task decisions and hand off to confirm only `isolation`,
+  `execution-mode`, and `role-models` (and close any `decide: human` pending items via
+  `pelizzai-interview`);
 - coherent WIP **outside** a mid-plan resumption (standalone tweak/bug on the right branch) →
   resume in place.
 
@@ -119,8 +142,11 @@ makes necessary:
 
 - be on a safe, non-protected branch; if needed, use `pelizzai-isolate` without losing the
   rescue ref;
-- consumer: a cursor-only recovery is a local file write — the cursor is git-ignored, so it is never
-  staged and produces no commit;
+- consumer: a cursor-only recovery (including reconstructing local `pelizzai/data/state.md` from a
+  teammate handoff in `collaboration-mode: team`) is a local file write — the cursor is git-ignored,
+  so it is never staged and produces no commit; an optional `claim` event updating `owner` in `team`
+  mode travels in the next task commit per
+  [team-record.md](../pelizzai-continuity/references/team-record.md);
 - source mode: update only the native execution record; do not create state or a cursor commit;
 - if legitimate WIP will also be consolidated, return it to the normal lifecycle for
   review/proof/commit; do not mix unreviewed content into a “recovery commit”.

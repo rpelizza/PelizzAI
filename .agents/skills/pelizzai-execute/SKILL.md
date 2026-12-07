@@ -117,6 +117,12 @@ does not change the profile; changing the policy requires separate confirmation 
 In source mode, use the native execution record as the task's memory, never as inherited
 authorization.
 
+**Teammate handoff (`collaboration-mode: team` only).** On resumption from a teammate handoff via
+`pelizzai-resume`, recap items 0 (technical decisions) and 3 (`commit-strategy`) from the versioned
+task record without re-asking, and ask only machine/account-local items 1 (`isolation`), 2
+(`execution-mode`), and 4 (`role-models`) — see [team-record.md](../pelizzai-continuity/references/team-record.md).
+Skipped in `solo` and source mode.
+
 **Applying the isolation — invoke `pelizzai-isolate` (POST-ratification).** Only after EVERY step
 of the gate has its answer — 0 through 4, where step 4 skips only the implementer in inline
 mode (the session executes); applying anything before every dispatched role has its answer

@@ -36,8 +36,16 @@ Prefer the platform's native handoff/task feature. If a file is needed:
 
 - consumer with configured runtime: `pelizzai/data/handoffs/handoff-<timestamp>-<slug>.md`
   only if the path is gitignored;
+- consumer with `collaboration-mode: team` in `pelizzai/profile.md`, handing off to another person:
+  a versioned handoff event on the task branch
+  (`pelizzai/data/tasks/<slug>/<YYYYMMDD-HHMM>-handoff.md`), already authorized by the ratified
+  `team` mode (pushing the branch afterward still requires confirmation). Read
+  [references/team-record.md](references/team-record.md) and use
+  [templates/team-event.md](templates/team-event.md). In `solo` mode (or when `collaboration-mode`
+  is absent) and in source mode, skip this path completely;
 - source mode or a consumer without safe runtime: the system's temporary directory;
-- versioned file: only by explicit request, via router + branch before the write.
+- versioned file (outside `collaboration-mode: team` handoffs): only by explicit request, via router
+  + branch before the write.
 
 Never create `pelizzai/` in the source repo to store a handoff.
 
@@ -58,7 +66,12 @@ Next safe command/action
 
 In the consumer, `state.md` remains the source of the cursor; in source mode, the execution record +
 Git. The handoff points to them, it does not replace them. Without a persistent plan file, include
-the pending task from the native plan — do not invent a path.
+the pending task from the native plan — do not invent a path. For a teammate handoff in a consumer
+with `collaboration-mode: team`, use the structured handoff fields in
+[references/team-record.md](references/team-record.md) and
+[templates/team-event.md](templates/team-event.md) (`from`, `to`, `decide: human` pending items,
+secret-free off-Git state, and `first-resume-command`) so `pelizzai-resume` can reconstruct local
+state without re-asking ratified task decisions.
 
 ## Quality rules
 

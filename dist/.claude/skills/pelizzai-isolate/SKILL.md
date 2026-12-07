@@ -206,10 +206,15 @@ along. Then apply the isolation choice right away:
 In a consumer, **write** the `state.md` with your file tools and move on — writing is enough. **Do
 not create a metadata-only commit** (`chore: start task <slug>`): the cursor is local per dev and
 git-ignored, so it is never staged or committed — not in a setup commit, not in Task 1's commit.
-In source mode, there is no state and no setup commit; branch/worktree + execution record
-suffice.
+Only when `collaboration-mode: team` is set in `pelizzai/profile.md`, create
+`pelizzai/data/tasks/<slug>/task.md` and the initial `<YYYYMMDD-HHMM>-claim.md` event alongside the
+first write on the branch and include them (by exact path, never `git add -A`) in the branch's first
+commit; recommending an early push for visibility still requires confirmation (see
+[team-record.md](../pelizzai-continuity/references/team-record.md)). In `solo` mode (or when
+`collaboration-mode` is absent) and in source mode, skip task records completely — in source mode
+there is no state and no setup commit; branch/worktree + execution record suffice.
 
-**Cursor in a worktree (provisional arrangement, until a shared task record replaces it).** The
+**Cursor in a worktree.** The
 git-ignored cursor does not exist in a freshly created worktree, so right after creating one:
 record `isolation: worktree` and `worktree-path` in the cursor of the main checkout, then
 **copy** that file to `pelizzai/data/state.md` inside the worktree (create `pelizzai/data/` there
@@ -229,16 +234,18 @@ here.
 Confirm that `git branch --show-current` is the recorded branch and, in a consumer, record
 `isolation: branch` plus the gate decisions. Before Task 1, checkpoint the intentional
 planning artifacts with exact paths — including the `pelizzai/data/history/` file that the
-reconciliation of the previous delivery stamped, when there is one — and require a clean working
-tree. In source mode,
+reconciliation of the previous delivery stamped, when there is one, and (only when
+`collaboration-mode: team`) `pelizzai/data/tasks/<slug>/task.md` + its initial `claim` event — and
+require a clean working tree. In source mode,
 checkpoint only a persistent plan the user explicitly asked for; a native plan generates no file.
 Do not recreate the branch or recompute the base.
 
 ### Move the existing branch to a worktree
 
 1. On the task branch, checkpoint **only when there are** intentional persistent planning
-   artifacts (`plan`, spec/ADR, and the `pelizzai/data/history/` file stamped by the previous
-   delivery's reconciliation, when there is one). The cursor is not one of them: it is git-ignored
+   artifacts (`plan`, spec/ADR, the `pelizzai/data/history/` file stamped by the previous
+   delivery's reconciliation when there is one, and — only when `collaboration-mode: team` —
+   `pelizzai/data/tasks/<slug>/task.md` + its initial `claim` event). The cursor is not one of them: it is git-ignored
    and never staged. Use exact paths; never `git add -A`. A native plan in source mode creates no empty commit.
 2. If there are artifacts, inspect `git diff --cached` and create the commit. If the user does not
    authorize that checkpoint, keep `isolation: branch`; uncommitted changes do not cross

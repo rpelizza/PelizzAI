@@ -517,6 +517,7 @@ pelizzai/
     ├── verification-standard.md  acceptance bar, stack startup, baselines      (versioned)
     ├── review-domain-skills.md   maintenance ledger for the domain skills      (versioned)
     ├── history/                  intact block migrated at the delivered seal   (versioned)
+    ├── tasks/                    shared active task records + events           (versioned, team mode only)
     ├── .cadence-state.json       local counter for the cadence hook            (ignored)
     ├── handoffs/                 task briefs and review packages               (ignored)
     ├── mockups/                  visual companion screens                      (ignored)
@@ -526,9 +527,10 @@ pelizzai/
 `state.md` is a **cursor, not a stamp file**: the discovery, spec, domain skills, and plan
 approvals live in the plan header, with dates — not in the cursor. It is also **never staged or
 committed**: progress, `phase: delivered`, and `confirm:` are plain local writes. When a task runs in
-a worktree, the harness copies the cursor into the worktree when it creates it, uses that copy
-while the worktree exists, and copies it back to the main checkout before removing the worktree — a
-provisional arrangement until a shared task record replaces it. Main fields:
+a worktree, the harness copies the local cursor into the worktree when it creates it, uses that copy
+while the worktree exists, and copies it back to the main checkout before removing the worktree —
+`state.md` stays local per dev even in `team` mode, where cross-clone coordination lives under
+`pelizzai/data/tasks/`. Main fields:
 
 | Field | Use |
 | --- | --- |
@@ -546,6 +548,38 @@ provisional arrangement until a shared task record replaces it. Main fields:
 Below the cursor sit only `## Progress` (one line per task; a long report goes to `data/reports/`
 and the link stays) and `## History` (durable index). On resumption, all of it is checked against
 Git; dangerous divergence goes to `pelizzai-resume`.
+
+### Human collaboration (`solo` vs. `team`)
+
+Consumer projects default to `collaboration-mode: solo` in `pelizzai/profile.md` (absent also reads
+as `solo`): zero extra files and zero extra steps. When multiple developers work in separate clones,
+the user can explicitly switch `collaboration-mode` to `team` (distinct from `pelizzai-team`, which
+coordinates **agent teams** on a single task). Source mode never creates `pelizzai/` or task
+records.
+
+In `collaboration-mode: team`:
+
+- **Shared task records (`pelizzai/data/tasks/<slug>/`):** versioned on the task branch alongside
+  the local, git-ignored `state.md`. Each active task has fixed metadata (`task.md`) plus
+  append-only, immutable event files (`<YYYYMMDD-HHMM>-<type>.md` for `claim`, `phase`, `blocked`,
+  and `handoff`).
+- **Git board lookup and double-claim warnings:** before opening a task — and whenever you ask for
+  the board ("who is working on what") — the harness runs a read-only Git lookup over remote
+  branches (`git fetch` + remote refs under `pelizzai/data/tasks/`). If another remote branch
+  already claims the same `<slug>`, it warns with owner, branch, and last event and asks how to
+  proceed. Pushing early after a claim or handoff is recommended and confirmed per task.
+- **Structured handoffs and teammate resumption:** a `handoff` event records `from`/`to`, SHAs,
+  phase, pointers to ratified decisions, open items marked `decide: human`, secret-free off-Git
+  state, and the first resume command. In another clone, `pelizzai-resume` reconstructs local
+  `state.md` inheriting task decisions without re-asking and confirms only machine/account-local
+  items (`isolation`, `execution-mode`, and `role-models`).
+- **Closeout cleanup:** `pelizzai-finish` consolidates owner and handoff summary into
+  `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` and removes `pelizzai/data/tasks/<slug>/` in the
+  same closure metadata commit, so `tasks/` holds only active work and new branches never inherit
+  delivered task folders.
+
+The full contract lives in
+[`.claude/skills/pelizzai-continuity/references/team-record.md`](.claude/skills/pelizzai-continuity/references/team-record.md).
 
 ### The project's learned memory
 

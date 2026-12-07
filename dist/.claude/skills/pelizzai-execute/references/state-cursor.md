@@ -23,6 +23,15 @@ overwrite lane/kickoff/audience/spec/plan/isolation/execution-mode/commit-strate
 with the placeholders. The policy ratified in `pelizzai/profile.md` is not inheritance — it
 pre-selects the recommendation the new task re-shows.
 
+**Shared task events (`collaboration-mode: team` only).** When a consumer's `pelizzai/profile.md`
+explicitly sets `collaboration-mode: team`, `pelizzai/data/state.md` still stays local per dev and
+git-ignored; in addition, phase changes and blocks (`phase: blocked`) append an immutable event
+file (`<YYYYMMDD-HHMM>-phase.md` or `<YYYYMMDD-HHMM>-blocked.md`) under
+`pelizzai/data/tasks/<slug>/`, traveling in the next task commit by exact path (never `git add -A`)
+— see [team-record.md](../../pelizzai-continuity/references/team-record.md). In `solo` mode (or
+when `collaboration-mode` is absent) and in source mode, never create `pelizzai/data/tasks/` or
+event files.
+
 **Source mode:** the cursor lives in the native plan/execution record. Advance it after each
 commit, read the native plan for pending tasks, and rebuild from the record + Git; do not look
 for/create state, a consumer plan file, or a cursor commit. Missing state is the contract, not a

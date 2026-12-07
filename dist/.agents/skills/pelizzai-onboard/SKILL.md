@@ -219,7 +219,7 @@ The persistent bootstrap leaves:
 
 - `pelizzai/domain-skills.md` — the catalog, including `_none for now_` when applicable;
 - `pelizzai/data/review-domain-skills.md` — the ledger seeded with the current date/HEAD;
-- `pelizzai/profile.md` — real commands, package manager, **Stack baseline** (the drift anchor for the version/adoption axes), and skill roots; also record the **Ratified execution defaults** section with every field at `<unset>` — the bootstrap does not guess policy; the user ratifies it at the post-plan gate;
+- `pelizzai/profile.md` — real commands, package manager, **Stack baseline** (the drift anchor for the version/adoption axes), and skill roots; also record the **Ratified execution defaults** section with the execution defaults at `<unset>` and `collaboration-mode` at `solo` (`<solo|team>` / absent also reads as `solo`; only the user switches it to `team` with explicit confirmation) — the bootstrap does not guess policy; the user ratifies it at the post-plan gate;
 - `pelizzai/.gitignore` and `pelizzai/.gitattributes` — scoped protection of the ephemerals; union merge for the append-shaped files;
 - `pelizzai/data/learnings.md` and `pelizzai/data/verification-standard.md` — seeded from the `pelizzai-evolve` templates.
 
@@ -243,11 +243,14 @@ data/history/learnings-*.md merge=union
 
 `data/review-domain-skills.md`, `data/learnings.md`, `data/verification-standard.md`, and
 `data/history/` are **versioned** — a durable record; never in the ignore (a broad `data/*` with
-exceptions would silence `history/`).
+exceptions would silence `history/`). In consumer projects with `collaboration-mode: team`,
+`data/tasks/` is likewise **versioned** on the task branch and never placed in `pelizzai/.gitignore`
+(see [team-record.md](../pelizzai-continuity/references/team-record.md)); in `solo` mode it is
+never created.
 
 `data/state.md` is the one deliberate exception: **the cursor is local per dev** — versioned, every
-dev's closure commit would fight over the same singleton. The durable per-task record is
-`data/history/<YYYY-MM-DD>-<slug>.md`, conflict-free by unique name.
+dev's closure commit would fight over the same singleton (this remains true even in `team` mode).
+The durable per-task record is `data/history/<YYYY-MM-DD>-<slug>.md`, conflict-free by unique name.
 
 `merge=union` keeps concurrent appends to `learnings.md` from conflicting; the residual duplicated
 line between parallel appends is visible and benign for append-shaped content — on anything NOT
@@ -264,7 +267,7 @@ with other work. In a project with more than one developer, warn that once this 
 integrated, each other clone must copy its cursor aside before pulling it and restore it
 afterwards — otherwise the pull deletes (or aborts over) that clone's cursor.
 
-Create on demand, not at bootstrap: `context.md`, `adr/`, `out-of-scope/`, `specs/`, `plans/`, and the ephemeral directories.
+Create on demand, not at bootstrap: `context.md`, `adr/`, `out-of-scope/`, `specs/`, `plans/`, `data/tasks/` (only in `collaboration-mode: team`), and the ephemeral directories.
 
 **Arming maintenance is a first-class outcome, even with zero skills.** The minimal initialization (arm-only) writes the profile (Stack baseline + skill roots + real commands), seeds the ledger with today's date, and offers the cadence hook — without requiring any skill to be created (`_none for now_` is a valid catalog). Treat "arm maintenance" as a ratifiable item distinct from "create skills": without the anchor (Stack baseline + ledger), the version/adoption/rework axes and the cadence have nowhere to fire later — the machinery dies at the origin.
 

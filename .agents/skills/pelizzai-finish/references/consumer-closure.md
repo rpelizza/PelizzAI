@@ -89,7 +89,14 @@ cursor edit below is a plain file write that is never staged or committed. In th
    back to template size HERE, at closeout — it does not stay bloated through the whole
    `delivered` window. Preserve `slug`, `phase`, `branch`, `base-ref`, `base-sha`,
    `validated-head`, `commit-strategy`, `worktree-path`, and `confirm:`: the destination (Step 3)
-   and the later observation still read them.
+   and the later observation still read them. Only when `collaboration-mode: team` is set in
+   `pelizzai/profile.md` and `pelizzai/data/tasks/<slug>/` exists on the branch, also consolidate
+   the task `owner` and a concise handoff summary from `pelizzai/data/tasks/<slug>/` into
+   `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` and remove `pelizzai/data/tasks/<slug>/` in this
+   same closure commit so `pelizzai/data/tasks/` holds only active tasks and new branches cut from
+   `main` never inherit delivered task folders (the full event trail stays in `git log`; see
+   [team-record.md](../../pelizzai-continuity/references/team-record.md)). In `solo` mode (or when
+   `collaboration-mode` is absent) and in source mode, skip this step completely.
 2. Set `phase: delivered` and record `confirm:` with the observable condition that becomes `done`,
    derived from the destination chosen in 2a: publish/PR → `base-ref contains validated-head
    (PR/branch integrated)`; keep local → `local delivery accepted by the user`; discard/archival
@@ -100,20 +107,27 @@ cursor edit below is a plain file write that is never staged or committed. In th
    merge/`done` yet — that stamp comes from the later observation.
 4. Update the date.
 
-Stage **only** the history file the migration just generated and the `pelizzai/data/` knowledge
-files §1.6 ratified, when any (all of it travels in this same closure, never in an extra commit;
-never `git add -A`):
+Stage **only** the history file the migration just generated, the `pelizzai/data/` knowledge
+files §1.6 ratified (when any), and — only when `collaboration-mode: team` and
+`pelizzai/data/tasks/<slug>/` exists — the removal of `pelizzai/data/tasks/<slug>/` (all of it
+travels in this same closure, never in an extra commit; never `git add -A`):
 
 ```bash
 git add -- pelizzai/data/history/<YYYY-MM-DD>-<slug>.md
 # only when §1.6 ratified writes to them:
 git add -- pelizzai/data/verification-standard.md pelizzai/data/learnings.md
+# only when collaboration-mode: team and pelizzai/data/tasks/<slug>/ exists (deletion only):
+git rm -r -- pelizzai/data/tasks/<slug>/
 
 # PRE-COMMIT guard — read and judge BEFORE git commit: the staged set must equal
-# EXACTLY the history file + the §1.6 allowlist, nothing more. A knowledge
-# file staged but NOT on the allowlist is an unratified write: unstage it and stop —
-# the guard interrupts the action; it does not report it after the fact.
-git diff --cached --name-only
+# EXACTLY the history file + the §1.6 allowlist + (in team mode only) deletion-only entries
+# under pelizzai/data/tasks/<slug>/, nothing more. A knowledge file staged but NOT on the
+# allowlist, or any addition/modification under pelizzai/data/tasks/ (or another slug), is an
+# unratified write: unstage it and stop — the guard interrupts the action; it does not report it
+# after the fact.
+git diff --no-renames --cached --name-status
+# in team mode, verify every entry under pelizzai/data/tasks/ is strictly `D` for this `<slug>`:
+git diff --no-renames --cached --name-status -- pelizzai/data/tasks/
 
 # and judge the PATCH, not only the path: every hunk below must correspond to one
 # §1.6 proposal the user ratified — a hunk no proposal covers is an unratified write
@@ -127,16 +141,22 @@ Before executing the destination, prove the three guards:
 
 ```bash
 # second guard, after the commit: the committed set must repeat the staged set (same
-# allowlist rule as the pre-commit guard) — an extra file here got past it: the closeout is invalid.
-git diff --name-only <validated-head>..HEAD
+# allowlist rule as the pre-commit guard, including strictly `D` deletion-only entries under
+# pelizzai/data/tasks/<slug>/ in team mode — no edits or additions under tasks/) — an extra file
+# or non-deletion entry here got past it: the closeout is invalid.
+git diff --no-renames --name-status <validated-head>..HEAD
 
 # and repeat the per-hunk decision after the commit — an extra hunk invalidates the closeout,
 # exactly as it did before the commit.
 git diff <validated-head>..HEAD -- pelizzai/data/verification-standard.md pelizzai/data/learnings.md
 
-# no product difference outside the harness metadata (the two knowledge files are excluded
-# here because the allowlist check above already judges them — excluded is not exempt)
+# no product difference outside the harness metadata (the knowledge files and, in team mode only,
+# the deletion-only removal of pelizzai/data/tasks/<slug>/ are excluded here because the allowlist
+# and --name-status checks above already judge them — excluded is not exempt).
+# solo mode (or no tasks/<slug>/):
 git diff --quiet <validated-head>..HEAD -- . ':(exclude)pelizzai/data/history/*' ':(exclude)pelizzai/data/verification-standard.md' ':(exclude)pelizzai/data/learnings.md'
+# team mode (when removing pelizzai/data/tasks/<slug>/ — never widen to tasks/*):
+git diff --quiet <validated-head>..HEAD -- . ':(exclude)pelizzai/data/history/*' ':(exclude)pelizzai/data/verification-standard.md' ':(exclude)pelizzai/data/learnings.md' ':(exclude)pelizzai/data/tasks/<slug>/*'
 
 # must be empty
 git status --porcelain --untracked-files=all

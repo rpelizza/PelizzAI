@@ -29,8 +29,11 @@ when there are mirrors, synced and verified; never assume `.claude/skills` in ev
 > between `<>` (the menu below, `<unset>`) reads as NOT ratified; the SessionStart hook recap
 > fires on ANY raw value outside `<...>` and `unset` — including `branch`, `inline`, or
 > `squash-final`. The hook reads only `isolation-default`, `execution-mode-default`, and
-> `commit-strategy-default`; the `role-models-default` recommendations stay out of the recap — the
-> setup gate reads them directly at step 4.
+> `commit-strategy-default`; `role-models-default` and `collaboration-mode` stay out of the recap
+> — the setup gate reads `role-models-default` at step 4, and `collaboration-mode` governs the
+> shared task record ([team-record.md](../../pelizzai-continuity/references/team-record.md)).
+> `collaboration-mode` is born `solo` (absent or `<solo|team>` also reads as `solo`) and switches
+> to `team` only with explicit user confirmation.
 
 - isolation-default: <branch|worktree|unset>
 - execution-mode-default: <inline|subagents|team|unset>
@@ -41,6 +44,7 @@ when there are mirrors, synced and verified; never assume `.claude/skills` in ev
   - final-reviewer: <model/effort|unset>
   - researcher: <model/effort|unset>
   - diagnoser: <model/effort|unset>
+- collaboration-mode: <solo|team>   # born solo (absent/unset = solo); switch to team only with explicit user confirmation
 - Ratified on: <YYYY-MM-DD> | Overrides since then: <n>
 <!-- destination is not persistable: push/PR/publish require per-task confirmation -->
 

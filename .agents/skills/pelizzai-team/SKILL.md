@@ -16,6 +16,8 @@ This skill works in **two modes** and picks the right one automatically:
 
 The coordination and delegation protocol is **the same in both modes**; only the execution mechanics change.
 
+**Scope boundary:** `pelizzai-team` coordinates **agent teams** working in parallel on one task; multi-developer human collaboration across clones (`collaboration-mode: team`) is defined in [team-record.md](../pelizzai-continuity/references/team-record.md).
+
 **Announce on start**, in the conversation's language: that you are using the PelizzAI Team skill to coordinate a team of agents.
 
 <TEAM-MEMBER-STOP>
