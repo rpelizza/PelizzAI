@@ -106,7 +106,11 @@ row — no rebuild):
   instead of rebuilding a live task. If only the recorded `branch` differs (the branch was renamed
   after delivery, `pelizzai-isolate` §6) while `base-sha` matches, do not decide alone: show the user
   the rename evidence (reflog or the delivery record) and ask whether it is this task's delivery;
-  `git log` alone never settles it.
+  `git log` alone never settles it. When no rename evidence exists (a fresh clone has no reflog),
+  show the data available, say the evidence is missing, and still leave the decision to the user
+  without presuming the identity. On a confirmed match, rebuild only the closed fields from the
+  history block (`slug`, `branch`, `base-ref`, `base-sha`, `validated-head`, `phase: delivered`,
+  `confirm:`) so the reconciliation route can run, never an active task.
 - **Team record** (`collaboration-mode: team`) — already covered by the teammate-handoff
   paragraph above: point there, do not duplicate it. Without a qualifying handoff there is no
   rebuild when someone else owns the task (see the "teammate task without handoff" row); the

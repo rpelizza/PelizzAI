@@ -367,8 +367,10 @@ and the progress are what the next opening from the main checkout sees, even whe
 stays. Copy the git-ignored `pelizzai/data/reports/` files linked from the history block to the
 main checkout in the same step, BEFORE any worktree removal, so those links stay valid on this
 machine. Never overwrite a report already there with different content (another delivery with the
-same date and slug): copy this one under the next free `-2`, `-3` name and update its link in
-this delivery's history block and index, so both deliveries keep their own evidence.
+same date and slug). Check for that collision BEFORE the §2b closure commit: rename this
+delivery's report in the worktree to the next free `-2`, `-3` name and write that link into the
+history file before it is committed, so the versioned history already carries it and the
+copy-back only copies under that name; both deliveries keep their own evidence.
 
 **Removal.** Offer to remove the worktree only once the delivery counts as integrated. In a
 consumer the REQUIRED condition is that the delivery's

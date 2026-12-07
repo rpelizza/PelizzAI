@@ -73,8 +73,8 @@ top of the base's version, keeping the entries already integrated there; a stale
 never committed over it. If the path holds ANOTHER delivery's record (two deliveries sealed the same
 `<date>-<slug>` before either was integrated), keep both: in that task's first commit this
 delivery's record moves to the next free suffix and gets the observation there, and the observation
-is never appended to the other record; the same commit points this delivery's `## History` index
-line to the suffixed path. With NO remote for the
+is never appended to the other record; alongside that commit, point this delivery's `## History` index
+line (in the git-ignored cursor, edited locally and never staged) to the suffixed path. With NO remote for the
 base, the next branch is created from the local base and the file is read with
 `git show <base>:<path>`. With a remote and a delivery merged only locally (not pushed), the next
 branch starts from `origin/<base>` (`pelizzai-isolate` §3), which lacks the file: report "waiting
