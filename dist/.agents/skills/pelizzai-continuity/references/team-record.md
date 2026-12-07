@@ -27,21 +27,24 @@ Shared task state lives versioned on the task branch under `pelizzai/data/tasks/
 ```text
 pelizzai/data/tasks/<slug>/
 ├── task.md                                  fixed metadata + pointers to ratified decisions
-├── <YYYYMMDD-HHMM>-claim.md                 initial ownership claim (first commit of the branch)
-├── <YYYYMMDD-HHMM>-phase.md                 phase transition event
-├── <YYYYMMDD-HHMM>-blocked.md               blocker event
-└── <YYYYMMDD-HHMM>-handoff.md               structured handoff to another developer
+├── <YYYYMMDD-HHMM>-claim-<uuid>.md          initial ownership claim (first commit of the branch)
+├── <YYYYMMDD-HHMM>-phase-<uuid>.md          phase transition event
+├── <YYYYMMDD-HHMM>-blocked-<uuid>.md        blocker event
+└── <YYYYMMDD-HHMM>-handoff-<uuid>.md        structured handoff to another developer
 ```
 
 - **`task.md`** ([templates/team-task.md](../templates/team-task.md)): holds fixed task metadata —
   `slug`, `goal` (one line: what the task delivers — the board shows it), `track`, `lane`, `branch`, `base-ref`, `base-sha`, `owner`, `kickoff`, `spec`, `plan`,
   `commit-strategy`, ratified decisions (by pointer to spec/plan/ADR and section, never pasted), and
   accepted risks (by pointer).
-- **Event files** ([templates/team-event.md](../templates/team-event.md)): one append-only file per
-  event, named `<YYYYMMDD-HHMM>-<type>.md` in UTC, where `<type>` is `claim`, `phase`, `blocked`, or
-  `handoff`.
-- **Same-minute collision:** if `<YYYYMMDD-HHMM>-<type>.md` already exists on the branch, include an
-  ASCII lowercase author handle — `<YYYYMMDD-HHMM>-<author>-<type>.md` — instead of overwriting.
+- **Writing events** ([templates/team-event.md](../templates/team-event.md)): name every new file
+  `<YYYYMMDD-HHMM>-<type>-<uuid>.md` with the UTC minute and a freshly generated UUID, including
+  the initial claim. Two clones can then record the same event type in the same minute without
+  coordinating filenames. Create the file exclusively; if the path is taken, generate another UUID.
+- **Reading events:** the board, handoff, resume, and closeout flows include existing
+  `<YYYYMMDD-HHMM>-<type>.md` and `<YYYYMMDD-HHMM>-<author>-<type>.md` files in place alongside
+  UUID-named files. Read the event type and timestamp from the record. A UUID identifies an event
+  and carries no precedence between handoffs.
 - **Immutability:** once an event file is committed, never edit it; record changes by appending a
   new event file. Separate append-only files eliminate merge conflicts across clones and handoffs.
 - **Git ignore:** `pelizzai/data/tasks/` is versioned and never added to `pelizzai/.gitignore`.
@@ -71,9 +74,10 @@ commands. Run this lookup:
 1. in `pelizzai-router`, only for a request with a mutating effect, before classifying it: show the
    active tasks (slug, owner, branch, goal) and, only when active tasks exist, ask one short
    question — whether the request matches one of them (continue or pick it up instead of opening a
-   duplicate). Read-only requests never fetch; and
+   duplicate); and
 2. whenever the user asks for the board ("board", "who is working on what", "active tasks") — a
-   `read-only` query that creates no state and opens no branch.
+   query that refreshes remote-tracking refs to show other clones' published work. Other read-only
+   requests skip this lookup.
 
 ```bash
 # 1. Refresh remote-tracking refs (read-only for the working tree and local branches)
@@ -115,7 +119,7 @@ Ask how to proceed with real options and a recommendation:
 
 ## Structured handoff event (C14)
 
-Handing off a task to another person in `team` mode writes `<YYYYMMDD-HHMM>-handoff.md` under
+Handing off a task to another person in `team` mode writes a new `handoff` event under
 `pelizzai/data/tasks/<slug>/` using [templates/team-event.md](../templates/team-event.md). Because
 the user already ratified `collaboration-mode: team` in `pelizzai/profile.md`, writing this
 versioned event on the task branch is authorized without a separate router detour (pushing the
@@ -165,8 +169,8 @@ When another developer checks out the task branch in a different clone and runs 
    items 1, 2, and 4.
 5. **Surface open human decisions:** any item marked `decide: human` in the handoff goes to
    `pelizzai-interview` before dependent work runs.
-6. **Optional new claim:** after local setup is confirmed, append a `<YYYYMMDD-HHMM>-claim.md`
-   event recording the new `owner` (travels in the next task commit) so the board reflects current
+6. **Optional new claim:** after local setup is confirmed, append a new `claim` event
+   recording the new `owner` (travels in the next task commit) so the board reflects current
    ownership.
 
 ## Closeout (`pelizzai-finish`)

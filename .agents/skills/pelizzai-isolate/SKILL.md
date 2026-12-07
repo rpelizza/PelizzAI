@@ -212,7 +212,7 @@ In a consumer, **write** the `state.md` with your file tools and move on — wri
 not create a metadata-only commit** (`chore: start task <slug>`): the cursor is local per dev and
 git-ignored, so it is never staged or committed — not in a setup commit, not in Task 1's commit.
 Only when `collaboration-mode: team` is set in `pelizzai/profile.md`, create
-`pelizzai/data/tasks/<slug>/task.md` and the initial `<YYYYMMDD-HHMM>-claim.md` event alongside the
+`pelizzai/data/tasks/<slug>/task.md` and the initial `claim` event alongside the
 first write on the branch and include them (by exact path, never `git add -A`) in the branch's first
 commit; recommending an early push for visibility still requires confirmation (see
 [team-record.md](../pelizzai-continuity/references/team-record.md)). In `solo` mode (or when

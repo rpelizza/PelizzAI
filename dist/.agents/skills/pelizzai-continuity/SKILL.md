@@ -59,20 +59,19 @@ Git and the plan alone. The cursor's own contract stays in `pelizzai-execute` â†
 
 ## Where to deliver
 
-Prefer the platform's native handoff/task feature. If a file is needed:
+When a consumer has ratified `collaboration-mode: team`, handing a task to another person records
+a versioned `handoff` event on the task branch, including when the platform delivers the handoff
+natively. The receiving clone needs the event to reconstruct the task. Use
+[the shared record](references/team-record.md) and its [event template](templates/team-event.md).
+Pushing the branch still requires confirmation.
+
+Prefer the platform's native handoff/task feature for delivery. If a separate handoff file is needed:
 
 - consumer with configured runtime: `pelizzai/data/handoffs/handoff-<timestamp>-<slug>.md`
   only if the path is gitignored;
-- consumer with `collaboration-mode: team` in `pelizzai/profile.md`, handing off to another person:
-  a versioned handoff event on the task branch
-  (`pelizzai/data/tasks/<slug>/<YYYYMMDD-HHMM>-handoff.md`), already authorized by the ratified
-  `team` mode (pushing the branch afterward still requires confirmation). Read
-  [references/team-record.md](references/team-record.md) and use
-  [templates/team-event.md](templates/team-event.md). In `solo` mode (or when `collaboration-mode`
-  is absent) and in source mode, skip this path completely;
 - source mode or a consumer without safe runtime: the system's temporary directory;
-- versioned file (outside `collaboration-mode: team` handoffs): only by explicit request, via router
-  + branch before the write.
+- any additional versioned handoff file requires an explicit request, routed and isolated on a
+  branch before writing.
 
 Never create `pelizzai/` in the source repo to store a handoff.
 

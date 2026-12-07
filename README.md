@@ -575,15 +575,16 @@ In `collaboration-mode: team`:
 
 - **Shared task records (`pelizzai/data/tasks/<slug>/`):** versioned on the task branch alongside
   the local, git-ignored `state.md`. Each active task has fixed metadata (`task.md`) plus
-  append-only, immutable event files (`<YYYYMMDD-HHMM>-<type>.md` for `claim`, `phase`, `blocked`,
-  and `handoff`).
+  an append-only history of immutable `claim`, `phase`, `blocked`, and `handoff` events. Each new
+  event gets a UUID in its filename. Existing events remain readable under their original names.
 - **Git board lookup and double-claim warnings:** for a request that changes something — and
   whenever you ask for the board ("who is working on what") — the harness runs a read-only Git
-  lookup over remote branches (`git fetch` + remote refs under `pelizzai/data/tasks/`); read-only
-  questions never fetch. With active tasks on the board it shows them and asks once whether your
-  request matches one. When the branch name is derived, if another remote branch already claims the
-  same `<slug>`, it warns with owner, branch, and last event and asks how to proceed. Pushing early
-  after a claim or handoff is recommended and confirmed per task.
+  lookup over remote branches (`git fetch` + remote refs under `pelizzai/data/tasks/`). Other
+  read-only questions skip the lookup. When opening work, it shows the board and, if there are
+  active tasks, asks once whether your request matches one. Once the branch name is known, it checks
+  whether another remote branch already claims the same `<slug>`. If so, it shows the owner, branch,
+  and last event and asks how to proceed. Pushing early after a claim or handoff is recommended and
+  confirmed per task.
 - **Structured handoffs and teammate resumption:** a `handoff` event records `from`/`to`, SHAs,
   phase, pointers to ratified decisions, open items marked `decide: human`, secret-free off-Git
   state, and the first resume command. In another clone, `pelizzai-resume` reconstructs local
@@ -859,7 +860,7 @@ open with at most one warning a day.
 Doctrine that is not measured rots — and a check that proves a sentence exists measures nothing.
 The rule for every instrument here: it tests **behavior** (something executes and its exit code
 or output is judged) or **structure** (files or sets are compared), never the presence of a
-phrase. Size is **reported, never enforced**. The suite used to carry ~900 assertions, 574 of
+phrase. The suite used to carry ~900 assertions, 574 of
 them regexes over prose; they passed by construction (each PR added anchors for the phrases it
 had just written), never caught a regression, and taxed every doctrine rewrite with hundreds of
 stale anchors. They are gone.

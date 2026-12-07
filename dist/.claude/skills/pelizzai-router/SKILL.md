@@ -81,10 +81,10 @@ the user's explicit waiver, recorded in the plan header.
   row, read the board (`git fetch` + remote refs under `pelizzai/data/tasks/`) per
   [team-record.md](../pelizzai-continuity/references/team-record.md), show the active tasks (slug,
   owner, branch, goal), and — only when active tasks exist — ask one short question: does the
-  request match one of them? Read-only requests do not fetch. The exact-slug double-claim warning
-  runs later, in `pelizzai-isolate`. Board queries ("board", "who is working on what", "active
-  tasks") are `read-only` lookups answered directly from that same reference without creating state
-  or a branch.
+  request match one of them? The exact-slug double-claim warning runs later, in `pelizzai-isolate`.
+  An explicit board query ("board", "who is working on what", "active tasks") also refreshes the remote
+  refs and reports the board directly, without creating task state or a branch. Other read-only
+  requests skip the lookup.
 - **Source repo** (sentinel `scripts/pelizzai-source-repo.txt`, the sole criterion): no consumer runtime,
   no `pelizzai/` files, no bootstrap; the cursor is the platform's native execution record.
 

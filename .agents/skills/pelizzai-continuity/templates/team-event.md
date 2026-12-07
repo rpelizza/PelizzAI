@@ -1,8 +1,8 @@
 # Team event — <type> (<slug>)
 
 > Append-only event file for consumer projects with `collaboration-mode: team` in
-> `pelizzai/profile.md`. Lives at `pelizzai/data/tasks/<slug>/<YYYYMMDD-HHMM>-<type>.md`
-> (UTC timestamp; on same-minute collision use `<YYYYMMDD-HHMM>-<author>-<type>.md`).
+> `pelizzai/profile.md`. Create `pelizzai/data/tasks/<slug>/<YYYYMMDD-HHMM>-<type>-<uuid>.md`
+> using the UTC minute and a fresh UUID for this event.
 > Never edit an event file after it is committed — append a new event instead.
 > Full contract: [references/team-record.md](../references/team-record.md).
 > Never create this file in `solo` mode or in source mode.

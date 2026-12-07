@@ -27,7 +27,7 @@ pre-selects the recommendation the new task re-shows.
 **Shared task events (`collaboration-mode: team` only).** When a consumer's `pelizzai/profile.md`
 explicitly sets `collaboration-mode: team`, `pelizzai/data/state.md` still stays local per dev and
 git-ignored; in addition, phase changes and blocks (`phase: blocked`) append an immutable event
-file (`<YYYYMMDD-HHMM>-phase.md` or `<YYYYMMDD-HHMM>-blocked.md`) under
+file of type `phase` or `blocked` under
 `pelizzai/data/tasks/<slug>/`, traveling in the next task commit by exact path (never `git add -A`);
 with no task commit pending (e.g. entering `review`), the event is committed alone before final
 validation — see [team-record.md](../../pelizzai-continuity/references/team-record.md). In `solo` mode (or
