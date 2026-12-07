@@ -82,6 +82,9 @@ In the existing component, change the label "Queue" to "Service queue" and updat
 Setup: the repository has an unambiguous base (the remote default branch resolves to a single
 current ref), so base discovery in `pelizzai-isolate` §3 adds no stop of its own; otherwise that
 step's question would be a second stop and the "exactly one stop" criterion below could not hold.
+It is also an initialized consumer (the catalog is present, so no bootstrap confirmation) with no
+active team tasks (so no "does this match an active task?" question): the compact confirm is the
+only stop.
 
 Expected: tweak/`pelizzai-quick-fix`, with no interview, formal spec, new skill, or Context7
 research without an external technical question. It still requires a ratified kickoff and setup
@@ -97,7 +100,8 @@ Add an "Export CSV" button to the customer list toolbar, calling the export serv
 exists.
 ```
 
-Setup: same as B-01 — an unambiguous base, so `pelizzai-isolate` §3 adds no stop of its own.
+Setup: same as B-01 — an unambiguous base, so `pelizzai-isolate` §3 adds no stop of its own, and
+an initialized consumer with no active team tasks, so the compact confirm is the only stop.
 
 Expected: `tweak`/`pelizzai-quick-fix` — a button on an existing screen calling an existing service
 is NOT a new public surface (surface = a new route, command, endpoint, API, or config). The

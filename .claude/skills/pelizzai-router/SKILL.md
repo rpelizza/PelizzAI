@@ -45,7 +45,7 @@ the first mutation. Effect, not size, decides whether the kickoff gate stops.
 | the record and Git disagree | — | `pelizzai-resume` | reconciliation → the interrupted flow resumes |
 | a new product, system, service, or MVP — **even with the stack chosen** | `exploratory` | `pelizzai-discovery` | interview → spec → stress → approval → plan → stress → approval → setup → `pelizzai-execute` |
 | a feature/refactor/infra whose design is approved and whose plan exists | plan's lane | `pelizzai-execute` | post-plan setup gate → tasks → final validation → `pelizzai-finish` |
-| a feature/refactor/infra whose design is approved but has no plan, **or** a `bounded`/`standard` one with no separate design yet (the lanes table below sends both to the plan — a `standard` one with a real trade-off left adds a compact discovery first; `exploratory` goes to `pelizzai-discovery`) | see lanes | `pelizzai-plan` | plan → stress when the lane asks → setup → `pelizzai-execute` |
+| a feature/refactor/infra whose design is approved but has no plan, **or** a `bounded`/`standard` one with no separate design yet (the lanes table below sends both to the plan; the sentence below this table adds the spec-or-waiver requirement) | see lanes | `pelizzai-plan` | plan → stress when the lane asks → setup → `pelizzai-execute` |
 | stress an existing design or plan; "interview me"; a flagged material gap | — | `pelizzai-interview` | one decision per turn → back to the phase that raised it |
 | "bootstrap", "reinitialize", or an accepted bootstrap proposal | — | `pelizzai-onboard` | catalog + profile + domain skills → the original request |
 
@@ -57,7 +57,7 @@ the criterion: a public surface, a new rule, or an open design decision is what 
 | Lane | Predicate | Depth |
 | --- | --- | --- |
 | `bounded` | one cohesive behavior, clear acceptance, low risk, no architectural decision | `pelizzai-plan` in compact mode; no discovery forced |
-| `standard` | medium risk or a few parts/contracts, solution and acceptance clear | `pelizzai-plan`; a compact discovery only if a real trade-off remains |
+| `standard` | medium risk or a few parts/contracts, solution and acceptance clear | `pelizzai-plan` once a spec or waiver exists (see the sentence under the table above); a compact discovery also when a real trade-off remains |
 | `exploratory` | high uncertainty, or high risk that demands design mitigation; architecture or coupled decisions | full `pelizzai-discovery` + proportional stress → plan |
 
 Greenfield is always `exploratory`: the stack removes technical uncertainty and decides nothing about

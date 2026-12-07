@@ -302,8 +302,11 @@ asked only for bootstrap/design, stop at the approved scope.
 Hooks are opt-in and separate. Identify the actual host (`claude` or `codex`) first. On a
 consumer's first mutating interaction, run `node scripts/install-hooks.mjs --platform <host>
 --check` in read-only mode. A bare `--check` exits successfully even when no hook is registered, so
-decide what to offer from the `not registered (opt-in, not a failure): ...` list it prints, not from
-the exit status. For the hooks on that list, offer the **opt-in hooks** — **one by one, with
+once it exits cleanly decide what to offer from the `not registered (opt-in, not a failure): ...`
+list it prints, not from the exit status. A non-zero exit is a different signal: a hook registered
+with incomplete coverage, or one registered more times than the standard prescribes, makes `--check` fail and print no
+list, so the output alone cannot tell an empty list from a failed inventory (the exit status does). Report and handle that error first, and
+interpret the list only after a clean run. For the hooks on that list, offer the **opt-in hooks** — **one by one, with
 confirmation; never impose** — explaining
 the effect of each. Do not reopen the offer once the user has answered each listed hook (or the opt-in list is empty).
 

@@ -188,7 +188,8 @@ Triggered in `bootstrap-write`, after `pelizzai-onboard` has mapped the context 
    check (Lifecycle in `references/domain-skill-maintenance.md`) — a clean-context subagent that
    opens each rule's origin marker. A rule that is not supported goes back to its author; nothing
    unverified is presented as final. It runs first so corrections land before the single sync
-   instead of forcing a second one.
+   instead of forcing a second one. Without delegation, run the inline check defined in the
+   Lifecycle, labeled "not independent".
 5.7. SERIAL, COORDINATOR ONLY, after every member has returned and the fact check passed: run the
    sync ONCE for the whole batch (§Mandatory sync as part of the edit), plus `--update-manifest`
    before `--check` when a core skill was created in the source repo. Never let members sync in

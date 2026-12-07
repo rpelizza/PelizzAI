@@ -176,14 +176,26 @@ choice as a new `claim` event that names the new `owner` and the chosen handoff 
 because two divergent legacy handoffs may share one, so selection reads the pair. The claim must be
 committed on a tip that contains both handoffs; reaching that tip (integrating the refs) is part of
 the resuming task, never of a board query. Its introduction commit then descends from both handoffs, so by
-the ancestry rule above it supersedes them and later resumes do not ask again. The claim travels in
-the next task commit; there is no separate `resolve` event type, since a claim already means
-"someone took this over".
+the ancestry rule above it supersedes them and later resumes do not ask again. There is no
+separate `resolve` event type, since a claim already means "someone took this over".
+
+The order is fixed so each step can run as written: (a) the user chooses; (a2) the chosen handoff
+must pass qualifying test (2) below (`to` is the person resuming or `unassigned`), and step 1's
+handling of a local `state.md` that holds another task applies before any write — otherwise the
+no-qualifying-handoff conduct under "Teammate resumption" applies, with zero writes; (b) the
+`chosen-handoff` claim is committed alone, by exact path, on the tip that contains both handoffs;
+(c) only then is the cursor written and the pending items taken, following steps 2–7 of "Teammate
+resumption" for the chosen handoff. Committing the claim first is what lets the board, the double-claim check, and
+every later resume see the settled choice; step 7 does not create it a second time.
 
 **Qualifying for the person resuming.** A candidate handoff qualifies only when (1) no later `claim`
 supersedes it, by the same ancestry rule: a claim whose introduction commit descends from the
 handoff's introduction commit means someone already took it over, and (2) its `to` is the person
-resuming or `unassigned`. A handoff that fails either test does not authorize taking the task over;
+resuming or `unassigned`. For the claim's own author resuming that handoff, a claim carrying `chosen-handoff` does not count
+under (1): it records their pick, so the chosen handoff keeps qualifying for the steps of
+"Teammate resumption". For anyone else it supersedes the handoff like any claim, since it names the
+new owner (consistent with the pre-takeover check on an `unassigned` handoff in step 1). A handoff
+that fails either test does not authorize taking the task over;
 the conduct under "Teammate resumption" for a task without a qualifying handoff applies. Why: a
 handoff is the owner's consent to transfer, and it is addressed to someone, or to anyone.
 
@@ -191,10 +203,13 @@ handoff is the owner's consent to transfer, and it is addressed to someone, or t
 owner: a `handoff` makes its `to` the owner (no one, while it is `unassigned`) and its sender
 stops being owner. When the person resuming is the owner by creation (`task.md`) or by a `claim`
 of their own, the task is theirs: they continue normally, with no wait for a handoff, and the
-local cursor may be rebuilt. Ownership through a handoff is different: the shortcut applies only
+local cursor may be rebuilt. A `chosen-handoff` claim counts as that own claim only once step 7's
+local setup is confirmed — evidenced by a later task commit by the claim's author on the branch, or by
+this task's local cursor recording the step-4 items; until then its author is still mid-resumption, and afterwards later
+resumes do not repeat steps 2–7. Ownership through a handoff is different: the shortcut applies only
 after "Selecting the current handoff" has settled on a single handoff, and a person who is owner
-only because a handoff names them in `to`, with no claim of their own after it, has not taken the
-task over yet — they go through steps 2–7 of "Teammate resumption" (inheriting decisions, the step 6
+only because a handoff names them in `to`, with no claim of their own after it (a `chosen-handoff`
+claim does not count until step 7's setup is confirmed), has not taken the task over yet — they go through steps 2–7 of "Teammate resumption" (inheriting decisions, the step 6
 comparison, the step 7 claim), which already allow the rebuild. Two divergent handoffs to different
 people therefore never let both continue. The wait for the owner's `handoff` applies only when
 someone ELSE is the current owner.
@@ -270,8 +285,8 @@ When another developer checks out the task branch in a different clone and runs 
    off-Git state, the first resume command, and the owner's consent to the transfer;
    reconstructing without it would invent them. Before taking over a handoff addressed to
    `unassigned`, run `git fetch` (read-only) and check whether a `claim` for the task already
-   exists on the remote: a claim that descends from the handoff means someone took it first, so the
-   handoff no longer qualifies. When none exists, recommend publishing your own claim right away
+   exists on the remote: a claim that descends from the handoff (other than your own `chosen-handoff`
+   claim) means someone took it first, so the handoff no longer qualifies. When none exists, recommend publishing your own claim right away
    (step 7) — the push stays confirmed per task — and if the user declines, state once that
    another clone may take the same handoff and duplicate the work. Under `squash-final`, the
    "Handoff under `squash-final`" rule above applies (switch to `granular` before the push). When a handoff qualifies and local
@@ -297,10 +312,12 @@ When another developer checks out the task branch in a different clone and runs 
 5. **Surface open human decisions:** any item marked `decide: human` in the handoff goes to
    `pelizzai-interview` before dependent work runs.
 6. **Propose the first step:** read `first-resume-command` and the `pending` items from the
-   selected handoff, but compare them first with the commits made after the handoff's introduction
-   commit (`git log <introducing-commit>..HEAD`): propose only what those commits do not already
-   show done. The handoff describes the work at `head-sha`; commits on top of it may already have
-   run the command or closed a pending item, and proposing them again would redo finished work.
+   selected handoff, but compare them first with the work done after the state the handoff describes
+   (`git log <head-sha>..HEAD` and `git diff <head-sha>..HEAD`): propose only what that work does
+   not already show done. When `head-sha` is not an ancestor of HEAD (history rewritten), say so
+   and compare with the user instead of trusting the range. Comparing from `head-sha` rather than from the introduction commit keeps
+   the introducing commit itself in scope; it may already have run the command or closed a pending
+   item, and proposing them again would redo finished work.
    This holds with a freshly built cursor and with a pre-existing local cursor of the same task
    alike (step 2). Say in the conversation's language what was skipped as already done.
 7. **New claim:** after local setup is confirmed, append a new `claim` event recording the new
@@ -310,7 +327,8 @@ When another developer checks out the task branch in a different clone and runs 
    **required** when the handoff's `to` is `unassigned`: nothing else names who took it, so without
    it a second person could take the same handoff, and a later claim is what supersedes it. It is
    also required after the user chose among divergent handoffs (with `chosen-handoff`, see
-   "Selecting the current handoff"), even with a named `to`. Otherwise, with a named `to`, the
+   "Selecting the current handoff"), even with a named `to`; that claim already exists, committed
+   before step 2, so it is not created again here. Otherwise, with a named `to`, the
    claim is optional, since the handoff already says who took over.
 
 ## Closeout (`pelizzai-finish`)

@@ -32,7 +32,8 @@ source:   validated-head ──────────────────�
 If the source repo sentinel is present, do not look for or create `pelizzai/data/state.md`. Take
 `branch`, `base-ref`, `base-sha`, and `validated-head` from the execution record; require a safe
 branch, `git rev-parse HEAD == validated-head`, and a clean working tree. Set
-`delivery-head=validated-head`, skip the closure commit, and go straight to
+`delivery-head=validated-head`, skip the closure commit, and run §1.5 (the coverage net, with its own source-mode clauses) and §1.7
+(the architecture review offer) — only §1.6, the knowledge write-back, is skipped — and then go to
 **Resolve the destination**. Without an external request, recommend keeping local and wait for the
 choice. When finished, mark the execution record
 `phase: delivered` with `validated-head`, `delivery-head`, `confirm:`, and the destination status;
@@ -213,7 +214,8 @@ harness can see the signal. After §1.6 and BEFORE the destination offer (§2a),
 came through lane `standard` or `exploratory` AND the closed diff (`<base-sha>..<validated-head>`,
 the same command as §1.5) touches **three or more top-level modules or packages** — the project's
 first-level source directories or workspace packages; root files, documentation, `pelizzai/`
-metadata, and generated or mirrored output (`dist/`, `.agents/`) do not count — offer ONCE a read-only `pelizzai-architecture` review. Never in `tweak`,
+metadata, and generated or mirrored output (`dist/`, `.agents/`) do not count — offer ONCE a read-only `pelizzai-architecture` review, worded in the conversation's language like
+everything else this skill says to the user. Never in `tweak`,
 `bug`, or `spike` deliveries: their diffs are narrow by contract, and a bug's friction belongs to
 `pelizzai-diagnose`.
 
@@ -367,9 +369,14 @@ stays.
 **Removal.** Offer to remove the worktree only once the delivery counts as integrated: the task
 branch is contained in the base after a fresh fetch of it — compared against the remote-tracking
 base (for example `origin/<base>`), since fetching does not move the local base branch
-(`git merge-base --is-ancestor <branch> origin/<base>`), or its PR is merged, or `validated-head` is
-contained in the base — the evidence of `pelizzai-execute` → `references/delivery-seal.md`,
-"Reconciliation of the previous delivery", which owns it. A discarded or abandoned delivery (§3d)
+(`git merge-base --is-ancestor <branch> origin/<base>`), or its PR is merged, or in a consumer, the delivery's
+`pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` file is present in the fetched remote-tracking base
+(for example `git cat-file -e origin/<base>:pelizzai/data/history/<file>`; this covers squash and
+rebase merges, where the branch is not an ancestor). In a consumer, containment of `validated-head`
+alone is not enough: the closure commit that adds the history file comes after it, and the file is
+what the later `done` observation reads. In source mode there is no history file, so `validated-head`
+contained in `origin/<base>` still counts. How `done` itself is observed is owned by `pelizzai-execute` →
+`references/delivery-seal.md`, "Reconciliation of the previous delivery". A discarded or abandoned delivery (§3d)
 is exempt from this test. Before integration, recommend keeping the worktree and say why: the
 `history/` file the seal generated lives only on that branch, and the later `done` observation
 needs it, so removing the worktree now would strand the observation. The harness never deletes the

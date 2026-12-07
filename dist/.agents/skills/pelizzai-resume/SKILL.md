@@ -36,7 +36,8 @@ task with handoffs, apply [the handoff selection rule](../pelizzai-continuity/re
 before any cursor write or continuation, including when the same task already has a local cursor.
 The selection runs over all candidates BEFORE the recipient filter; while several remain with no
 `chosen-handoff` claim settling it, nobody takes over: ask the user which one to use and wait. Only
-then does the qualifying test apply to the settled one; if it fails, the "teammate task without
+then does the qualifying test apply to the settled one (a `chosen-handoff` claim does not
+disqualify its own author resuming it; for anyone else it supersedes like any claim — team record); if it fails, the "teammate task without
 handoff" row applies. The current owner (the latest applicable `claim`/`handoff` names the person
 resuming, by creation or by their own claim, once the handoff selection has settled) is never made
 to wait: they continue their own task normally
@@ -68,7 +69,7 @@ recognizes the ratified kickoff). Base: see "Original base" below. Hand off to c
 pending item marked `decide: human` to `pelizzai-interview` (see
 [team-record.md](../pelizzai-continuity/references/team-record.md)). Propose the handoff's
 `first-resume-command` and pending items as the next step only after comparing them with the
-commits made after the handoff's introduction commit, proposing just what is not yet done, and say
+work after the handoff's `head-sha`, proposing just what is not yet done, and say
 so in the conversation's language (team record, "Teammate resumption", step 6); that holds when a
 local cursor of the same task already exists too — keep it and merge only proven fields. Without a
 qualifying handoff, do not reconstruct unless the person resuming is the current owner: see the

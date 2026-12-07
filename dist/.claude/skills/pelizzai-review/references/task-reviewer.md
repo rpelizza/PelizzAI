@@ -61,8 +61,11 @@ Read that code against the contract above, line by line, before you read the aut
 - Scope creep (a first-class finding category): behavior in the diff that was not asked for?
 - Line-level traceability (mechanical criterion): does every changed line trace directly to a
   requirement of the request? A line with no trace is a finding, not a detail.
-- Scenarios: for each Given/When/Then scenario in the task text, is there a test named or
-  structured after it? A scenario with no test is Missing; a behavior implemented in the code that
+- Scenarios: for each Given/When/Then scenario in the task text, is there the proof its strategy
+  demands (Definition of Done item 1 in `pelizzai-execute` → `references/task-cycle.md` §3)? A
+  TDD/regression scenario needs a test named or structured after it; a visual or static scenario
+  needs the proof the plan recorded, not a test. A scenario without its strategy's proof is
+  Missing; a behavior implemented in the code that
   no scenario or requirement states is Extra (tests for edge cases of a stated scenario are not).
 - Misunderstandings: interpreted differently from what was intended? Solved the wrong problem?
 - Domain skills: does the change respect the rules pasted above? Also the reverse: does the diff
@@ -79,7 +82,8 @@ Spec verdict: ✅ Matches the spec · ❌ Issues (file:line) · ⚠️ Not verif
 
 Do NOT trust it: every claim — "the tests pass", "I covered edge case X", "no deviation from the
 plan" — is a hypothesis to REFUTE with fresh evidence. Run the check yourself and compare with
-what the author asserted. A real deviation not declared in `Deviations from plan:` is a finding.
+what the author asserted. For a test claim, the evidence is the report's RED/`kills:` and green
+output; run a focused test only when that evidence leaves a specific doubt (task-cycle §3). A real deviation not declared in `Deviations from plan:` is a finding.
 
 ## VERDICT 2 — Quality/evidence
 
@@ -101,8 +105,10 @@ Then check the task's **Definition of Done** (owner: `pelizzai-execute` → `ref
 - every scenario of the task has the proof its strategy demands (Definition of Done item 1 in
   task-cycle §3 owns what counts per strategy) — for a TDD/regression scenario, confirm the
   RED/`kills:` evidence and the green run in the report; for a visual or static scenario, the
-  proof the plan recorded. Re-run a scenario test only on a specific doubt (task-cycle §3). A task
-  with no scenarios skips this item;
+  proof the plan recorded. Confirming a report claim about a scenario test is the "run the check
+  yourself" of the paragraph above: one focused run when reading leaves that claim in doubt, never
+  the whole suite and never a repeat beyond that confirmation (task-cycle §3). A task with no
+  scenarios skips this item;
 - the project's CI static checks (lint, format, typecheck — whichever the project's CI runs) pass
   on the files the task touched — run them and paste output + exit code;
 - the diff adds no TODO, debug output, or dead code.
@@ -142,7 +148,8 @@ silently dropped — the user decides it.
 
 DO: form the spec verdict before reading the report; categorize by real severity; be specific
     (file:line); explain the WHY; give BOTH verdicts.
-DO NOT: accept a claim without running the check; mark a nitpick as Critical; opine on code you
+DO NOT: accept a claim without running the check (for tests, without checking the reported
+    evidence); mark a nitpick as Critical; opine on code you
     did not read; skip either verdict; dodge the verdict.
 ````
 

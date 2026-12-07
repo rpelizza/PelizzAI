@@ -193,8 +193,9 @@ investigated and how many checks get run — never the existence of the review o
         NOT count as approved; a check that did not run = UNVERIFIED, never ✅.
 ```
 
-The reviewer runs a test only when reading raises a specific doubt no existing run answers — and
-then a focused test, never the whole suite (§2 owns the suite's single position in the cycle).
+The reviewer runs a test only when reading raises a specific doubt no existing run answers — for a
+test claim, the report's RED/`kills:` and green output is the evidence to check first, which is how
+this squares with "run the check yourself" in `task-reviewer.md` — and then a focused test, never the whole suite (§2 owns the suite's single position in the cycle).
 Warnings or other noise in the reported test output are findings — test output should be pristine.
 
 Approval requires **both** verdicts: spec ✅ **and** quality ✅ — a report missing either verdict

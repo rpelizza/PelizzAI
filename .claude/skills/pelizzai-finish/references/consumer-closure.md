@@ -47,7 +47,7 @@ declined an entry for that cause, so neither offer below is made again for it. T
   `pelizzai-evolve` → `templates/learnings.md`; remedy and proof wait for the promotion). An
   entry that was expected from the fix's own commit (`pelizzai-diagnose` proposes it there) and is
   missing gets flagged as such — the offer repairs the omission, it does not normalize it.
-- **Entries matching by the identity rule above exist, but none carries this delivery's `incident:`** → this
+- **Entries matching by the identity rule above exist with status `candidate` or `promoted`, but none carries this delivery's `incident:`** → this
   occurrence has no entry of its own: offer ONCE a new entry for it (the template counts distinct
   incidents, so a recurrence that never gets its own entry is never counted), then count it as
   the next bullet says.
