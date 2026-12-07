@@ -93,8 +93,9 @@ cursor edit below is a plain file write that is never staged or committed. In th
 `pelizzai/data/state.md` already carrying the seal:
 
 1. **Migrate the intact block and deflate the cursor** along the boundary defined in
-   `pelizzai-execute` → [references/delivery-seal.md](../../pelizzai-execute/references/delivery-seal.md):
-   copy the task fields + the
+   `pelizzai-execute` → [references/delivery-seal.md](../../pelizzai-execute/references/delivery-seal.md).
+   First apply step 2 to the cursor (`phase: delivered` and `confirm:`), so the copied block carries
+   the destination; then copy the task fields + the
    `T<n>`/`next`/`pending` lines faithfully into `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md`
    (with `-2`, `-3`, … appended when that path already exists in the base or on the branch; the
    seal's rule) (VERSIONED), return `## Active task` and `## Progress` to the template placeholders, and leave
@@ -111,7 +112,7 @@ cursor edit below is a plain file write that is never staged or committed. In th
    `main` never inherit delivered task folders (the full event trail stays in `git log`; see
    [team-record.md](../../pelizzai-continuity/references/team-record.md)). In `solo` mode (or when
    `collaboration-mode` is absent) and in source mode, skip this step completely.
-2. Set `phase: delivered` and record `confirm:` with the observable condition that becomes `done`,
+2. (Applied before step 1's copy.) Set `phase: delivered` and record `confirm:` with the observable condition that becomes `done`,
    derived from the destination chosen in 2a: publish/PR → `base-ref contains validated-head
    (PR/branch integrated)`; keep local → `local delivery accepted by the user`; discard/archival
    (option 4) → `archived locally, no merge expected` (it is not a delivery onto a base: §3d

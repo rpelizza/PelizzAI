@@ -110,7 +110,11 @@ row — no rebuild):
   show the data available, say the evidence is missing, and still leave the decision to the user
   without presuming the identity. On a confirmed match, rebuild only the closed fields from the
   history block (`slug`, `branch`, `base-ref`, `base-sha`, `validated-head`, `phase: delivered`,
-  `confirm:`) so the reconciliation route can run, never an active task.
+  `confirm:`) plus its `## History` index line pointing to the confirmed history path (suffix
+  included), so the reconciliation route can run, never an active task. After a rename, keep the
+  recorded name as identity evidence but use the current, confirmed branch to read the file
+  (`git show <current-branch>:<path>`). If the block carries no destination (`confirm:` empty or
+  `<none>`), ask the user which destination the delivery had before reconciling.
 - **Team record** (`collaboration-mode: team`) — already covered by the teammate-handoff
   paragraph above: point there, do not duplicate it. Without a qualifying handoff there is no
   rebuild when someone else owns the task (see the "teammate task without handoff" row); the
