@@ -387,7 +387,8 @@ next task's branch is created from the fetched base, or the local base when ther
 checkout that lacks it. In source mode there is no history file, so `validated-head` contained in
 `origin/<base>`, or the PR merged, still counts. How `done` itself is observed is owned by `pelizzai-execute` →
 `references/delivery-seal.md`, "Reconciliation of the previous delivery". A discarded or abandoned delivery (§3d)
-is exempt from this test. Before integration, recommend keeping the worktree and say why: the
+is exempt from this test. So is a keep-local delivery (§3c), whose history file is read from the
+delivered branch, which the harness never deletes (`delivery-seal.md`). For a delivery headed for integration (push or PR), before it lands recommend keeping the worktree and say why: the
 `history/` file the seal generated lives only on that branch, and the later `done` observation
 needs it, so removing the worktree now would strand the observation. The harness never deletes the
 branch itself. Once the delivery is integrated (or discarded), confirm the removal again, exit to

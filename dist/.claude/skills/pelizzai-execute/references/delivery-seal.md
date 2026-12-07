@@ -62,13 +62,20 @@ removal is gated on that in `pelizzai-finish` §4. The next task's branch is cre
 fetched base (`pelizzai-isolate` §3), so it carries the integrated history file. When
 reconciliation runs on a checkout that lacks it (a fetch does not update the main checkout), it
 reads the file from the remote-tracking base (`git show origin/<base>:<path>`) and appends the
-observation in that task's own first commit, never writing to the base. With NO remote for the
+observation in that task's own first commit, never writing to the base. Whenever the base has
+the file, the observation goes on top of the base's version, keeping the entries already integrated
+there; a stale checkout copy is never committed over it. With NO remote for the
 base, the next branch is created from the local base and the file is read with
 `git show <base>:<path>`. With a remote and a delivery merged only locally (not pushed), the next
 branch starts from `origin/<base>` (`pelizzai-isolate` §3), which lacks the file: report "waiting
-for push" and do not stamp `done` until the merge reaches `origin/<base>`. If the file is absent
-for any other reason (a failed fetch is allowed; with no remote, not in the local base), report it
-and do not stamp `done`. Source mode: the same observation applies
+for push" and do not stamp `done` until the merge reaches `origin/<base>`. A keep-local delivery
+(`confirm: local delivery accepted by the user`) is never integrated, so its file exists only on the
+delivered branch: reconciliation reads it with `git show <delivered-branch>:<path>`, appends the
+observation in the next task's first commit, and stamps `done` once the user confirms acceptance,
+with no base integration required (an archive or discard is stamped `abandoned` under the index-line
+rule above, which needs no file read). If that kept-local branch is merged later, the merge keeps
+the base's copy of the history file, because the observation already lives there. If the file is absent for any other reason (a failed fetch is
+allowed; with no remote, not in the local base), report it and do not stamp `done`. Source mode: the same observation applies
 in the native execution record, without creating `pelizzai/` or `history/` runtime.
 
 **Stale cursor — the delivery bypassed the closeout.** A cursor whose phase is EARLIER than

@@ -207,10 +207,11 @@ owner: a `handoff` makes its `to` the owner (no one, while it is `unassigned`) a
 stops being owner. When the person resuming is the owner by creation (`task.md`) or by a `claim`
 of their own, the task is theirs: they continue normally, with no wait for a handoff, and the
 local cursor may be rebuilt. A `chosen-handoff` claim counts as that own claim only once steps 5–6
-have finished — evidenced by a later task commit by the claim's author on the branch, or by an
-explicit marker in this task's local cursor, `resumed: <handoff>@<sha> steps 5-6 done <date>`
-(registered in `pelizzai-execute` → `references/state-cursor.md`; step 2 preserves this line),
-written after the step-6 comparison (the step-4 items alone prove nothing); until then its author
+have finished — evidenced only by the explicit marker in this task's local cursor,
+`resumed: <handoff>@<sha> steps 5-6 done <date>` (registered in `pelizzai-execute` →
+`references/state-cursor.md`; step 2 preserves this line), written after the step-6 comparison
+(the step-4 items alone prove nothing, and neither does a later task commit, which can happen
+before the interview and the comparison); until then its author
 is still mid-resumption, and an interrupted resume continues at steps 5–6, so the `decide: human`
 interview and the Git comparison are never skipped. Afterwards later resumes do not repeat steps
 2–7. Ownership through a handoff is different: the shortcut applies only
