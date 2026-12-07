@@ -47,7 +47,7 @@ decisions) go to `pelizzai/data/reports/<YYYY-MM-DD>-<slug>-<topic>.md` (ignored
 in the state, never pasted into the cursor's body. A lesson meant to outlive the task is marked
 `- lesson(evolve): <imperative>` — `pelizzai-finish` sweeps these at closeout; an unmarked lesson
 dies with the migration. In team mode, a resumed `chosen-handoff` claim is marked
-`- resumed: <handoff>@<sha> steps 5-6 done <date>` once steps 5–6 of the teammate resumption
+`- resumed: <handoff>@<sha> steps 4-6 done <date>` once steps 4–6 of the teammate resumption
 finish (`pelizzai-continuity` → `references/team-record.md`); resume preserves this line when it
 merges fields. When `state.md` exceeds ~60 lines, propose
 compacting once (advisory, same model as the cadence; it never blocks): the whole template is

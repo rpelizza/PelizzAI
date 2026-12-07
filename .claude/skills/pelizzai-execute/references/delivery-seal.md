@@ -66,9 +66,14 @@ removal is gated on that in `pelizzai-finish` §4. The next task's branch is cre
 fetched base (`pelizzai-isolate` §3), so it carries the integrated history file. When
 reconciliation runs on a checkout that lacks it (a fetch does not update the main checkout), it
 reads the file from the remote-tracking base (`git show origin/<base>:<path>`) and appends the
-observation in that task's own first commit, never writing to the base. Whenever the base has
-this delivery's file (the path the seal wrote), the observation goes on top of the base's version, keeping the entries already integrated
-there; a stale checkout copy is never committed over it. With NO remote for the
+observation in that task's own first commit, never writing to the base. A file at the same path
+in the base is used only if it passes the identity test: the `branch` and `base-sha` recorded inside
+it match this delivery's, or it names this delivery's `validated-head`. Then the observation goes on
+top of the base's version, keeping the entries already integrated there; a stale checkout copy is
+never committed over it. If the path holds ANOTHER delivery's record (two deliveries sealed the same
+`<date>-<slug>` before either was integrated), keep both: in that task's first commit this
+delivery's record moves to the next free suffix and gets the observation there, and the observation
+is never appended to the other record. With NO remote for the
 base, the next branch is created from the local base and the file is read with
 `git show <base>:<path>`. With a remote and a delivery merged only locally (not pushed), the next
 branch starts from `origin/<base>` (`pelizzai-isolate` §3), which lacks the file: report "waiting
@@ -78,8 +83,9 @@ delivered branch: reconciliation reads it with `git show <delivered-branch>:<pat
 observation in the next task's first commit, and stamps `done` once the user confirms acceptance,
 with no base integration required (an archive or discard is stamped `abandoned` under the index-line
 rule above, which needs no file read). If that kept-local branch is merged after the next task
-integrated the observation, the history file conflicts (add/add): resolve it by keeping the copy
-WITH the observation. If the kept-local branch is integrated first, keep the observation when
+integrated the observation, the history file conflicts (add/add): resolve it by the same identity
+test, keeping this delivery's copy WITH the observation, and keep any other delivery's record too,
+never dropping one. If the kept-local branch is integrated first, keep the observation when
 integrating the next task. If the file is absent for any other reason (a failed fetch is
 allowed; with no remote, not in the local base), report it and do not stamp `done`. Source mode: the same observation applies
 in the native execution record, without creating `pelizzai/` or `history/` runtime.

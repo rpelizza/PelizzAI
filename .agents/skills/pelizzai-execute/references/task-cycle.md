@@ -84,7 +84,9 @@ Each task's briefing includes:
   reason deliberately; on conflict, the DOMAIN SKILLS pasted into this briefing and
   the project rules PREVAIL over preferences/reasoning.
 - Test/validation strategy chosen by the matrix in §2, WITH THE COMMAND SCOPED to the paths this
-  task touches, and the explicit line that the full suite is not this task's job. For external APIs, ground it in Context7
+  task touches, and the explicit line that the full suite is not this task's job — except when it is
+  the task's scope or the plan's test command (no per-file selection), in which case the briefing
+  says which case applies. For external APIs, ground it in Context7
   for the observed version; current official documentation is the fallback, never memory.
 - For a behavioral task, its Given/When/Then scenarios (they ride in the task text) as the source
   of the RED tests under TDD/regression (otherwise the strategy's proof, DoD item 1), and the Definition of Done (§3) pasted — so the member works to the bar the
@@ -141,6 +143,8 @@ default in most repositories:
 ```text
 Tests to run: <the command scoped to the touched paths>
 Full suite: NOT in this task — the coordinator runs it at the end.
+            (or: it IS this task's scope / the plan's test command, because the project has no
+            per-file selection — state which)
 ```
 
 **The full suite runs once, before the final review**, and is neither optional nor delegable: it is

@@ -500,8 +500,8 @@ committed: it is local per dev and git-ignored.
 Around that seal, three more checks run. An expired risk acceptance sends the task back to final
 validation before the destination is offered. For a `standard` or `exploratory` delivery that
 touched three or more top-level modules, the harness offers once a read-only architecture review,
-which runs after the destination and never reopens the seal. In a worktree, the cursor is copied
-back to the main checkout at closeout, and the worktree removal is offered only once the delivery
+which runs after the destination and never reopens the seal. In a worktree, the cursor and the git-ignored `reports/` files its history block links are copied
+back to the main checkout at closeout, before any removal, and the worktree removal is offered only once the delivery
 counts as integrated. In a consumer, the delivery's `history/` file must be present in the fetched
 base and proven to be this delivery's, with the same blob or naming its `validated-head`. Branch
 ancestry and a merged PR are how it usually gets there, not substitutes, and the next task's branch

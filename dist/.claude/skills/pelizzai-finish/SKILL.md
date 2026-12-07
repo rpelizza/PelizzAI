@@ -364,7 +364,9 @@ belongs to another task, confirm with the user and copy it aside to `pelizzai/da
 (git-ignored) first — the same pattern as `pelizzai-resume` — never a silent overwrite. Then copy
 the worktree's cursor over it — a plain file copy, no Git — so the `delivered` seal, `confirm:`,
 and the progress are what the next opening from the main checkout sees, even when the worktree
-stays.
+stays. Copy the git-ignored `pelizzai/data/reports/` files linked from the history block to the
+main checkout in the same step, BEFORE any worktree removal, so those links stay valid on this
+machine.
 
 **Removal.** Offer to remove the worktree only once the delivery counts as integrated. In a
 consumer the REQUIRED condition is that the delivery's

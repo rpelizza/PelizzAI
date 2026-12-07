@@ -96,11 +96,11 @@ row — no rebuild):
   evidences the task; an unmatched task stays pending, and a doubtful match goes to the user
   rather than being guessed.
 - **`pelizzai/data/history/`** — a file for this slug (with its `-2`, `-3` suffix if the seal wrote one) means the task was already delivered and
-  migrated only if it belongs to THIS task, and either test suffices (a solo plan header may lack
-  `base-sha`): the task branch itself added or changed it after its `base-sha`
-  (`git log <base-sha>..HEAD -- <path>` is non-empty, with `base-sha` from the plan header or the
-  team record), or the `branch` and `base-sha` recorded inside the file (the migrated state block
-  carries both) match this task's. A file inherited unchanged from the base
+  migrated only if the `branch` and `base-sha` recorded inside the file (the migrated state block
+  carries both) match this task's. If that recorded identity is missing, the file is not proof.
+  `git log <base-sha>..HEAD -- <path>` (with `base-sha` from the plan header or the team record) is
+  complementary evidence only, never enough on its own: a file merged in from another delivery, or
+  touched by this task's first reconciliation commit, also shows up there. A file inherited unchanged from the base
   belongs to an earlier delivery that reused the slug and date, and does not mean "already
   delivered". When it is this task's: follow "Delivery in `delivered`" or "Stale cursor short of `delivered`" below
   instead of rebuilding a live task.

@@ -206,19 +206,21 @@ handoff is the owner's consent to transfer, and it is addressed to someone, or t
 owner: a `handoff` makes its `to` the owner (no one, while it is `unassigned`) and its sender
 stops being owner. When the person resuming is the owner by creation (`task.md`) or by a `claim`
 of their own, the task is theirs: they continue normally, with no wait for a handoff, and the
-local cursor may be rebuilt. A `chosen-handoff` claim counts as that own claim only once steps 5–6
+local cursor may be rebuilt. A `chosen-handoff` claim counts as that own claim only once steps 4–6
 have finished — evidenced only by the explicit marker in this task's local cursor,
-`resumed: <handoff>@<sha> steps 5-6 done <date>` (registered in `pelizzai-execute` →
-`references/state-cursor.md`; step 2 preserves this line), written after the step-6 comparison
-(the step-4 items alone prove nothing, and neither does a later task commit, which can happen
-before the interview and the comparison); until then its author
-is still mid-resumption. Without the marker, first check steps 2–4: if the cursor was not rebuilt
-or the pending items were not recorded, run them, then steps 5–6; an interrupted resume otherwise
-continues at steps 5–6, so the `decide: human` interview and the Git comparison are never skipped. Afterwards later resumes do not repeat steps
+`resumed: <handoff>@<sha> steps 4-6 done <date>` (registered in `pelizzai-execute` →
+`references/state-cursor.md`; step 2 preserves this line), written only after steps 4–6 have
+finished (the step-4 items alone prove nothing, and neither does a later task commit, which can
+happen before the interview and the comparison); until then its author
+is still mid-resumption. Without the marker, first check steps 2–4: if the cursor was not rebuilt,
+the pending items were not recorded, or step 4's local confirmations (`isolation`, `execution-mode`,
+`role-models`; machine- and account-dependent) are not recorded in the cursor, run the missing ones,
+then steps 5–6; an interrupted resume otherwise continues at steps 5–6, so the `decide: human`
+interview and the Git comparison are never skipped. Afterwards later resumes do not repeat steps
 2–7. Ownership through a handoff is different: the shortcut applies only
 after "Selecting the current handoff" has settled on a single handoff, and a person who is owner
 only because a handoff names them in `to`, with no claim of their own after it (a `chosen-handoff`
-claim does not count until steps 5–6 have finished), has not taken the task over yet — they go through steps 2–7 of "Teammate resumption" (inheriting decisions, the step 6
+claim does not count until steps 4–6 have finished), has not taken the task over yet — they go through steps 2–7 of "Teammate resumption" (inheriting decisions, the step 6
 comparison, the step 7 claim), which already allow the rebuild. Two divergent handoffs to different
 people therefore never let both continue. The wait for the owner's `handoff` applies only when
 someone ELSE is the current owner.
