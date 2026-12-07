@@ -77,12 +77,14 @@ the user's explicit waiver, recorded in the plan header.
   request → validate against Git and resume without re-asking ratified decisions; one that does not →
   report the conflict and decide with the user. A divergence that risks work → `pelizzai-resume`.
 - **Consumer with `collaboration-mode: team` in `pelizzai/profile.md`** (skipped completely when
-  `solo`/absent or in source mode): before classifying a new task, inspect remote branches
-  (`git fetch` + remote refs under `pelizzai/data/tasks/`) per
-  [team-record.md](../pelizzai-continuity/references/team-record.md). If another remote branch
-  already claims the same `<slug>`, warn with owner, branch, and last event and ask how to proceed
-  before continuing. Board queries ("board", "who is working on what", "active tasks") are
-  `read-only` lookups answered directly from that same reference without creating state or a branch.
+  `solo`/absent or in source mode): once the request's effect is mutating, before choosing the
+  row, read the board (`git fetch` + remote refs under `pelizzai/data/tasks/`) per
+  [team-record.md](../pelizzai-continuity/references/team-record.md), show the active tasks (slug,
+  owner, branch, goal), and — only when active tasks exist — ask one short question: does the
+  request match one of them? Read-only requests do not fetch. The exact-slug double-claim warning
+  runs later, in `pelizzai-isolate`. Board queries ("board", "who is working on what", "active
+  tasks") are `read-only` lookups answered directly from that same reference without creating state
+  or a branch.
 - **Source repo** (sentinel `scripts/pelizzai-source-repo.txt`, the sole criterion): no consumer runtime,
   no `pelizzai/` files, no bootstrap; the cursor is the platform's native execution record.
 

@@ -176,6 +176,11 @@ real effect:
 | performance | `perf` |
 | spike (throwaway probe) | `spike` |
 
+Only when `collaboration-mode: team` is set in `pelizzai/profile.md`: right after deriving
+`<type>/<slug>` and before `git switch -c`, run the exact-slug double-claim warning in
+[team-record.md](../pelizzai-continuity/references/team-record.md) §Double-claim detection (the
+slug does not exist earlier). Skipped in `solo` and source mode.
+
 ## 5. Open the branch before planning
 
 For tracks with a spec/plan, once base and name are ratified, create the branch in the current

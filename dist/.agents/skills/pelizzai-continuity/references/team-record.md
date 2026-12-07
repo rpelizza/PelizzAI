@@ -35,7 +35,7 @@ pelizzai/data/tasks/<slug>/
 ```
 
 - **`task.md`** ([templates/team-task.md](../templates/team-task.md)): holds fixed task metadata —
-  `slug`, `track`, `lane`, `branch`, `base-ref`, `base-sha`, `owner`, `kickoff`, `spec`, `plan`,
+  `slug`, `goal` (one line: what the task delivers — the board shows it), `track`, `lane`, `branch`, `base-ref`, `base-sha`, `owner`, `kickoff`, `spec`, `plan`,
   `commit-strategy`, ratified decisions (by pointer to spec/plan/ADR and section, never pasted), and
   accepted risks (by pointer).
 - **Event files** ([templates/team-event.md](../templates/team-event.md)): one append-only file per
@@ -54,8 +54,12 @@ pelizzai/data/tasks/<slug>/
   first write on the task branch and committed together with that first commit (the planning
   checkpoint in plan tracks, or Task 1's commit in direct tracks) — avoiding empty setup commits.
 - **Subsequent events:** `phase` and `blocked` events travel in the next task commit on the branch.
-  When stopping for a handoff or block on an already-clean working tree with no code commit pending,
-  stage and commit the single event file by exact path so a remote push carries it.
+  When no task commit is pending, the event is committed on its own, by exact path: stopping for a
+  handoff or block on an already-clean working tree (so a remote push carries it), and entering
+  `review` — that phase begins after the last task commit, so its event is committed alone BEFORE
+  final validation starts. Why: the event is then part of the validated content and the tree is
+  clean at the seal; an untracked event would break that, and committing it afterwards would change
+  the content after validation.
 - **Early push for visibility:** pushing the task branch after the initial `claim` or after a
   `handoff` lets other clones see the claim or pick up the baton. Recommend the push and wait for
   explicit confirmation — pushing is an external action and never runs automatically.
@@ -65,7 +69,10 @@ pelizzai/data/tasks/<slug>/
 When `collaboration-mode: team`, inspect active tasks across remote branches using read-only Git
 commands. Run this lookup:
 
-1. automatically (read-only) before classifying a new task in `pelizzai-router`; and
+1. in `pelizzai-router`, only for a request with a mutating effect, before classifying it: show the
+   active tasks (slug, owner, branch, goal) and, only when active tasks exist, ask one short
+   question — whether the request matches one of them (continue or pick it up instead of opening a
+   duplicate). Read-only requests never fetch; and
 2. whenever the user asks for the board ("board", "who is working on what", "active tasks") — a
    `read-only` query that creates no state and opens no branch.
 
@@ -79,7 +86,7 @@ git for-each-ref --format='%(refname:short) %(objectname:short)' refs/remotes
 # 3. For each remote branch, list active task slugs (empty output means no active task)
 git ls-tree --name-only <remote-ref> pelizzai/data/tasks/
 
-# 4. For each active slug, inspect task.md and the latest event file
+# 4. For each active slug, inspect task.md and the latest event file (report its date)
 git ls-tree --name-only <remote-ref> pelizzai/data/tasks/<slug>/
 git show <remote-ref>:pelizzai/data/tasks/<slug>/task.md
 git show <remote-ref>:pelizzai/data/tasks/<slug>/<latest-event>.md
@@ -90,8 +97,10 @@ cached remote refs (plus local branches) so the user knows the view may be stale
 
 ## Double-claim detection (D12)
 
-Before opening a task branch for `<slug>` in `team` mode, check whether another remote branch
-already contains an active `pelizzai/data/tasks/<slug>/` directory.
+In `pelizzai-isolate`, right after deriving `<type>/<slug>` and before `git switch -c`, in `team`
+mode, check whether another remote branch already contains an active
+`pelizzai/data/tasks/<slug>/` directory (the exact slug only exists at this point; the router's
+board question at opening covers the looser "same goal" overlap).
 
 When a double claim is found, stop and warn the user with concrete evidence from Git:
 
@@ -140,7 +149,8 @@ When another developer checks out the task branch in a different clone and runs 
 1. **Detect teammate handoff:** `collaboration-mode: team` in `pelizzai/profile.md`, the branch
    contains `pelizzai/data/tasks/<slug>/` with a `handoff` event (or active record from another
    owner), and local `pelizzai/data/state.md` is missing or points to another task. If local
-   `state.md` holds another unfinished task, confirm with the user before overwriting it.
+   `state.md` holds another unfinished task, confirm with the user and copy it to
+   `pelizzai/data/handoffs/` (git-ignored) before overwriting it — resume never deletes.
 2. **Reconstruct local `pelizzai/data/state.md`:** write the git-ignored local cursor from `task.md`,
    the latest `handoff` event, and Git (`git log`, branch, SHAs). This is a plain local file write
    and creates no commit.
@@ -183,4 +193,7 @@ The following items remain intentionally deferred until script tooling returns t
 - `pelizzai board` CLI (automated aggregation of remote task records);
 - generated views for hot files such as the domain-skills catalog and review ledger;
 - hook checks validating event naming and immutability;
-- session-start board nudge.
+- session-start board nudge;
+- cleanup of a claim on a remote branch abandoned without `finish`: it stays on the board until a
+  script or board cleanup exists. Meanwhile the board shows each claim's last event date so the
+  human decides whether it is stale.

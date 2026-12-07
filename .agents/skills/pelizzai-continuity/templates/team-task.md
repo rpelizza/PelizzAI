@@ -9,7 +9,8 @@
 > Never create this file in `solo` mode or in source mode.
 
 - slug: <kebab-slug>
-- track: <feature | bug | tweak | refactor | infra | spike>
+- goal: <one line: what the task delivers>
+- track: <feature | bug | tweak | refactor | infra | review>
 - lane: <bounded | standard | exploratory | n/a>
 - branch: <type>/<kebab-slug>
 - base-ref: <exact ref, e.g. origin/main>

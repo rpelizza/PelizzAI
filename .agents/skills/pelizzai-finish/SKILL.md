@@ -52,8 +52,8 @@ The state/closure sections below apply only to consumer projects.
 - A coverage gap (security, UI, documentation) becomes an explicit offer in §1.5, never silence;
   accepting it returns the task to the validation cycle — it never becomes a post-seal patch.
 - In consumer mode only, the single new commit touches only harness metadata:
-  the pelizzai/data/history/<YYYY-MM-DD>-<slug>.md the seal's migration just generated, — only when
-  §1.6 ratified them — pelizzai/data/verification-standard.md and pelizzai/data/learnings.md, and
+  the pelizzai/data/history/<YYYY-MM-DD>-<slug>.md the seal's migration just generated; only when
+  §1.6 ratified them, pelizzai/data/verification-standard.md and pelizzai/data/learnings.md, and
   (only when collaboration-mode: team in pelizzai/profile.md) the deletion-only removal of
   pelizzai/data/tasks/<slug>/ after consolidating owner and handoff summary into the history file
   (references/consumer-closure.md and ../pelizzai-continuity/references/team-record.md).

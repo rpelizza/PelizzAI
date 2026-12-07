@@ -48,7 +48,8 @@ If it is a directory false alarm, fix the context and return to the router witho
 **Teammate handoff (`collaboration-mode: team` only).** When a consumer with `collaboration-mode:
 team` lands on a branch carrying `pelizzai/data/tasks/<slug>/` with a `handoff` event while local
 `pelizzai/data/state.md` is missing or belongs to another task (if another unfinished local task is
-active in `state.md`, confirm before overwriting it), reconstruct local `pelizzai/data/state.md`
+active in `state.md`, confirm before overwriting it and copy it to `pelizzai/data/handoffs/`
+(git-ignored) first — resume never deletes), reconstruct local `pelizzai/data/state.md`
 from `task.md`, the latest `handoff`, and Git. Inherit task decisions without re-asking (`slug`,
 `track`, `lane`, `branch`, `base-ref`, `base-sha`, `spec`, `plan`, technical decisions, accepted
 risks, progress, `commit-strategy`, and `kickoff: ratified <YYYY-MM-DD>` so writegate Rule B
