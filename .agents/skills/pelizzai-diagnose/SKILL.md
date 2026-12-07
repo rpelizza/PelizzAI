@@ -134,7 +134,7 @@ base with no unambiguous candidate still stops there); the head skill is the sol
 router does not duplicate it, and reversible containment/read-only investigation do not wait for
 it:
 
-`Kickoff: fix on branch fix/<slug> @ <base-ref> (<short-sha>) — isolation: branch · mode: inline · commits: granular. Ok? (overrides: worktree · subagents/team · squash-final · different name/base)`
+`Kickoff: fix on branch fix/<slug> @ <base-ref> (<short-sha>) — isolation: branch · mode: inline · commits: granular · reviewer: <model>/<effort>. Ok? (overrides: worktree · subagents/team · squash-final · different name/base)`
 
 The fix is always reviewed by an independent reviewer (step 3 of the closeout), so this line always carries `reviewer: <model>/<effort>` (recommended one first, no extra stop); any other subagent the route dispatches adds `subagent <role>: <model>/<effort>` to it. Both are recorded per `pelizzai-execute` → `references/task-cycle.md` §8; an inline implementation needs nothing more.
 
@@ -208,7 +208,10 @@ propose the `candidate` entry for `pelizzai/data/learnings.md` in the shape of
 the fields (including `cause:` and `incident:`). Its provenance is
 `diagnosis — <branch/slug> + <oracle test>`, because the commit SHA does not exist yet. It is
 recommend-and-ratify: one proposal, the user's yes. A ratified entry travels in the fix's own commit by exact path; a decline is stated in the
-closeout, never silent. A one-off direct cause gets the short entry, not a post-mortem. Counting
+closeout, never silent, and is recorded as the line `incident: declined <cause>` in the fix's commit
+message, naming the defect so that several confirmed defects stay distinguishable — `pelizzai-finish`
+reads the delivery's commits and does not re-offer a declined entry. Under `squash-final` the
+consolidation keeps the line (`pelizzai-execute` → `references/final-validation.md` §2). A one-off direct cause gets the short entry, not a post-mortem. Counting
 recurrences and promoting are not done here — `pelizzai-finish` §1.6 counts and `pelizzai-evolve`
 promotes — and §1.6 stays the safety net: it flags an entry expected from this commit that is
 missing. In source mode never create `pelizzai/`: a lesson about the harness becomes a proposal

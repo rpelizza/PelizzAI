@@ -34,9 +34,11 @@ ADR/rejection recording follows the gate, never reflex:
   validation/completion edge (which is already a gate) before writing the ADR.
 - Creating the ADR is the **coordinator's** action; a team member only flags the decision in
   the report, without writing.
-- **Never** write an ADR once final validation has captured `candidate-head` (`pelizzai-execute`,
-  final validation, step 1): a doc written after that point invalidates the candidate. Pin the write to the cycle of the task where the decision is made
-  (pre-seal).
+- Do not write an ADR once final validation has captured `candidate-head` (`pelizzai-execute`,
+  final validation, step 1): a doc written after that point invalidates the candidate. Pin the
+  write to the cycle of the task where the decision is made (pre-seal). The one way back is to
+  invalidate the candidate first (`validated-head: <none>`), then write the ADR, capture a new
+  candidate, and review it again per final validation — never write over a sealed candidate.
 - In read-only analysis, only **propose** the record; the write returns to the first-write gate.
 
 Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP): open no gate here; escalate to the coordinator.

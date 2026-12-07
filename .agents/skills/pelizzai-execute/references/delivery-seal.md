@@ -54,7 +54,11 @@ Metadata writes in `pelizzai/` are allowed on any branch; a commit still require
 That is why the reconciliation **reads** on the current branch (even a protected one) and
 **writes** the reconciled metadata. The cursor is local and git-ignored, so its `done` stamp is
 never committed; the observation appended to the versioned history file is **committed in the
-first commit of the NEW task branch** — never a commit on a protected branch. Source mode: the same observation applies
+first commit of the NEW task branch** — never a commit on a protected branch. A stamp that a spike
+parked under `pelizzai/data/handoffs/` (`pelizzai-experiment`, close out) is copied back to its
+tracked path first, in every path that opens that commit (quick-fix, diagnose, branch, worktree). The history file
+this reconciliation appends to lives on the delivered branch until it is integrated; worktree
+removal is gated on that in `pelizzai-finish` §4. Source mode: the same observation applies
 in the native execution record, without creating `pelizzai/` or `history/` runtime.
 
 **Stale cursor — the delivery bypassed the closeout.** A cursor whose phase is EARLIER than

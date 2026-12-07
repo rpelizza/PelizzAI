@@ -370,7 +370,8 @@ else buys one bounded fix or escalates.
 
 ## 7. Advancing the cursor
 
-In the consumer, before the task's commit update `pelizzai/data/state.md` (in `## Progress`, append
+In the consumer, once the task's commit has succeeded (on failure the task stays pending and the
+cursor does not move) update `pelizzai/data/state.md` (in `## Progress`, append
 **one line** `T<n> ✅ <sha|date> — <note ≤1 line>` — a long report goes to
 `pelizzai/data/reports/` with only the link —, adjust `next` and `pending`, keep `phase: exec`).
 The cursor is local and git-ignored (see [state-cursor.md](state-cursor.md)): a plain file write

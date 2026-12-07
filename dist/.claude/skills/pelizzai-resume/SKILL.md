@@ -34,16 +34,21 @@ when `collaboration-mode: team` is set in the consumer's `pelizzai/profile.md`, 
 [team-record.md](../pelizzai-continuity/references/team-record.md)). When resuming an active team
 task with handoffs, apply [the handoff selection rule](../pelizzai-continuity/references/team-record.md#selecting-the-current-handoff)
 before any cursor write or continuation, including when the same task already has a local cursor.
-Keep only qualifying candidates; if several remain, ask the user which one to use and wait; if none
-qualifies, the "teammate task without handoff" row applies. Missing state in source
-mode is normal. Separate:
+The selection runs over all candidates BEFORE the recipient filter; while several remain with no
+`chosen-handoff` claim settling it, nobody takes over: ask the user which one to use and wait. Only
+then does the qualifying test apply to the settled one; if it fails, the "teammate task without
+handoff" row applies. The current owner (the latest applicable `claim`/`handoff` names the person
+resuming, by creation or by their own claim, once the handoff selection has settled) is never made
+to wait: they continue their own task normally
+([team record](../pelizzai-continuity/references/team-record.md), "The current owner is
+never made to wait"). Missing state in source mode is normal. Separate:
 
 | Class | Example | Conduct |
 | --- | --- | --- |
 | wrong directory | record points to a valid worktree, but the command ran in the main repo | switch to the correct path; zero writes |
 | lagging cursor | Git/commits are coherent and the record lost progress | reconcile only the record, with evidence — merge into the existing cursor, never replace it |
 | teammate handoff | (`team` mode only) branch carries `pelizzai/data/tasks/<slug>/` with a qualifying `handoff` event (not superseded by a later `claim`, `to` is you or `unassigned`); local `state.md` is missing or belongs to another task | select the handoff as below, then reconstruct local `state.md` with the inherited decisions and confirm machine/account-local items |
-| teammate task without handoff | (`team` mode only) active task owned by someone else (current owner per the team record: latest applicable `claim`/`handoff`) and no qualifying `handoff` — none, superseded, or addressed to another person | report owner, branch, and latest event; zero writes; wait for the owner's versioned `handoff` ([team record](../pelizzai-continuity/references/team-record.md), "Teammate resumption") |
+| teammate task without handoff | (`team` mode only) active task owned by someone else (current owner per the team record: latest applicable `claim`/`handoff`) and no qualifying `handoff` — none, superseded, or addressed to another person | report owner, branch, and latest event, in the conversation's language; zero writes; wait for the owner's versioned `handoff` ([team record](../pelizzai-continuity/references/team-record.md), "Teammate resumption") |
 | recoverable WIP | dirty working tree on the correct branch | preserve and resume; no reflexive stash |
 | divergent identity | branch/path/base do not match and the WIP's origin is uncertain | human decision after inventory |
 | risk of loss / rewritten history | commits vanished, refs changed, dirty orphaned worktree | preserve refs/WIP and escalate |
@@ -62,8 +67,12 @@ recognizes the ratified kickoff). Base: see "Original base" below. Hand off to c
 `isolation`, `execution-mode` (filtered by local capabilities), and `role-models` — and route any
 pending item marked `decide: human` to `pelizzai-interview` (see
 [team-record.md](../pelizzai-continuity/references/team-record.md)). Propose the handoff's
-`first-resume-command` as the first step (team record, "Teammate resumption"). Without a qualifying handoff, do not
-reconstruct: see the "teammate task without handoff" row. Skipped in `solo` and source mode.
+`first-resume-command` and pending items as the next step only after comparing them with the
+commits made after the handoff's introduction commit, proposing just what is not yet done, and say
+so in the conversation's language (team record, "Teammate resumption", step 6); that holds when a
+local cursor of the same task already exists too — keep it and merge only proven fields. Without a
+qualifying handoff, do not reconstruct unless the person resuming is the current owner: see the
+"teammate task without handoff" row. Skipped in `solo` and source mode.
 
 **Missing local cursor (consumer, any mode).** `state.md` is local and git-ignored, so a new
 clone or a lost file leaves it absent — or holding another task's cursor, which is copied to
@@ -90,7 +99,8 @@ row — no rebuild):
   instead of rebuilding a live task.
 - **Team record** (`collaboration-mode: team`) — already covered by the teammate-handoff
   paragraph above: point there, do not duplicate it. Without a qualifying handoff there is no
-  rebuild (see the "teammate task without handoff" row).
+  rebuild when someone else owns the task (see the "teammate task without handoff" row); the
+  current owner may rebuild their own cursor.
 
 A ratification is carried over **only when an artifact records it** — a plan's Approvals line, the
 team `task.md` — and is never inferred from the code existing, the branch name, or a summary: a
@@ -146,7 +156,8 @@ Use a safe default when unambiguous:
   reconstruct local `pelizzai/data/state.md` inheriting task decisions and hand off to confirm only
   `isolation`, `execution-mode`, and `role-models` (and close any `decide: human` pending items via
   `pelizzai-interview`);
-- `teammate task without handoff` → stop, zero writes, report owner/branch/latest event;
+- `teammate task without handoff` → stop, zero writes, report owner/branch/latest event in the
+  conversation's language;
 - coherent WIP **outside** a mid-plan resumption (standalone tweak/bug on the right branch) →
   resume in place.
 

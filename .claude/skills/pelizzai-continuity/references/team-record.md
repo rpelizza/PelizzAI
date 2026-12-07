@@ -69,7 +69,9 @@ pelizzai/data/tasks/<slug>/
   in `tasks/`.
 - **Subsequent events:** `phase` and `blocked` events travel in the next task commit on the branch.
   When no task commit is pending, the event is committed on its own, by exact path: stopping for a
-  handoff or block on an already-clean working tree (so a remote push carries it), and entering
+  handoff or block on an already-clean working tree (so a remote push carries it), recommending a
+  `claim` for immediate publication on resumption (step 7 of "Teammate resumption": committed on
+  its own by exact path, before the confirmed push), and entering
   `review` — that phase begins after the last task commit, so its event is committed alone BEFORE
   final validation starts. Why: the event is then part of the validated content and the tree is
   clean at the seal; an untracked event would break that, and committing it afterwards would change
@@ -145,10 +147,16 @@ With one candidate, report it on the board and use it for resumption. When the h
 incomplete (a shallow clone) or the ancestry search failed, say so to the user before resuming
 with a single candidate: a handoff that supersedes it may be out of sight (same limitation notice
 as for an offline board above). With several, show each
-event's path, introduction SHA if known, sender, and recipient on the board. On resumption, keep only
-qualifying candidates (next paragraph); ask the user which to follow if several remain, before
-writing the cursor or acting on its pending items; if none qualifies, the no-qualifying-handoff
-conduct under "Teammate resumption" applies. Use only the selected event's instructions.
+event's path, introduction SHA if known, sender, and recipient on the board.
+
+On resumption this selection runs over ALL candidates, whoever they are addressed to, BEFORE the
+recipient filter below. Filtering first would let each of two people, handed different handoffs
+addressed to each of them by divergent branches, see a single qualifying candidate and take over
+in parallel. While more than one candidate remains and no `chosen-handoff` claim settles it,
+nobody takes over: the user chooses first, before the cursor is written or its pending items are
+acted on. Only the settled handoff then goes through the qualifying test (next paragraph); if it
+fails, the no-qualifying-handoff conduct under "Teammate resumption" applies. Use only the
+selected event's instructions.
 
 **Recording the user's choice.** A `claim` carrying `chosen-handoff` whose introduction commit
 descends from the candidates settles the selection on the named handoff, for the board, the
@@ -167,6 +175,18 @@ resuming or `unassigned`. A handoff that fails either test does not authorize ta
 the conduct under "Teammate resumption" for a task without a qualifying handoff applies. Why: a
 handoff is the owner's consent to transfer, and it is addressed to someone, or to anyone.
 
+**The current owner is never made to wait.** The latest applicable `claim`/`handoff` defines the
+owner: a `handoff` makes its `to` the owner (no one, while it is `unassigned`) and its sender
+stops being owner. When the person resuming is the owner by creation (`task.md`) or by a `claim`
+of their own, the task is theirs: they continue normally, with no wait for a handoff, and the
+local cursor may be rebuilt. Ownership through a handoff is different: the shortcut applies only
+after "Selecting the current handoff" has settled on a single handoff, and a person who is owner
+only because a handoff names them in `to`, with no claim of their own after it, has not taken the
+task over yet — they go through steps 2–7 of "Teammate resumption" (inheriting decisions, the step 6
+comparison, the step 7 claim), which already allow the rebuild. Two divergent handoffs to different
+people therefore never let both continue. The wait for the owner's `handoff` applies only when
+someone ELSE is the current owner.
+
 ## Double-claim detection (D12)
 
 In `pelizzai-isolate`, right after deriving `<type>/<slug>` and before `git switch -c`, in `team`
@@ -178,8 +198,9 @@ When a double claim is found, stop and warn the user with concrete evidence from
 
 - ownership: if several handoffs remain candidates, list each one and leave ownership unresolved.
   Otherwise report the owner from the latest applicable `claim`/`handoff`: `task.md` holds only
-  the owner at creation, and the latest applicable `claim` or `handoff` defines the current one;
-  with no handoff, the latest claim still applies,
+  the owner at creation, and the latest applicable `claim` or `handoff` defines the current one
+  (a `handoff` makes its `to` the owner — there is no owner while it is `unassigned` — and its
+  sender stops being the owner); with no handoff, the latest claim still applies,
 - the remote `branch` holding the active record, and
 - recent activity (timestamp, type, and one-line summary). When handoffs are unordered, summarize
   each candidate; their activity dates do not establish ownership.
@@ -225,19 +246,31 @@ When another developer checks out the task branch in a different clone and runs 
 1. **Detect teammate handoff:** `collaboration-mode: team` in `pelizzai/profile.md`, the branch
    contains `pelizzai/data/tasks/<slug>/` with a `handoff` event that qualifies for the person
    resuming (see "Qualifying for the person resuming" above), and local `pelizzai/data/state.md` is
-   missing or points to another task. An active task owned by someone else **with no qualifying
+   missing or points to another task. When the person resuming is the current owner, none of the
+   waiting below applies (see "The current owner is never made to wait", which limits this to an owner
+   by creation or by their own claim, after the handoff selection has settled): continue the task
+   and rebuild the cursor from `task.md` and Git as in step 2, even with no handoff on record. An
+   active task owned by someone ELSE **with no qualifying
    `handoff`** (none at all, superseded by a later `claim`, or addressed to another person) is not
-   taken over: report the current owner (latest applicable `claim`/`handoff`), the branch, and the
-   latest event, perform **zero writes** (no cursor, no copy to `handoffs/`, no `claim`), and stop
+   taken over: report, in the conversation's language, the current owner (latest applicable
+   `claim`/`handoff`), the branch, and the latest event, perform **zero writes** (no cursor, no copy to `handoffs/`, no `claim`), and stop
    until the owner publishes a versioned `handoff`. Only that event carries the pending items, the
    off-Git state, the first resume command, and the owner's consent to the transfer;
-   reconstructing without it would invent them. When a handoff qualifies and local
+   reconstructing without it would invent them. Before taking over a handoff addressed to
+   `unassigned`, run `git fetch` (read-only) and check whether a `claim` for the task already
+   exists on the remote: a claim that descends from the handoff means someone took it first, so the
+   handoff no longer qualifies. When none exists, recommend publishing your own claim right away
+   (step 7) — the push stays confirmed per task — and if the user declines, state once that
+   another clone may take the same handoff and duplicate the work. Under `squash-final`, the
+   "Handoff under `squash-final`" rule above applies (switch to `granular` before the push). When a handoff qualifies and local
    `state.md` holds another unfinished task, confirm with the user and copy it to
    `pelizzai/data/handoffs/` (git-ignored) before overwriting it — resume never deletes.
 2. **Reconstruct local `pelizzai/data/state.md`:** write the git-ignored local cursor from `task.md`,
    the `handoff` selected under [Selecting the current handoff](#selecting-the-current-handoff),
    and Git (`git log`, branch, SHAs). This is a plain local file write
-   and creates no commit.
+   and creates no commit. When a local cursor of the same task already exists, keep it: merge only
+   the fields that Git or the versioned record prove, never replace it (it may hold progress,
+   `lesson(evolve):` lines, and report links the record does not have).
 3. **Inherit task decisions without re-asking** (recap concisely from the versioned record):
    `slug`, `track`, `lane`, `branch`, `base-ref`, `base-sha` (base comparison: "Original base" in
    `pelizzai-resume`), `spec`, `plan`, technical decisions,
@@ -251,10 +284,17 @@ When another developer checks out the task branch in a different clone and runs 
    items 1, 2, and 4 (item 3 is asked too when `task.md` still holds `commit-strategy: pending`).
 5. **Surface open human decisions:** any item marked `decide: human` in the handoff goes to
    `pelizzai-interview` before dependent work runs.
-6. **Propose the first step:** read `first-resume-command` from the selected handoff and propose it
-   as the first step, since the field exists for resume.
+6. **Propose the first step:** read `first-resume-command` and the `pending` items from the
+   selected handoff, but compare them first with the commits made after the handoff's introduction
+   commit (`git log <introducing-commit>..HEAD`): propose only what those commits do not already
+   show done. The handoff describes the work at `head-sha`; commits on top of it may already have
+   run the command or closed a pending item, and proposing them again would redo finished work.
+   This holds with a freshly built cursor and with a pre-existing local cursor of the same task
+   alike (step 2). Say in the conversation's language what was skipped as already done.
 7. **New claim:** after local setup is confirmed, append a new `claim` event recording the new
-   `owner` (travels in the next task commit; pushing stays a confirmed recommendation). It is
+   `owner` (travels in the next task commit; pushing stays a confirmed recommendation — but a claim
+   recommended for immediate publication is committed on its own, by exact path, first, since a push
+   carries only what is committed). It is
    **required** when the handoff's `to` is `unassigned`: nothing else names who took it, so without
    it a second person could take the same handoff, and a later claim is what supersedes it. It is
    also required after the user chose among divergent handoffs (with `chosen-handoff`, see

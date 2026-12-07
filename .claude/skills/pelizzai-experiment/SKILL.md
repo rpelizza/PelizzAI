@@ -48,7 +48,7 @@ experiment writes code, so the affirmative stays mandatory, but it is ONE compac
 or a plan:
 
 ```text
-Kickoff: spike on branch spike/<slug> @ <base-ref> (<short-sha>) — question: <question> · probe: <what will be built> · isolation: branch · mode: inline · timebox: <cap> · destination: delete (default) | absorb | task. Ok? (overrides: worktree · subagents/team · different name/base · different destination)
+Kickoff: spike on branch spike/<slug> @ <base-ref> (<short-sha>) — question: <question> · probe: <what will be built> · isolation: branch · mode: inline · timebox: <cap> · destination: delete (default) | absorb | task. Ok? (overrides: worktree, unless a history stamp is pending · subagents/team · different name/base · different destination)
 ```
 
 When the route will dispatch a subagent, its model and effort travel inside this same line (`subagent <role>: <model>/<effort>`, recommended one first, no extra stop) and are recorded per `pelizzai-execute` → `references/task-cycle.md` §8; an inline route adds nothing.
@@ -103,11 +103,17 @@ stop at the criterion.
 3. Delete the throwaway code, or absorb only the parts that go through the normal
    implementation/test/review cycle. Never commit on the spike branch the `pelizzai/data/history/`
    stamp written by the previous delivery's reconciliation: the default destination deletes that
-   branch and the stamp would go with it. Leave the stamp uncommitted, so it travels in the working
-   tree into the commit of the next real task (as `pelizzai-quick-fix` and `pelizzai-diagnose`
-   include a pending history file). For the same reason, a spike that carries a pending stamp stays on
-   `isolation: branch`: the move to a worktree (`pelizzai-isolate` §6) would checkpoint the stamp on
-   the spike branch.
+   branch and the stamp would go with it. Nor leave it in the working tree, where it would fail the
+   clean-tree check at the spike's close: copy the stamped file to a distinct name under
+   `pelizzai/data/handoffs/` (git-ignored) — the same "copy aside, never delete" pattern as
+   `pelizzai-resume` — then, with the user's confirmation, restore the tracked path to its committed
+   content. The copy keeps the stamp, and the restore is what clears the tree (a history file that
+   is still untracked needs only the move aside). When the work returns to the implementation
+   branch, the stamp is copied back (`pelizzai-execute` → `references/delivery-seal.md`), so it
+   travels into the commit of the next real task (as `pelizzai-quick-fix` and
+   `pelizzai-diagnose` include a pending history file). Nothing is deleted and nothing is committed in the spike. For the same reason, a spike that carries a pending stamp
+   stays on `isolation: branch`: the move to a worktree (`pelizzai-isolate` §6) would checkpoint the
+   stamp on the spike branch.
 4. Confirm that no prototype, sensitive fixture, dependency, or temporary flag remains before the
    final review/seal.
 

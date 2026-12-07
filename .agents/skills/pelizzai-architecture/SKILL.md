@@ -1,6 +1,6 @@
 ---
 name: pelizzai-architecture
-description: "Review the architecture for observable cost. Use on 'review the architecture', 'where is the tech debt', 'what is worth refactoring', or when the harness offers it after a concrete signal (a large delivery closed, the same area touched again) — never on a schedule. Read-only: returns prioritized candidates and writes nothing. Not for designing one module — that is pelizzai-module-design."
+description: "Review the architecture for observable cost. Use on 'review the architecture', 'where is the tech debt', 'what is worth refactoring', or when `pelizzai-finish` offers it after a concrete signal (a `standard` or `exploratory` delivery whose diff touched three or more top-level modules) — never on a schedule. Read-only: returns prioritized candidates and writes nothing. Not for designing one module — that is pelizzai-module-design."
 ---
 
 # PelizzAI Architecture
@@ -31,10 +31,11 @@ In a consumer, persistent artifacts (ADRs, out-of-scope records) go under `peliz
 ## Scope
 
 Architecture degrades silently: each task looks at its own diff and nobody looks at the whole. That
-is why the trigger is not just the user's request: the harness also offers this review when it
-observes a concrete signal — closing a large delivery, the same area touched again, recurring
-friction. There is no fixed schedule. Offering is proactive; running and implementing remain the
-user's choice.
+is why the trigger is not just the user's request: `pelizzai-finish` also offers this review once,
+at closeout, when the delivery came through lane `standard` or `exploratory` and its closed diff
+touches three or more top-level modules or packages — the one signal the harness can observe, and
+the only one it evaluates (never in tweak, bug, or spike). There is no fixed schedule. Offering is
+proactive; running and implementing remain the user's choice.
 
 Use for:
 

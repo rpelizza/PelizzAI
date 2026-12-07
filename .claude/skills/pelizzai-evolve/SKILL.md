@@ -106,7 +106,9 @@ reads. The promotion itself happens here and is **ratified by the user** via
 **Where the rule then lives depends on the remedy.** A proven `check`, `hook`, or `skill` replaces
 the line: the entry stays `promoted` in the log with the remedy pointer and **no line is written
 into Active rules** — the remedy enforces it, and a 40-line section is not spent on a rule that
-no longer depends on being read. Only an `instruction-only` remedy writes the one-line imperative
+no longer depends on being read. A `skill` remedy replaces the line only when the proposal shows
+that the target skill's `description` triggers within the rule's `scope:` — a skill that never
+loads for those paths enforces nothing, so without that coverage the rule stays in Active rules. Only an `instruction-only` remedy writes the one-line imperative
 into **Active rules**, with its scope. Propose an edit to the project's `CLAUDE.md` only when the
 rule must hold before any skill loads — in the **project's own section,
 never inside the `pelizzai:contract` block** (the anchored block belongs to the harness and is
@@ -146,7 +148,7 @@ field takes `check`, `hook`, `skill`, or `instruction-only`):
 | --- | --- | --- | --- |
 | 1 | lint / test / CI check | on every suite or CI run, unremembered | fails on the defective version, passes on the fixed |
 | 2 | hook | at the tool action, before it lands | fed the old action or input, it blocks; the corrected one passes |
-| 3 | domain skill (`pelizzai-skill-lab`) | when the skill loads and is followed | the old case replayed as a scenario in skill-lab's behavioral validation (weaker; labeled behavioral) |
+| 3 | domain skill (`pelizzai-skill-lab`) | when the skill loads and is followed | the old case replayed as a scenario in skill-lab's behavioral validation (weaker; labeled behavioral), plus the skill's `description` triggering within the rule's `scope:` |
 | 4 | instruction (the only rung that stays an Active rule) | only if the model reads and obeys it | none: `remedy: instruction-only`, `proof: instruction-only` |
 
 **Why a ladder.** The higher rungs run without anyone remembering; an instruction depends on the
@@ -233,7 +235,8 @@ consumes.
 - Promoting a learning on its first occurrence — or leaving a second occurrence unpromoted
   because nobody claimed the edit.
 - Promoting on recurrence alone: no rung chosen, a lower rung than a feasible higher one with no
-  reason, a remedy never run against the old case, or an instruction presented as proven.
+  reason, a check, hook, or skill remedy never run against the old case (an `instruction-only` remedy has no
+  executable proof by design), or an instruction presented as proven.
 - An entry with no provenance — or one that relaxes a gate, a criterion, or the standard.
 - A Baseline row appended for a surface that already had one.
 - learnings.md **at or past** either budget with nothing retired or archived — the ceilings are

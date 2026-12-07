@@ -25,7 +25,8 @@ delivery content, receives proportional evidence, and is committed before procee
 - `squash-final`: consolidate **now**, never in `pelizzai-finish`. Prefer the recoverable alternative
   to `reset --soft`: rename the current branch to a unique name `<branch>-preseal-<timestamp>`,
   recreate `<branch>` at `base-sha`, apply `git merge --squash <preseal>`, and make the approved
-  final commit. The preseal branch preserves the history; do not delete it automatically. Stop
+  final commit, whose message keeps any `incident: declined <cause>` line from the squashed commits
+  (`pelizzai-finish` reads it to avoid re-offering a declined entry). The preseal branch preserves the history; do not delete it automatically. Stop
   if the branch is already published or if any guard fails. In `collaboration-mode: team`, the
   claim therefore stays unpublished under `squash-final`: the early push is recommended only with
   `granular` ([team-record.md](../../pelizzai-continuity/references/team-record.md), "Commit and

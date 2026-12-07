@@ -171,8 +171,8 @@ model.
 
 ## TDD and regression
 
-If the RED→GREEN cycle was already observed and recorded in this round, before the fix, it already
-is the proof: do not revert the final content to stage another RED — re-run GREEN and the affected
+If the RED→GREEN cycle was already observed in this round, before the fix, and recorded with its
+`kills:` line and evidence of the defect, it already is the proof: do not revert the final content to stage another RED — re-run GREEN and the affected
 regression checks. When there is no evidence that the test detects the defect, the red-green
 cycle ([references/key-patterns.md](references/key-patterns.md), "Regression test") is mandatory,
 by one of the safe means `pelizzai-tdd` defines (§1 RED) with its `kills:` line, always restoring and re-verifying the state. Do not use destructive
@@ -235,7 +235,8 @@ After all product mutations and the final commit strategy:
    checks/checklist, and this Verification against candidate-head; any fix or reopened overlay
    restarts the candidate. When the delivery went through the final review (planned tracks), it
    must carry its security verdict (`pelizzai-security` → "Security verdict"); without it there
-   is no seal.
+   is no seal. Check the `expires` date of every risk acceptance the delivery relies on
+   (`pelizzai-security` owns the rule); an expired one goes back to the user, not to the seal.
 4. Confirm HEAD is still candidate-head.
 5. Consumer: record the full candidate-head in state as validated-head, without committing.
    Source mode: record it in the execution record and keep the working tree clean.

@@ -11,8 +11,10 @@ Tests:
 ❌ "It should pass now" / "Looks correct"
 
 Regression test (TDD red-green):
-✅ RED recorded before the fix with its `kills:` line → Run (passes now)
+✅ RED recorded before the fix with its `kills:` line and the defect's evidence → Run (passes now)
 ✅ no RED on record: Write → Run (passes) → Revert the fix → Run (MUST FAIL) → Restore → Run (passes)
+   record the rejected implementation as `kills:`; the post-revert failure must be the expected
+   defect, not an unrelated error (a red for the wrong reason proves nothing)
 ❌ "I wrote a regression test" (without the red-green cycle)
 
 Build:

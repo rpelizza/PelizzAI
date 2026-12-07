@@ -146,7 +146,11 @@ covers:      the surface and paths this acceptance applies to
 
 An acceptance past its `expires` date no longer holds: the finding blocks again in the next review
 that touches the same surface. No script checks the date yet, so the reviewer compares it with
-today's date for every register entry it reads. Renewing is a new acceptance by the user, written
+today's date for every register entry it reads. The same comparison runs at two later points:
+`pelizzai-verify` checks the `expires` date of every acceptance the delivery relies on before it
+seals, and `pelizzai-finish` checks again at its closeout gate (§1) — a review can pass
+days before the delivery lands. An expired acceptance goes back to the user: renew it with a new
+date, or fix the finding. Renewing is a new acceptance by the user, written
 as a new entry — never an edit of the old date, which would erase what was accepted and when.
 
 The durable record is `pelizzai/data/risk-register.md` in a consumer — versioned, created from

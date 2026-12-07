@@ -413,7 +413,8 @@ gap, not stubbornness.
 - `pelizzai-quick-fix` — a local, reversible change with no new rule, contract, or surface.
 - `pelizzai-review` — read-only review of a diff, working tree, branch, or PR.
 - `pelizzai-architecture` — codebase-wide review by friction and evidence, with no
-  writes.
+  writes; `pelizzai-finish` offers it once, before the destination (the review itself runs after
+  it), when a `standard` or `exploratory` delivery touched three or more top-level modules.
 - `pelizzai-experiment` — a disposable prototype that answers ONE feasibility question; the
   output is the answer, not code you keep.
 - If a tweak reveals new design, contract, or risk, the router reclassifies before continuing.
@@ -496,6 +497,14 @@ the local cursor, and creates a single metadata-only commit with the history fil
 knowledge files you ratified at closeout). In that seal, the task's intact block migrates to
 `pelizzai/data/history/` and the cursor returns to template size. The cursor itself is never
 committed: it is local per dev and git-ignored.
+
+Around that seal, three more checks run. An expired risk acceptance sends the task back to final
+validation before the destination is offered. For a `standard` or `exploratory` delivery that
+touched three or more top-level modules, the harness offers once a read-only architecture review,
+which runs after the destination and never reopens the seal. In a worktree, the cursor is copied
+back to the main checkout at closeout, and the worktree removal is offered only once the delivery
+counts as integrated (branch in the base, PR merged, or `validated-head` in the base), so the
+later `done` observation keeps its history file; the harness never deletes the branch.
 
 `done` is never declared at closeout: it is **observed** at the opening of the next task or on
 resumption, by checking `confirm:` against Git. If the observation fails — a PR closed without a
@@ -591,15 +600,22 @@ In `collaboration-mode: team`:
 - **Structured handoffs and teammate resumption:** a `handoff` event records `from`/`to`, SHAs,
   phase, pointers to ratified decisions, open items marked `decide: human`, secret-free off-Git
   state, and the first resume command. Git ancestry determines which handoff supersedes an earlier
-  one. When history leaves several candidates, the board shows them all and resumption waits for
-  your choice, which is recorded as a `claim` naming the chosen handoff so it is not asked again. A handoff qualifies for the person resuming only if no later `claim` supersedes it
-  and its `to` is that person or `unassigned`. An active task owned by someone else without a
-  qualifying handoff is never taken over: the harness reports the owner, branch, and latest event,
-  writes nothing, and waits for the owner to publish a handoff. In another clone, `pelizzai-resume`
-  uses the selected handoff to reconstruct local `state.md` inheriting task decisions without
-  re-asking, proposes its `first-resume-command` as the first step, and confirms only
-  machine/account-local items (`isolation`, `execution-mode`, and `role-models`). Taking over a
-  handoff addressed to `unassigned` requires a new `claim` naming the new owner; with a named
+  one. When history leaves several candidates — whoever they are addressed to — the board shows
+  them all and nobody takes over until you choose; your choice is recorded as a `claim` naming the
+  chosen handoff so it is not asked again. The settled handoff qualifies for the person resuming
+  only if no later `claim` supersedes it and its `to` is that person or `unassigned`. An active
+  task owned by someone else without a qualifying handoff is never taken over: the harness
+  reports the owner, branch, and latest event, writes nothing, and waits for the owner to publish
+  a handoff. The current owner is never made to wait: they continue their own task and may
+  rebuild the cursor. In another clone, `pelizzai-resume` uses the selected handoff to reconstruct
+  local `state.md` inheriting task decisions without re-asking (a cursor of the same task that
+  already exists is kept and only proven fields are merged), and confirms only machine/account-local
+  items (`isolation`, `execution-mode`, and `role-models`). It proposes the handoff's
+  `first-resume-command` and pending items only after comparing them with the commits made since
+  the handoff, offering what is not yet done. Taking over a handoff addressed to `unassigned`
+  requires a new `claim` naming the new owner: resume first runs `git fetch` to see whether a
+  claim already exists on the remote, then recommends publishing yours right away (the push stays
+  your per-task decision, and declining gets a single duplicate-work warning). With a named
   recipient the claim is optional, except after you chose among several handoffs.
 - **Spikes stay off the board:** in `team` mode a spike creates no `task.md` and no `claim`; if it
   becomes implementation, the new task starts with both in its first commit.
@@ -622,7 +638,8 @@ Two knowledge files close the loop between what a delivery taught and what the n
   a failure that **recurred 2–3 times**, a remedy on the ladder (check, hook, domain skill, and
   only then an instruction) with proof that it catches the old case — or an explicit
   `instruction-only` mark — and your ratification; one bad day does not legislate. A proven
-  remedy replaces the Active-rule line (the entry stays `promoted`, and keeps counting); only
+  remedy replaces the Active-rule line (the entry stays `promoted`, and keeps counting; a domain
+  skill counts only when its description triggers within the rule's `scope:`); only
   `instruction-only` rules occupy the 40-line section. Every entry
   records its provenance, and a learning only adds constraints: one that relaxes a gate or the
   standard is refused.

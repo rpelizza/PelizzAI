@@ -110,6 +110,10 @@ Before the first task, confirm:
     without ratification; no <pending>; `kickoff: ratified`), isolation applied via
     pelizzai-isolate AFTER the "ok".
 [ ] NOT on a protected branch per `pelizzai-isolate`, plus the `base-ref` name, or empty HEAD.
+[ ] Consumer only: the cursor is not tracked by Git (`git ls-files --error-unmatch
+    pelizzai/data/state.md` must fail). If it succeeds, stop before the first write and offer the
+    "already tracked" exit of `pelizzai-onboard` (untrack with the user's confirmation) — a tracked
+    cursor would make `pelizzai-finish` block every closeout, so this is cheaper to fix now.
 [ ] In a consumer, the state exists at pelizzai/data/state.md (if not, instantiate from the template and fill
     slug/track/lane/phase/project/branch/base-ref/base-sha/kickoff/isolation/execution-mode/
     commit-strategy/overlays/spec/plan before Task 1; `validated-head: <none>`,
@@ -195,9 +199,10 @@ task. What the coordinator holds in mind:
 4. Failed? Re-dispatch the fix to the implementer (never by hand) and RE-REVIEW scoped to the fix.
    Circuit breaker: 5 rounds per task, then the breaker adjudicates; overflow → record
    `phase: blocked` and escalate with an actionable message (task-cycle §5).
-5. Both verdicts approved? The COORDINATOR stages the task's EXACT paths, advances the cursor
-   (never staged), inspects `git diff --cached`, and commits (granular: definitive; squash-final:
-   wip). Never use `git add -A`.
+5. Both verdicts approved? The COORDINATOR stages the task's EXACT paths, inspects
+   `git diff --cached`, and commits (granular: definitive; squash-final: wip). Never use
+   `git add -A`. Only after the commit succeeds does it advance the cursor (never staged): if the
+   commit fails, the task stays pending, so the cursor never claims work Git does not hold.
 ```
 
 ---

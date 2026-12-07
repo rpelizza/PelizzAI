@@ -89,6 +89,11 @@ Stop and go back to the validating flow when any item fails:
 - branch empty, a protected branch per `pelizzai-isolate`, plus the `base-ref` name, or different from the state;
 - `validated-head` missing, abbreviated, invalid, or different from `git rev-parse HEAD`;
 - staged change;
+- a risk acceptance the delivery relies on whose `expires` date has passed (`pelizzai-security`
+  owns the rule; a seal can sit for days before closeout, and checking here keeps the answer ahead
+  of the destination offer). It goes back to the user: renew it with a new date, or fix the
+  finding. Either way the candidate changes, so record `validated-head: <none>` and return to
+  final validation (`pelizzai-security`, "Writing the entry changes the candidate");
 - any modified or untracked file (the git-ignored cursor does not appear in the status);
 - evidence of review/checklist/verification predating the last fix;
 - an overlay recorded in `overlays:` that never ran — the plan promised and did not deliver; go
@@ -101,8 +106,16 @@ the index (ask Git whether the cursor path is among the tracked files) — any w
 hold. Do not work around it. The exit: stop the tracking while keeping the local file, add the
 cursor to the git-ignore that `pelizzai-onboard` prescribes, and commit that change on its own,
 with the user's confirmation. That is a metadata commit, outside the `squash-final` "one content
-commit" count below. It moves HEAD, so run `pelizzai-verify` again on the new HEAD to record a
-fresh `validated-head` before returning here. In a project with more than one developer, warn that
+commit" count below. It moves HEAD, so the seal must be renewed. Say up front: when the ignore
+entry is missing, onboard's exit commit also includes the `.gitignore` edit, so the exemption
+below does not apply and the task returns to final validation (`pelizzai-execute` →
+`references/final-validation.md` §3). When the entry was already there and the commit only
+untracks the cursor, the content did not change and it does not go back through the review:
+capture the new HEAD as the candidate-head and prove, with `git diff --name-status <old-head>..HEAD`,
+that the output is exactly one line, `D` on `pelizzai/data/state.md` (the file leaves the index and
+stays on disk); then run `pelizzai-verify` on it to record a fresh `validated-head` before
+returning here. Any other line in that range is content or configuration nobody reviewed, and the
+same return to final validation applies. In a project with more than one developer, warn that
 once this change is integrated, each other clone must copy its cursor aside before pulling it and
 restore it afterwards — otherwise the pull deletes (or aborts over) that clone's cursor.
 `pelizzai-onboard` catches this earlier, at bootstrap/remap.
@@ -193,6 +206,23 @@ sweep, file budgets).
 Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP), open no ratification gate: report the
 candidates — baseline deltas, incident candidates, marked lessons — to the coordinator.
 
+## 1.7. Architecture review offer (read-only, once)
+
+Architecture degrades where no single diff looks, so closing a wide delivery is the one moment the
+harness can see the signal. After §1.6 and BEFORE the destination offer (§2a), when the delivery
+came through lane `standard` or `exploratory` AND the closed diff (`<base-sha>..<validated-head>`,
+the same command as §1.5) touches **three or more top-level modules or packages** — the project's
+first-level source directories or workspace packages; root files, documentation, `pelizzai/`
+metadata, and generated or mirrored output (`dist/`, `.agents/`) do not count — offer ONCE a read-only `pelizzai-architecture` review. Never in `tweak`,
+`bug`, or `spike` deliveries: their diffs are narrow by contract, and a bug's friction belongs to
+`pelizzai-diagnose`.
+
+Declining is fine and costs nothing: record it in one line (`pending` in the consumer state; the
+execution record in source mode) and repeat it in the destination report. Accepting does not delay
+anything — the review runs AFTER the destination (§3, after whichever destination runs), read-only, and never reopens the seal. Under a
+closed briefing (see `pelizzai-core` SUBAGENT-STOP), open no offer: report the signal to the
+coordinator.
+
 ## 2. Resolve the destination and seal the closure (`delivered`)
 
 Territory knowledge belongs before the execution seal. If closeout discovers a new atlas or
@@ -269,6 +299,9 @@ pelizzai/data/verification-standard.md pelizzai/data/learnings.md` must contain 
 In source mode, require `delivery-head == validated-head`.
 Diverged? Stop; do not publish.
 
+**After whichever destination runs:** if the §1.7 architecture review was accepted, run
+`pelizzai-architecture` now — read-only, and it never reopens the seal.
+
 ### 3a. Publish without a PR
 
 This publishes **the task branch**; it does not merge/push directly onto the base. Require a known
@@ -322,12 +355,26 @@ Ask for the literal confirmation `discard`. Even confirmed, the harness never fo
 
 ## 4. Worktree
 
-After publishing or keeping the branch safe, offer to remove the worktree. Confirm again.
+**Cursor copy-back — in a consumer, at closeout, whether or not the worktree is removed.** The live
+cursor is the worktree's copy (arrangement in `pelizzai-isolate` §5, "Cursor in a worktree"). Check the identity
+(`slug`, `branch`) of the cursor already in the main checkout's `pelizzai/data/state.md`: if it
+belongs to another task, confirm with the user and copy it aside to `pelizzai/data/handoffs/`
+(git-ignored) first — the same pattern as `pelizzai-resume` — never a silent overwrite. Then copy
+the worktree's cursor over it — a plain file copy, no Git — so the `delivered` seal, `confirm:`,
+and the progress are what the next opening from the main checkout sees, even when the worktree
+stays.
 
-**Cursor copy-back.** The live cursor is the worktree's copy (arrangement in `pelizzai-isolate` §5,
-"Cursor in a worktree"). Before removing the worktree, copy it back over `pelizzai/data/state.md` of
-the main checkout — a plain file copy, no Git — so the `delivered` seal, `confirm:`, and the progress
-survive the removal. Then exit to the main repository, verify it is clean, and use only:
+**Removal.** Offer to remove the worktree only once the delivery counts as integrated: the task
+branch is contained in the base after a fresh fetch of it — compared against the remote-tracking
+base (for example `origin/<base>`), since fetching does not move the local base branch
+(`git merge-base --is-ancestor <branch> origin/<base>`), or its PR is merged, or `validated-head` is
+contained in the base — the evidence of `pelizzai-execute` → `references/delivery-seal.md`,
+"Reconciliation of the previous delivery", which owns it. A discarded or abandoned delivery (§3d)
+is exempt from this test. Before integration, recommend keeping the worktree and say why: the
+`history/` file the seal generated lives only on that branch, and the later `done` observation
+needs it, so removing the worktree now would strand the observation. The harness never deletes the
+branch itself. Once the delivery is integrated (or discarded), confirm the removal again, exit to
+the main repository, verify it is clean, and use only:
 
 ```bash
 git worktree remove <path>
@@ -353,6 +400,7 @@ after their overlays and validation have recorded `validated-head`.
 **Combines with:** `pelizzai-isolate`, `pelizzai-verify`,
 `pelizzai-review`, `pelizzai-resume`, and `pelizzai-merge-recovery`. The §1.5 net
 points to `pelizzai-security`, `pelizzai-interface`, and `pelizzai-docs` — always via
-the return to `pelizzai-execute`, never by running the overlay inside this skill. The §1.6
+the return to `pelizzai-execute`, never by running the overlay inside this skill. The §1.7 offer
+points to `pelizzai-architecture`, which runs read-only after the destination. The §1.6
 write-back is `pelizzai-evolve`'s ratified channel invoked at the delivery edge: the proposals
 are made here, the doctrine of what enters each file stays there.

@@ -242,7 +242,8 @@ here.
 Confirm that `git branch --show-current` is the recorded branch and, in a consumer, record
 `isolation: branch` plus the gate decisions. Before Task 1, checkpoint the intentional
 planning artifacts with exact paths — including the `pelizzai/data/history/` file that the
-reconciliation of the previous delivery stamped, when there is one, and (only when
+reconciliation of the previous delivery stamped, when there is one (a stamp parked by a spike is copied back first — `pelizzai-execute` →
+`references/delivery-seal.md`), and (only when
 `collaboration-mode: team`) `pelizzai/data/tasks/<slug>/task.md` + its initial `claim` event, and
 `pelizzai/profile.md` when the user accepted the gate's offer to save defaults — and
 require a clean working tree. When no checkpoint happens, a saved `profile.md` is the one expected

@@ -36,7 +36,10 @@ when its `root cause` names the same causal mechanism AND its `scope:` covers th
 symptom similarity is not identity, and a doubtful match is presented to the user, never resolved
 silently. Entries with `status: candidate` or `promoted` count, in the active file and in every
 archive; a `retired` entry never counts as recurrence — its failure mode was declared impossible,
-so a new occurrence means the retirement was wrong: flag exactly that. For each confirmed defect:
+so a new occurrence means the retirement was wrong: flag exactly that. For each confirmed defect,
+first read the delivery's commits (`<base-sha>..<validated-head>`): a line `incident: declined
+<cause>` in a message (`pelizzai-diagnose` writes it, naming the defect) means the user already
+declined an entry for that cause, so neither offer below is made again for it. Then:
 
 - **No entry in the Incident log** → offer it ONCE as an incident candidate, with every
   `pelizzai-evolve` candidate field (trigger, root cause, smallest durable fix, rule learned,
@@ -44,6 +47,10 @@ so a new occurrence means the retirement was wrong: flag exactly that. For each 
   `pelizzai-evolve` → `templates/learnings.md`; remedy and proof wait for the promotion). An
   entry that was expected from the fix's own commit (`pelizzai-diagnose` proposes it there) and is
   missing gets flagged as such — the offer repairs the omission, it does not normalize it.
+- **Entries matching by the identity rule above exist, but none carries this delivery's `incident:`** → this
+  occurrence has no entry of its own: offer ONCE a new entry for it (the template counts distinct
+  incidents, so a recurrence that never gets its own entry is never counted), then count it as
+  the next bullet says.
 - **Entry already present with `status: candidate` or `promoted`** → it is a **recurrence**.
   Count it over the WHOLE corpus
   (`learnings.md` plus every existing `pelizzai/data/history/learnings-<YYYY>.md`) and at 2–3
