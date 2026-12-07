@@ -89,7 +89,9 @@ out after code inspection), **❌ Issues** (list what is missing/extra, with `fi
 Applied after the spec verdict is formed. **This is the rubric that receives the implementer's report** and
 verifies the claims — did the tests actually run? Is the proof fresh (command + output + exit
 code)? Were deviations from the plan declared in the `Deviations from plan:` field? A claim you could not
-confirm by running the check is **UNVERIFIED**, never ✅. Use the full rubric in
+confirm by running the check is **UNVERIFIED**, never ✅ (for a test claim in task review, the
+report's RED/`kills:`/green evidence confirms it, with a focused run only on a specific doubt; see
+`pelizzai-execute` → `references/task-cycle.md` §3). Use the full rubric in
 **[references/code-reviewer.md](references/code-reviewer.md)**. Additionally:
 
 ```text
@@ -111,7 +113,9 @@ If the diff touches a **sensitive surface** (`pelizzai-security` §When), or the
 
 The quality reviewer selects and **actually runs** the checks that can prove the artifact
 (test, lint, build, parser, render, dry-run, or scenario), pasting command, output, and exit code
-into a `### Verification` block. Do not impose test/lint/build when there is no executable diff or
+into a `### Verification` block (in task review a test claim is confirmed by the report's
+RED/`kills:`/green evidence, with a focused run only on a specific doubt; see `pelizzai-execute` →
+`references/task-cycle.md` §3). Do not impose test/lint/build when there is no executable diff or
 causal relation; codebase-wide architectural review uses `pelizzai-architecture`. **Do not
 infer** pass/fail by reading the diff. A relevant check that could not run is **UNVERIFIED — never ✅**.
 

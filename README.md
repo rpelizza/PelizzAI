@@ -502,8 +502,12 @@ validation before the destination is offered. For a `standard` or `exploratory` 
 touched three or more top-level modules, the harness offers once a read-only architecture review,
 which runs after the destination and never reopens the seal. In a worktree, the cursor is copied
 back to the main checkout at closeout, and the worktree removal is offered only once the delivery
-counts as integrated (branch in the base, PR merged, or, in a consumer, the delivery's `history/`
-file present in the fetched base, so the later `done` observation keeps it; in source mode, `validated-head` contained in the base); the harness never deletes the branch.
+counts as integrated. In a consumer, the delivery's `history/` file must be present in the fetched
+base and proven to be this delivery's, with the same blob or naming its `validated-head`. Branch
+ancestry and a merged PR are how it usually gets there, not substitutes, and the next task's branch
+carries it, so the later `done` observation keeps it. With no remote for the base, the local base
+branch is the proof for both. With a remote and a local merge not pushed yet, the local base allows
+the removal, but `done` waits until the merge reaches `origin/<base>`. In source mode, `validated-head` contained in the base or the PR merged counts. The harness never deletes the branch.
 
 `done` is never declared at closeout: it is **observed** at the opening of the next task or on
 resumption, by checking `confirm:` against Git. If the observation fails — a PR closed without a

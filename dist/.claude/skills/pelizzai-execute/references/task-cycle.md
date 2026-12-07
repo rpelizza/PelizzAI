@@ -188,14 +188,16 @@ investigated and how many checks get run — never the existence of the review o
         the contract.
     (b) Quality / evidence rubric — receives the author's report and VERIFIES the claims — tests
         run? FRESH proof? deviations declared? — on top of readability, design, reuse, and
-        security. It does not blindly trust the report: the reviewer actually ran the checks
-        applicable to the artifact and pasted output + exit code. An inferred "tests pass" does
-        NOT count as approved; a check that did not run = UNVERIFIED, never ✅.
+        security. It does not blindly trust the report: it actually runs the non-test checks
+        applicable to the artifact (static analysis, build, lint, type check) and pastes output +
+        exit code; test claims are confirmed by the report's RED/`kills:`/green evidence. An
+        inferred "tests pass" does NOT count as approved; a check that did not run and is not
+        covered by that evidence = UNVERIFIED, never ✅.
 ```
 
-The reviewer runs a test only when reading raises a specific doubt no existing run answers — for a
-test claim, the report's RED/`kills:` and green output is the evidence to check first, which is how
-this squares with "run the check yourself" in `task-reviewer.md` — and then a focused test, never the whole suite (§2 owns the suite's single position in the cycle).
+The reviewer runs a test only when reading raises a specific doubt that the report's RED/`kills:`
+and green output does not answer — which is how this squares with "run the check yourself" in
+`task-reviewer.md`: that sentence covers the non-test checks and a test under doubt — and then a focused test, never the whole suite (§2 owns the suite's single position in the cycle).
 Warnings or other noise in the reported test output are findings — test output should be pristine.
 
 Approval requires **both** verdicts: spec ✅ **and** quality ✅ — a report missing either verdict

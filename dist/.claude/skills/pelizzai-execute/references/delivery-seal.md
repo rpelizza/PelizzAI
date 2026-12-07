@@ -58,7 +58,17 @@ first commit of the NEW task branch** — never a commit on a protected branch. 
 parked under `pelizzai/data/handoffs/` (`pelizzai-experiment`, close out) is copied back to its
 tracked path first, in every path that opens that commit (quick-fix, diagnose, branch, worktree). The history file
 this reconciliation appends to lives on the delivered branch until it is integrated; worktree
-removal is gated on that in `pelizzai-finish` §4. Source mode: the same observation applies
+removal is gated on that in `pelizzai-finish` §4. The next task's branch is created from the
+fetched base (`pelizzai-isolate` §3), so it carries the integrated history file. When
+reconciliation runs on a checkout that lacks it (a fetch does not update the main checkout), it
+reads the file from the remote-tracking base (`git show origin/<base>:<path>`) and appends the
+observation in that task's own first commit, never writing to the base. With NO remote for the
+base, the next branch is created from the local base and the file is read with
+`git show <base>:<path>`. With a remote and a delivery merged only locally (not pushed), the next
+branch starts from `origin/<base>` (`pelizzai-isolate` §3), which lacks the file: report "waiting
+for push" and do not stamp `done` until the merge reaches `origin/<base>`. If the file is absent
+for any other reason (a failed fetch is allowed; with no remote, not in the local base), report it
+and do not stamp `done`. Source mode: the same observation applies
 in the native execution record, without creating `pelizzai/` or `history/` runtime.
 
 **Stale cursor — the delivery bypassed the closeout.** A cursor whose phase is EARLIER than

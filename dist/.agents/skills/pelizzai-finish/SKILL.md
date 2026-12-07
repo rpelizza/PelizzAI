@@ -366,16 +366,26 @@ the worktree's cursor over it — a plain file copy, no Git — so the `delivere
 and the progress are what the next opening from the main checkout sees, even when the worktree
 stays.
 
-**Removal.** Offer to remove the worktree only once the delivery counts as integrated: the task
-branch is contained in the base after a fresh fetch of it — compared against the remote-tracking
-base (for example `origin/<base>`), since fetching does not move the local base branch
-(`git merge-base --is-ancestor <branch> origin/<base>`), or its PR is merged, or in a consumer, the delivery's
+**Removal.** Offer to remove the worktree only once the delivery counts as integrated. In a
+consumer the REQUIRED condition is that the delivery's
 `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` file is present in the fetched remote-tracking base
-(for example `git cat-file -e origin/<base>:pelizzai/data/history/<file>`; this covers squash and
-rebase merges, where the branch is not an ancestor). In a consumer, containment of `validated-head`
-alone is not enough: the closure commit that adds the history file comes after it, and the file is
-what the later `done` observation reads. In source mode there is no history file, so `validated-head`
-contained in `origin/<base>` still counts. How `done` itself is observed is owned by `pelizzai-execute` →
+(for example `git cat-file -e origin/<base>:pelizzai/data/history/<file>`) and proven to be this
+delivery's, not an earlier one that reused the same slug and date: its blob in `origin/<base>`
+equals the blob on the delivered branch (`git rev-parse origin/<base>:<path>` equals
+`git rev-parse <branch>:<path>`), or the file names this delivery's `validated-head`; a name match
+alone does not count. Branch ancestry (`git merge-base --is-ancestor <branch> origin/<base>`,
+against the remote-tracking base since fetching does not move the local base branch) and a merged
+PR are how the file usually gets there, never substitutes. The removal proof is `origin/<base>` after
+a fetch, or the local base branch (`refs/heads/<base>`, e.g. `git cat-file -e <base>:<path>` and
+`git rev-parse <base>:<path>` for the blob) when there is no remote for the base or the delivery was
+merged locally. A local merge that is not pushed yet allows the removal, but `done` is stamped only
+once the merge reaches `origin/<base>`; until then reconciliation reports that it is waiting for the
+push. Why the file, not ancestry: the closure commit that adds the history
+file comes after `validated-head`, and the file is what the later `done` observation reads. The
+next task's branch is created from the fetched base, or the local base when there is no remote
+(`pelizzai-isolate` §3), so it carries the file; `pelizzai-execute` → `references/delivery-seal.md` owns what reconciliation does on a
+checkout that lacks it. In source mode there is no history file, so `validated-head` contained in
+`origin/<base>`, or the PR merged, still counts. How `done` itself is observed is owned by `pelizzai-execute` →
 `references/delivery-seal.md`, "Reconciliation of the previous delivery". A discarded or abandoned delivery (§3d)
 is exempt from this test. Before integration, recommend keeping the worktree and say why: the
 `history/` file the seal generated lives only on that branch, and the later `done` observation

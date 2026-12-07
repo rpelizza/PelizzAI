@@ -61,10 +61,13 @@ Read that code against the contract above, line by line, before you read the aut
 - Scope creep (a first-class finding category): behavior in the diff that was not asked for?
 - Line-level traceability (mechanical criterion): does every changed line trace directly to a
   requirement of the request? A line with no trace is a finding, not a detail.
-- Scenarios: for each Given/When/Then scenario in the task text, is there the proof its strategy
-  demands (Definition of Done item 1 in `pelizzai-execute` → `references/task-cycle.md` §3)? A
-  TDD/regression scenario needs a test named or structured after it; a visual or static scenario
-  needs the proof the plan recorded, not a test. A scenario without its strategy's proof is
+- Scenarios: for each Given/When/Then scenario in the task text, is there the artifact its
+  strategy demands (Definition of Done item 1 in `pelizzai-execute` → `references/task-cycle.md`
+  §3)? A TDD/regression scenario needs a test named or structured after it in the diff; a visual or
+  static scenario needs the proof the plan recorded, not a test, so check that the plan names that
+  proof. Here you check only that the matching test or recorded-proof artifact exists; confirming the full proof (RED, `kills:`, green,
+  or the recorded visual/static evidence in the report) belongs to the second verdict, which
+  already requires it. A scenario without its matching artifact is
   Missing; a behavior implemented in the code that
   no scenario or requirement states is Extra (tests for edge cases of a stated scenario are not).
 - Misunderstandings: interpreted differently from what was intended? Solved the wrong problem?
@@ -90,7 +93,7 @@ output; run a focused test only when that evidence leaves a specific doubt (task
 Apply the full quality rubric of `code-reviewer.md` — alignment with the plan, code quality,
 timing/proportionality, the Fowler smell baseline with its valves, architecture, tests, production
 readiness — plus the evidence check above. Fill the `### Verification` block with the commands you
-actually RAN (test / lint / build) and the result + exit code. A check that could not run is
+actually RAN (lint / build / static checks, plus any test you ran on a doubt) and the result + exit code. A check that could not run is
 UNVERIFIED — never reported as passing. Do NOT infer pass/fail from the diff.
 
 For a TDD/regression task, demand the discriminating proof the completion criterion contracts:

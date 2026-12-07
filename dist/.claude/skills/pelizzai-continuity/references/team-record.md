@@ -180,9 +180,12 @@ the ancestry rule above it supersedes them and later resumes do not ask again. T
 separate `resolve` event type, since a claim already means "someone took this over".
 
 The order is fixed so each step can run as written: (a) the user chooses; (a2) the chosen handoff
-must pass qualifying test (2) below (`to` is the person resuming or `unassigned`), and step 1's
-handling of a local `state.md` that holds another task applies before any write — otherwise the
-no-qualifying-handoff conduct under "Teammate resumption" applies, with zero writes; (b) the
+must pass BOTH qualifying tests below — (1) no superseding claim, including one found on the
+remote after `git fetch` (the same check as step 1 for an `unassigned` handoff), and (2) the
+recipient test (`to` is the person resuming or `unassigned`) — and step 1's handling of a local
+`state.md` that holds another task applies before any write; otherwise the
+no-qualifying-handoff conduct under "Teammate resumption" applies, with zero writes (a later claim
+would still disqualify the handoff, so recording the pick would name an owner the record contradicts); (b) the
 `chosen-handoff` claim is committed alone, by exact path, on the tip that contains both handoffs;
 (c) only then is the cursor written and the pending items taken, following steps 2–7 of "Teammate
 resumption" for the chosen handoff. Committing the claim first is what lets the board, the double-claim check, and
@@ -203,13 +206,17 @@ handoff is the owner's consent to transfer, and it is addressed to someone, or t
 owner: a `handoff` makes its `to` the owner (no one, while it is `unassigned`) and its sender
 stops being owner. When the person resuming is the owner by creation (`task.md`) or by a `claim`
 of their own, the task is theirs: they continue normally, with no wait for a handoff, and the
-local cursor may be rebuilt. A `chosen-handoff` claim counts as that own claim only once step 7's
-local setup is confirmed — evidenced by a later task commit by the claim's author on the branch, or by
-this task's local cursor recording the step-4 items; until then its author is still mid-resumption, and afterwards later
-resumes do not repeat steps 2–7. Ownership through a handoff is different: the shortcut applies only
+local cursor may be rebuilt. A `chosen-handoff` claim counts as that own claim only once steps 5–6
+have finished — evidenced by a later task commit by the claim's author on the branch, or by an
+explicit marker in this task's local cursor, `resumed: <handoff>@<sha> steps 5-6 done <date>`
+(registered in `pelizzai-execute` → `references/state-cursor.md`; step 2 preserves this line),
+written after the step-6 comparison (the step-4 items alone prove nothing); until then its author
+is still mid-resumption, and an interrupted resume continues at steps 5–6, so the `decide: human`
+interview and the Git comparison are never skipped. Afterwards later resumes do not repeat steps
+2–7. Ownership through a handoff is different: the shortcut applies only
 after "Selecting the current handoff" has settled on a single handoff, and a person who is owner
 only because a handoff names them in `to`, with no claim of their own after it (a `chosen-handoff`
-claim does not count until step 7's setup is confirmed), has not taken the task over yet — they go through steps 2–7 of "Teammate resumption" (inheriting decisions, the step 6
+claim does not count until steps 5–6 have finished), has not taken the task over yet — they go through steps 2–7 of "Teammate resumption" (inheriting decisions, the step 6
 comparison, the step 7 claim), which already allow the rebuild. Two divergent handoffs to different
 people therefore never let both continue. The wait for the owner's `handoff` applies only when
 someone ELSE is the current owner.
