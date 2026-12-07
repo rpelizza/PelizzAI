@@ -46,7 +46,8 @@ it is not a vague pause:
 **A DOMAIN SKILL gap is a different thing and follows a different path:** the member flags it
 (`DONE_WITH_CONCERNS`), execution does **not** stop, and the coordinator accumulates the gaps for a
 single proposal at closeout (§4). One is a user decision and stops the workstream; the other is
-catalog maintenance and never becomes a per-task gate.
+catalog maintenance and never becomes a per-task gate. A contradicted rule of an existing skill is
+neither: it follows the update path in §3 ("A diff that contradicts a domain skill"), not a gap.
 
 ## 1. Self-sufficient briefing (by file when the scripts exist; by pasting otherwise)
 
@@ -199,6 +200,28 @@ is incomplete, never approved. Conflict between the verdicts (or with the coordi
 knowledge) → the coordinator decides with their OWN evidence or escalates; the author's narrative
 never arbitrates. "⚠️ not verifiable" items require the coordinator's assessment against the plan
 before marking them complete.
+
+### A diff that contradicts a domain skill
+
+When the reviewer's finding cites a rule of a domain skill that the diff contradicts, the
+coordinator does not rewrite the skill alone and does not drop the finding. If the task is right
+and the rule is stale, the skill update is a proposal to the user. When it is not evident whether
+the code or the rule is right, that is a decision gap: ask the user (`pelizzai-interview`).
+
+```text
+1. Show the user the skill diff (the rule, its origin marker, and the proposed change) and ask
+   for approval.
+2. Approved → run the independent fact check on the edited blocks (`pelizzai-skill-lab` →
+   `references/domain-skill-maintenance.md` "Lifecycle"), dispatched with the task reviewer's
+   model and effort from the `role-models` map (§8). The approved, checked skill edit travels in
+   the task's commit, with the catalog entry and the ledger row (consumer; source mode: the native
+   execution record).
+3. Declined → the task's code or the skill stays as the user decides, and the divergence is
+   recorded under `## Pending divergences` in the ledger (consumer; source mode: the native
+   execution record).
+```
+
+If instead the diff is wrong and the rule holds, it is an ordinary review finding to fix.
 
 ### Definition of Done (per task)
 

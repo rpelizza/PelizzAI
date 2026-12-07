@@ -192,7 +192,10 @@ frameworks, languages, conventions, and extension points. From the observed patt
 proposal: the **maximum of useful domain skills** for the agent to work correctly in this project.
 Broad coverage is the target; the filter is "useful", not "few". `pelizzai-skill-lab` writes
 each candidate grounded in the `context7` MCP (real documentation of the libs/frameworks at the
-version pinned in the manifest) and in Anthropic's skill-creation rules.
+version pinned in the manifest) and in Anthropic's skill-creation rules. The scan reads beyond the
+code — tests, business rules, contracts, authorization, design system, incident history and
+decisions — and each fact enters its skill with an origin marker; the inputs and the body standard
+are in `pelizzai-skill-lab` → `references/domain-skill-body.md`.
 
 Signals that raise confidence in a candidate — quality criteria to order the proposal and guide
 the writing, **never a conjunctive door** that vetoes candidates:
@@ -275,7 +278,9 @@ Create on demand, not at bootstrap: `context.md`, `adr/`, `out-of-scope/`, `spec
 
 With no code/patterns, use the greenfield cycle: `pelizzai-interview` one question at a time →
 full `pelizzai-discovery` → stress → approved spec. Then apply the **Proactive domain skills
-gate** before the plan, create only the ratified ones, and record them in the catalog/ledger. If
+gate** before the plan, create only the ratified ones, and record them in the catalog/ledger. With
+no code yet, their rules are born with a `decision:` marker and gain a `source:` once code
+implements them (`pelizzai-skill-lab` → `references/domain-skill-body.md`). If
 the original request includes building the product, continue to `pelizzai-plan`; if it
 asked only for bootstrap/design, stop at the approved scope.
 

@@ -17,6 +17,25 @@
 | ----- | ------- | ------------ | ------------------------ | ------------------- | ------ |
 | <name> | <YYYY-MM-DD> | <YYYY-MM-DD> | <short sha> | bootstrap / version-driven / rework-driven | repo-scan / interview |
 
+## Retired
+
+Retirement is proposed and needs the user's approval. Git keeps the content: recover it from the last SHA.
+When a skill's row is added here, remove its active row from the Domain skills table above, so the
+retirement is recorded once.
+
+| Skill | Retired | Reason | Last SHA where it existed | Approved |
+| ----- | ------- | ------ | ------------------------- | -------- |
+| <name> | <YYYY-MM-DD> | <why> | <short sha> | <who / when> |
+
+## Pending divergences
+
+A task changed code that contradicts a rule of a domain skill and the user declined to update the
+skill in that task. Each row stays until the skill or the code is reconciled.
+
+| Skill | Rule (with marker) | Task / commit | Date | Decision |
+| ----- | ------------------ | ------------- | ---- | -------- |
+| <name> | <rule + marker> | <task ref / short sha> | <YYYY-MM-DD> | declined |
+
 ## Log
 
 For each measured skill, record code/use/source as `clear`, `drifted` or `unknown`, evidence

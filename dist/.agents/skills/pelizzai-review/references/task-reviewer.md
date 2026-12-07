@@ -56,7 +56,10 @@ Read that code against the contract above, line by line, before you read the aut
   structured after it? A scenario with no test is Missing; a behavior implemented in the code that
   no scenario or requirement states is Extra (tests for edge cases of a stated scenario are not).
 - Misunderstandings: interpreted differently from what was intended? Solved the wrong problem?
-- Domain skills: does the change respect the rules pasted above?
+- Domain skills: does the change respect the rules pasted above? Also the reverse: does the diff
+  contradict a rule of a domain skill in the package — code that is right but the rule is stale?
+  That is a finding that cites the rule and its origin marker (`source:` / `docs:` / `decision:`),
+  so the coordinator can propose the skill update (task-cycle §3).
 - Acceptance criteria: does the change meet the project criteria pasted above?
 
 Spec verdict: ✅ Matches the spec · ❌ Issues (file:line) · ⚠️ Not verifiable (what and why).

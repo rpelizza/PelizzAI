@@ -675,6 +675,21 @@ suppression after warning.
 Proactive maintenance acts **only** on domain skills. The harness skills (`pelizzai-*`) change
 only on explicit request.
 
+Every domain skill follows one body standard: a gate that says when it applies, a table of current
+pattern against legacy, rules with the reason behind them, anti-patterns and an acceptance check.
+Each rule ends with an **origin marker** — `source: <path>#<symbol>` for code or tests,
+`docs: <lib>@<version>` for an external stack, `decision: <ref>` for something you decided — and a
+rule with no locatable source is not written. Code becomes a rule only with your ratification; in a
+new project, rules start as `decision:` and gain a `source:` once code implements them.
+
+A skill is created or changed in the working tree, then checked by an **independent fact check**: a
+clean-context subagent opens each rule's marker and reports supports, does not support, or no
+marker. Only after your approval does it travel in the commit with its catalog entry and ledger row.
+During a task, the reviewer flags a diff that contradicts a skill's rule; you decide whether to
+update the skill (checked and committed with the task) or leave a pending divergence in the ledger.
+Retiring a skill is always proposed, needs your approval, and is recorded in the ledger with the
+last commit where it existed.
+
 During authorized work, maintenance compares each skill's reviewed SHA and territory with
 changed paths, WIP and lockfiles. It separates code drift, observed usage and source freshness;
 each conclusion carries evidence or is marked unknown. With no relevant delta, it skips the
