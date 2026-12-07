@@ -582,12 +582,14 @@ In `collaboration-mode: team`:
   lookup over remote branches (`git fetch` + remote refs under `pelizzai/data/tasks/`). Other
   read-only questions skip the lookup. When opening work, it shows the board and, if there are
   active tasks, asks once whether your request matches one. Once the branch name is known, it checks
-  whether another remote branch already claims the same `<slug>`. If so, it shows the owner, branch,
-  and last event and asks how to proceed. Pushing early after a claim or handoff is recommended and
-  confirmed per task.
+  whether another remote branch already claims the same `<slug>`. If so, it shows the owner or
+  competing handoffs, the branch, and recent activity, and asks how to proceed. Pushing early after
+  a claim or handoff is recommended and confirmed per task.
 - **Structured handoffs and teammate resumption:** a `handoff` event records `from`/`to`, SHAs,
   phase, pointers to ratified decisions, open items marked `decide: human`, secret-free off-Git
-  state, and the first resume command. In another clone, `pelizzai-resume` reconstructs local
+  state, and the first resume command. Git ancestry determines which handoff supersedes an earlier
+  one. When history leaves several candidates, the board shows them all and resumption waits for
+  your choice. In another clone, `pelizzai-resume` uses the selected handoff to reconstruct local
   `state.md` inheriting task decisions without re-asking and confirms only machine/account-local
   items (`isolation`, `execution-mode`, and `role-models`).
 - **Closeout cleanup:** `pelizzai-finish` consolidates owner and handoff summary into

@@ -7,8 +7,8 @@ how progress is recorded. The common invariants stay in SKILL.md.
 [templates/state.md](../templates/state.md)) — the template carries the fields; the doctrine is this
 section. The cursor is **local per dev and git-ignored**: advance it with a plain file write after
 each task; it is never staged and never committed — not with the task, not for `phase: blocked`,
-not at the closure. The closure commit carries only the history file and the ratified knowledge
-files. After compaction, trust the state + `git log` (never
+not at the closure. The closure commit carries the history file, any ratified knowledge files,
+and, in team mode, the deletion of the active task directory. After compaction, trust the state + `git log` (never
 post-compaction memory, which re-dispatches an already completed task) and rebuild from the
 state, the `plan:` file, and Git — printing the resume block first, per `pelizzai-continuity`
 → "After a compaction". A missing cursor is rebuilt by `pelizzai-resume`.
@@ -26,11 +26,13 @@ pre-selects the recommendation the new task re-shows.
 
 **Shared task events (`collaboration-mode: team` only).** When a consumer's `pelizzai/profile.md`
 explicitly sets `collaboration-mode: team`, `pelizzai/data/state.md` still stays local per dev and
-git-ignored; in addition, phase changes and blocks (`phase: blocked`) append an immutable event
+git-ignored; while the task is active, phase changes and blocks (`phase: blocked`) append an immutable event
 file of type `phase` or `blocked` under
 `pelizzai/data/tasks/<slug>/`, traveling in the next task commit by exact path (never `git add -A`);
 with no task commit pending (e.g. entering `review`), the event is committed alone before final
-validation — see [team-record.md](../../pelizzai-continuity/references/team-record.md). In `solo` mode (or
+validation. At `delivered`, the closure records the delivery in history and removes the active
+task directory in the same metadata commit; there is no new event file to write there. See
+[team-record.md](../../pelizzai-continuity/references/team-record.md#closeout-pelizzai-finish). In `solo` mode (or
 when `collaboration-mode` is absent) and in source mode, never create `pelizzai/data/tasks/` or
 event files.
 

@@ -89,14 +89,34 @@ git for-each-ref --format='%(refname:short) %(objectname:short)' refs/remotes
 # 3. For each remote branch, list active task slugs (empty output means no active task)
 git ls-tree --name-only <remote-ref> pelizzai/data/tasks/
 
-# 4. For each active slug, inspect task.md and the latest event file (report its date)
+# 4. Inspect task.md and the event records at this ref; report handoffs as described below
 git ls-tree --name-only <remote-ref> pelizzai/data/tasks/<slug>/
 git show <remote-ref>:pelizzai/data/tasks/<slug>/task.md
-git show <remote-ref>:pelizzai/data/tasks/<slug>/<latest-event>.md
+git show <remote-ref>:pelizzai/data/tasks/<slug>/<event-file>
 ```
 
 If offline or without a configured remote, state the limitation explicitly and inspect the locally
 cached remote refs (plus local branches) so the user knows the view may be stale.
+
+### Selecting the current handoff
+
+Follow the active task's history from its initial claim through the inspected refs, including both
+sides of merges. Find event additions in that task directory for all supported filename formats.
+Read each record at its introduction with `git show <introducing-commit>:<path>` and select type
+`handoff`. This preserves both original records when concurrent legacy handoffs used the same
+path and only one survives in the tip's tree. Count a shared commit/path pair once. Check the
+parent trees: inheriting a parent's file at a merge is not a new addition. The event's `head-sha`
+identifies the work being handed over; the commit adding the event establishes its position.
+
+Keep every handoff that no other handoff provably supersedes. B supersedes A when their introduction
+commits are distinct and `git merge-base --is-ancestor <A> <B>` succeeds. Two files added in one
+commit have equal standing; divergent commits can also leave several candidates. Missing history
+or a Git error leaves unproven comparisons open. Neither timestamps nor the listing order decide.
+
+With one candidate, report it on the board and use it for resumption. With several, show each
+event's path, introduction SHA if known, sender, and recipient on the board. On resumption, ask the
+user which handoff to follow before writing the cursor or acting on its pending items. Use only the
+selected event's instructions.
 
 ## Double-claim detection (D12)
 
@@ -107,9 +127,12 @@ board question at opening covers the looser "same goal" overlap).
 
 When a double claim is found, stop and warn the user with concrete evidence from Git:
 
-- the active `owner` (from `task.md` or the latest `claim`/`handoff` event),
+- ownership: if several handoffs remain candidates, list each one and leave ownership unresolved.
+  Otherwise report the owner from `task.md` or the latest applicable `claim`/`handoff`; with no
+  handoff, the latest claim still applies,
 - the remote `branch` holding the active record, and
-- the latest event (timestamp, type, and one-line summary).
+- recent activity (timestamp, type, and one-line summary). When handoffs are unordered, summarize
+  each candidate; their activity dates do not establish ownership.
 
 Ask how to proceed with real options and a recommendation:
 
@@ -155,7 +178,8 @@ When another developer checks out the task branch in a different clone and runs 
    `state.md` holds another unfinished task, confirm with the user and copy it to
    `pelizzai/data/handoffs/` (git-ignored) before overwriting it — resume never deletes.
 2. **Reconstruct local `pelizzai/data/state.md`:** write the git-ignored local cursor from `task.md`,
-   the latest `handoff` event, and Git (`git log`, branch, SHAs). This is a plain local file write
+   the `handoff` selected under [Selecting the current handoff](#selecting-the-current-handoff),
+   and Git (`git log`, branch, SHAs). This is a plain local file write
    and creates no commit.
 3. **Inherit task decisions without re-asking** (recap concisely from the versioned record):
    `slug`, `track`, `lane`, `branch`, `base-ref`, `base-sha`, `spec`, `plan`, technical decisions,

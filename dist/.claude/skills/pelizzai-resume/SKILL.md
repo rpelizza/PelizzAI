@@ -29,16 +29,19 @@ Read `project`, `branch`, `base-ref`, `base-sha`, `validated-head`, `confirm`, `
 execution record. While a worktree exists, the cursor copy inside `worktree-path` is the live one
 and the main checkout's copy may lag (see `pelizzai-isolate` §5). Only
 when `collaboration-mode: team` is set in the consumer's `pelizzai/profile.md`, also inspect
-`pelizzai/data/tasks/<slug>/task.md` and its latest event/handoff file on the branch (ignored in
+`pelizzai/data/tasks/<slug>/task.md` and its event files on the branch (ignored in
 `solo`/absent mode and source mode; full contract in
-[team-record.md](../pelizzai-continuity/references/team-record.md)). Missing state in source mode
-is normal. Separate:
+[team-record.md](../pelizzai-continuity/references/team-record.md)). When resuming an active team
+task with handoffs, apply [the handoff selection rule](../pelizzai-continuity/references/team-record.md#selecting-the-current-handoff)
+before any cursor write or continuation, including when the same task already has a local cursor.
+If Git leaves multiple candidates, ask the user which one to use and wait. Missing state in source
+mode is normal. Separate:
 
 | Class | Example | Conduct |
 | --- | --- | --- |
 | wrong directory | record points to a valid worktree, but the command ran in the main repo | switch to the correct path; zero writes |
 | lagging cursor | Git/commits are coherent and the record lost progress | reconcile only the record, with evidence — merge into the existing cursor, never replace it |
-| teammate handoff | (`team` mode only) branch carries `pelizzai/data/tasks/<slug>/` with a `handoff` event; local `state.md` is missing or belongs to another task | reconstruct local `state.md` inheriting task decisions; confirm only machine/account-local items |
+| teammate handoff | (`team` mode only) branch carries `pelizzai/data/tasks/<slug>/` with a `handoff` event; local `state.md` is missing or belongs to another task | select the handoff as below, then reconstruct local `state.md` with the inherited decisions and confirm machine/account-local items |
 | recoverable WIP | dirty working tree on the correct branch | preserve and resume; no reflexive stash |
 | divergent identity | branch/path/base do not match and the WIP's origin is uncertain | human decision after inventory |
 | risk of loss / rewritten history | commits vanished, refs changed, dirty orphaned worktree | preserve refs/WIP and escalate |
@@ -50,7 +53,7 @@ team` lands on a branch carrying `pelizzai/data/tasks/<slug>/` with a `handoff` 
 `pelizzai/data/state.md` is missing or belongs to another task (if another unfinished local task is
 active in `state.md`, confirm before overwriting it and copy it to `pelizzai/data/handoffs/`
 (git-ignored) first — resume never deletes), reconstruct local `pelizzai/data/state.md`
-from `task.md`, the latest `handoff`, and Git. Inherit task decisions without re-asking (`slug`,
+from `task.md`, the selected `handoff`, and Git. Inherit task decisions without re-asking (`slug`,
 `track`, `lane`, `branch`, `base-ref`, `base-sha`, `spec`, `plan`, technical decisions, accepted
 risks, progress, `commit-strategy`, and `kickoff: ratified <YYYY-MM-DD>` so writegate Rule B
 recognizes the ratified kickoff). Hand off to confirm only machine/account-local items —
@@ -64,8 +67,11 @@ clone or a lost file leaves it absent — or holding another task's cursor, whic
 `pelizzai/data/handoffs/` (git-ignored) after confirmation before anything is written; resume never
 deletes. Rebuild it from artifacts, never from memory, as a local file write with no commit:
 
-- **Git** — `branch`; `slug` from the branch name or the plan; `base-ref`/`base-sha` from the
-  branch's merge-base (several plausible bases stop for a confirm); `isolation`/`worktree-path`
+- **Original base** — recover the exact `base-ref` and full `base-sha` recorded at isolation, for
+  example in the team's `task.md`. If either is missing or sources disagree, ask the user to
+  confirm it before using the review range. A later merge can move the merge base, and a SHA
+  alone does not identify the original ref.
+- **Git** — `branch`; `slug` from the branch name or the plan; `isolation`/`worktree-path`
   from `git worktree list`; the commits exclusive to the branch as evidence of progress, and
   `phase` from that evidenced progress (never from a summary).
 - **Plan/spec header** — `spec:`/`plan:` paths, `track`/`lane` when the plan states them
@@ -127,8 +133,8 @@ Use a safe default when unambiguous:
   `base-ref` makes that branch MANDATORY, with its atomic recovery — never a field-only update
   that frees the cursor past the migration and the write-back;
 - active record points to a valid worktree → run from there;
-- `teammate handoff` in `collaboration-mode: team` (clean working tree, valid `task.md` + `handoff`
-  event, no conflicting unfinished local task in `state.md`) → reconstruct local
+- `teammate handoff` in `collaboration-mode: team` (clean working tree, valid `task.md` and a
+  handoff selected under §1, no conflicting unfinished local task in `state.md`) → reconstruct local
   `pelizzai/data/state.md` inheriting task decisions and hand off to confirm only `isolation`,
   `execution-mode`, and `role-models` (and close any `decide: human` pending items via
   `pelizzai-interview`);
