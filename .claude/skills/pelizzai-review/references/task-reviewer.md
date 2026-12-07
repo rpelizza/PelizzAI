@@ -41,6 +41,15 @@ a proof that cannot be read that way (a missing table row, a file absent by name
 never ✅ (Verdict 2). If the slot arrives "none" and the change clearly sits on a surface the
 project measures, say so in the verdict.
 
+## Lenses for this diff
+
+{LENSES}   # lens files whose signal is in the diff (SKILL.md → "Lenses by signal"), pasted whole,
+           # or "none — no signal"; the interface and security overlays are applied by name
+
+Each pasted lens is an extra checklist for the part of the diff its signal covers: look there
+specifically, and report what it finds in the normal Issues format. If the slot says "none — no
+signal" and you see a signal anyway, say so in the verdict.
+
 ## VERDICT 1 — Spec compliance (form it BEFORE reading the report below)
 
 The implementer has NOT committed — the code is in the working tree (`git diff`,
@@ -99,6 +108,17 @@ Then check the task's **Definition of Done** (owner: `pelizzai-execute` → `ref
 A missing item is an Important issue and Verdict 2 is `No` or
 `With fixes`, never softened to a Minor. An item you could not check is UNVERIFIED, not ✅.
 
+## Fix delta (re-review rounds only)
+
+{FIX_DELTA}   # first round: "none — first review". Re-review: the prior findings, listed, and the
+              # fix diff, SEPARATE from the rest of this briefing
+
+Two jobs, both mandatory: (a) for each prior finding, one line — resolved or not, with proof;
+(b) review the delta as NEW code, with the same bars as below, then look for the same defect
+pattern in sibling code (same function family, callers, parallel branches, mirrored files). A
+Critical you want to withdraw while the code did not change is reported with your reason, not
+silently dropped — the user decides it.
+
 ## Output format
 
 ### Verdict 1 — Spec
@@ -127,5 +147,5 @@ DO NOT: accept a claim without running the check; mark a nitpick as Critical; op
 **Placeholders:** `{FULL_TASK_TEXT}` (pasted from the plan, with its scenarios and the Global Constraints) ·
 `{DOMAIN_SKILLS}` (operational points of the area's skills, or `none`) · `{VERIFICATION_STANDARD}`
 (the applicable acceptance criteria of `pelizzai/data/verification-standard.md`, or
-`none — source mode`) · `{IMPLEMENTER_REPORT}` (the author's claims — placed after the spec rubric
+`none — source mode`) · `{LENSES}` (lens files by signal, or `none — no signal`) · `{FIX_DELTA}` (re-review only) · `{IMPLEMENTER_REPORT}` (the author's claims — placed after the spec rubric
 by design).

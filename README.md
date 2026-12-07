@@ -240,11 +240,18 @@ flowchart TD
     OK -- "yes" --> NEXT["next task"]
 ```
 
-Three things deserve highlighting here:
+Four things deserve highlighting here:
 
 **The blind lens.** The spec reviewer never reads the implementer's report — only the diff and the
 spec. That way it does not inherit the framing of whoever wrote the code. The report is read by the
 other lens, whose duty is precisely to **audit the claims**, not trust them.
+
+**Review depth follows signals.** Boundaries/concurrency and data/migration checklists are pasted into
+the reviewer prompt only when the diff shows their signal (interface and security point to their
+overlays). After a fix round the same reviewer re-reviews the fix delta as new code and hunts the
+same defect in sibling code; a Critical leaves the list only by a confirmed fix or your answer. The
+final review also reads the spec, plan, and docs changed in the range and checks their pointers.
+The fix-round count is written to the cursor, so it survives compaction.
 
 **The briefing is self-sufficient.** The member never reads the plan file: it receives the task
 text pasted, the area's domain skills, the overlay gates pasted (registering names in the state is

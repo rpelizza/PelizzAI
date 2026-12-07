@@ -284,7 +284,9 @@ diff, and each rejection in order — **never** the loop's conversation — and 
 
 ```text
 IMPLEMENTER_RIGHT  the rejection does not hold. Accept the work; record the concern as an
-                   observation. A reviewer is a subagent and can be wrong.
+                   observation. A reviewer is a subagent and can be wrong. A Critical is not
+                   dropped by this verdict: its discard goes to the user (`pelizzai-review` →
+                   "Acting on the feedback").
 REVIEWER_RIGHT     the defect is real. Name it in ONE sentence the implementer can act on; if
                    that sentence cannot be written, this is not the verdict.
 BOTH_PARTIAL       they answer different questions. Name both, and which one the task is for.
@@ -297,21 +299,33 @@ else buys one bounded fix or escalates.
 
 ```text
 - Limit: 5 fix→re-review rounds PER TASK — the task review is one dispatch, so the two verdicts
-  share a single counter. The re-review is SCOPED to the fix's diff plus each rejection's
-  subject; it is not a fresh hunt over the whole task.
+  share a single counter. The re-review is SCOPED to the fix's diff (reviewed as
+  new code), each rejection's subject, and siblings of the fixed pattern; it is not a fresh hunt
+  over the whole task.
 - The same issue rejected 2x → do not spend rounds 2 and 3 repeating it: jump to the round-4
   regime (fresh implementer, changed approach) on the 2nd.
 - Structural rejection ("the approach is fundamentally wrong") → straight to the breaker; rounds
   do not fix a wrong approach.
+- The count is written, not remembered: every fix round updates `review-rounds:` in the cursor
+  (consumer `## Progress`; the native execution record in source mode), e.g. `review-rounds: T3=2`,
+  BEFORE the re-review is dispatched. The breaker reads the count from there — after a compaction
+  memory is not a source. A resume with no field reads as zero rounds only when the record shows
+  no fix was made; otherwise rebuild the count from the record and reports and write it before
+  dispatching, and if it cannot be rebuilt, ask the user.
+- On a fix round the coordinator sends the reviewer the fix delta SEPARATELY, in the re-review
+  slot, and the same reviewer re-reviews (`pelizzai-review` → "Re-review of a fix"). A Critical
+  leaves the findings only by a confirmed fix or the user's answer, never by round attrition.
 - Resets (do not give up too early): zero the counter on full approval (both verdicts ✅) and
-  when starting a new task — a loop in Task N does not affect N+1.
+  when starting a new task — a loop in Task N does not affect N+1; clear the task's
+  `review-rounds:` entry with it.
 - Does NOT count as a cycle (avoids false positives): BLOCKED (it is already an escalation, never
   a tally); DONE_WITH_CONCERNS whose caveats are observations and the review passes; an
   implementer who CONTESTS the rejection ("the reviewer says X is missing, but it is on line Y")
   → treat it as NEEDS_CONTEXT and reconfirm with the reviewer (reviewers are subagents and make
-  mistakes).
+  mistakes). A reconfirmation that would drop a Critical does not drop it: the discard goes to
+  the user (`pelizzai-review` → "Acting on the feedback").
 - On reaching the cap: dispatch the BREAKER first — the human is not the next step, the
-  adjudication is. `IMPLEMENTER_RIGHT` closes the task normally. `REVIEWER_RIGHT` or
+  adjudication is. `IMPLEMENTER_RIGHT` closes the task normally (a Critical's discard still goes to the user). `REVIEWER_RIGHT` or
   `BOTH_PARTIAL` buys ONE bounded fix against the named sentence, and that fix does not reopen
   the counter: if it fails, escalate.
 - On escalating (the breaker returned `UNDERSPECIFIED`, or the bounded fix failed): stop

@@ -117,6 +117,28 @@ infer** pass/fail by reading the diff. A relevant check that could not run is **
 
 ---
 
+## Lenses by signal
+
+A general review does not look hard at boundaries, data, UI, or security unless the diff gives it
+a reason — and pasting every lens into every review dilutes all of them. So a lens goes into the
+reviewer prompt **only when its signal is present in the diff**; no signal, not pasted. The
+coordinator reads the diff's signals, not the author's report, to decide.
+
+| Signal in the diff | Lens | Pasted from |
+|---|---|---|
+| Limits, loops, null/empty input, shared state, async/parallel paths, retries, timeouts, multi-step writes | boundaries & concurrency | [references/lens-boundaries-concurrency.md](references/lens-boundaries-concurrency.md) |
+| Schema or migration, stored/serialized format, delete or bulk update of existing data | data & migration | [references/lens-data-migration.md](references/lens-data-migration.md) |
+| UI, layout, styling, copy shown to users | interface | `pelizzai-interface` (its own design review; nothing is pasted) |
+| Auth, untrusted input, queries, secrets, uploads, new dependencies | security | `pelizzai-security` (its own triggers and, on the final range, its verdict) |
+
+Paste the lens text into the `{LENSES}` slot of the dispatched template (`task-reviewer.md` per
+task, `code-reviewer.md` on the final range — never `spec-reviewer.md`, and on the final range the
+blind spec lens is re-run over the new HEAD with no fix delta), or write `none — no signal`. A lens that applies to part of the diff is
+pasted whole and the reviewer scopes it. The table is the dispatch index; each lens file details its
+signals and what to look for.
+
+---
+
 ## How to dispatch the reviewer
 
 Use an **independent reviewer** — always: the coordinator never grades its own delivery. Per task,
@@ -159,6 +181,9 @@ Fill in with:
   write `none — source mode`. A domain skill promised but not pasted is a blind lens
   without a contract — paste the operational points, not just the names. With no coverage for the
   area, write "none" and ask the reviewer to flag the gap.
+- Lenses: the lens files whose signal is in the diff (§Lenses by signal), pasted into the
+  `{LENSES}` slot of `task-reviewer.md` / `code-reviewer.md`; `none — no signal` otherwise.
+- Re-review rounds only: the fix delta, separate from the rest (§Re-review of a fix).
 - Final range only: the risk register for the `{RISK_REGISTER}` slot of `code-reviewer.md` — the
   file in a consumer, the pasted entries of the execution record in source mode, or `none`.
 - Cross-cutting skills/overlays recorded in the state/execution record (pasted) — frontend, security,
@@ -236,6 +261,14 @@ the task review did not return one, so it is still produced over the final range
 verdict` block, with the slots filled. If that verdict finds a sensitive surface, the exception
 falls and the normal final review applies.
 
+**The range includes its documents.** The spec, plan, and any domain skill or doc changed in the
+range are part of what is reviewed, not background: a document is a set of claims about the code,
+and a stale or invented one misleads every later session. The quality reviewer checks that each
+pointer a changed document cites (file, symbol, section, link) exists, and flags any contradiction
+between a document and the code. The proof bar for a document that asserts code behavior is the
+domain-skill/doc row of `pelizzai-verify` → verification table — pointers resolved and the cited
+excerpt read against the claim; it is not repeated here.
+
 Any fix — from a finding, overlay, test, checklist, or visual verification — changes the candidate:
 invalidate `validated-head`, consolidate the fix, re-run the affected overlays, and **reopen the
 final review** over the new HEAD. "It was reviewed before the fix" does not count as approval.
@@ -278,6 +311,30 @@ Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), produce no route ana
 - Minor → note for the final review.
 - Reviewer wrong → push back with technical reasoning.
 ```
+
+**A Critical leaves the list in only two ways:** a code fix confirmed in re-review, or the
+**user's** answer. The coordinator may still push back with evidence, but the decision to discard
+a Critical is the user's — a Critical is where a wrong call costs most, and the coordinator is the
+party with a stake in moving on. This includes the reviewer withdrawing a Critical on re-review
+while the code did not change: that withdrawal goes to the user too, with the reviewer's reason.
+
+### Re-review of a fix
+
+After a fix round, the **same reviewer** re-reviews, so it keeps what it already understood. It
+receives the fix diff **separately** from the rest of the briefing (the `{FIX_DELTA}` slot of both
+templates), because a fix is new code written under pressure and the usual source of the next
+defect. Two jobs:
+
+```text
+(a) Confirm each prior finding is resolved — one line per finding: resolved / not resolved, with proof.
+(b) Review the delta as NEW code: both verdicts' bars apply to it, not only the prior findings.
+    Then look for the same defect pattern in sibling code — the same function family, the
+    callers, the parallel branches, the mirrored files.
+```
+
+If the same reviewer cannot be continued in the environment, dispatch a fresh one with the prior
+findings listed and the delta in the same slot; say so in the report. The round count lives in
+the cursor (`pelizzai-execute` → `references/task-cycle.md` §5).
 
 This feeds the `pelizzai-execute` circuit breaker (5 rounds per task in three regimes, then the
 breaker adjudicates; detail and resets in `pelizzai-execute` → `references/task-cycle.md` §5).

@@ -45,6 +45,7 @@
      pelizzai-finish sweeps these at closeout (§1.6c); anything unmarked dies with the migration. -->
 
 - T1 ✅ <sha|YYYY-MM-DD> — <note ≤1 line | → data/reports/<file>>
+- review-rounds: <none | T<n>=<fix rounds so far>>   # written every fix round (task-cycle §5); the circuit breaker reads it here, never from memory; cleared on full approval
 - next: <next concrete step>
 - pending: <open items / doubts>
 - lesson(evolve): <imperative worth promoting | none>
