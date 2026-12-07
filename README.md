@@ -366,9 +366,12 @@ investigation and review can still use subagents. Team implementation additional
 actual coordination tools. Context inheritance, agent lifetime and messaging are checked against
 the session's API. A review with inherited author context is not described as blind.
 
-Ratified structural decisions can become **project policy** in `pelizzai/profile.md` and
-pre-select future recommendations. They do not auto-confirm a new task, barring your explicit
-delegation. `destination` is never inherited: push, PR, and publication are confirmed per task.
+Ratified structural decisions can become **project policy** in `pelizzai/profile.md`:
+onboarding offers to save them (isolation, mode, commits, model and effort per role), and the setup
+gate offers again after you answer. With defaults saved, the gate is one line listing them all —
+confirm it or name the item to change; it never auto-confirms a new task unless you explicitly delegate applying the policy, and the plan's technical
+decisions are still re-presented first. `destination` is never inherited: push, PR, and publication
+are confirmed per task. In this source repo there is no profile, so nothing is saved.
 
 ---
 

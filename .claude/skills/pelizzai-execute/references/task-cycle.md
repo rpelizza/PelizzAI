@@ -390,7 +390,11 @@ Harness policy — **model and effort are asked per dispatched role, ratified at
 and never switched silently**. The orchestrator is the session itself, and the harness cannot
 switch the session's model: for it, the harness only recommends the session's tier at the highest effort. Every dispatched role is a
 question at setup-gate step 4 (one per turn, only for roles this task dispatches; in inline mode
-the implementer is the session and is not asked). The roles, with the recommendation each starts from:
+the implementer is the session and is not asked). When every dispatched role has a saved
+`role-models-default`, the setup gate's compact confirmation line names each role's model/effort and
+the user's confirmation of that line is the per-role ratification — `role-models-default` alone
+never is; a role without a default is asked individually as above (the line and the contract:
+[setup-gate.md](setup-gate.md) → "Saved defaults"). The roles, with the recommendation each starts from:
 
 ```text
 implementer          the session's tier, or a mid tier when the tasks are mechanical against a

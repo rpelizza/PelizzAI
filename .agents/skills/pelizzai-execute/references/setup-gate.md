@@ -60,6 +60,42 @@ profile — push/PR/publication are decided per task in `pelizzai-finish`.
    dispatch reads that map, so a resumption never re-defaults it silently.
 ```
 
+**Saved defaults: one compact confirmation, and an offer to save.** This section owns the
+contract; project defaults live in `pelizzai/profile.md` §Ratified execution defaults, written by
+`pelizzai-onboard` or by the offer below, and never by an override.
+
+- *Compact line.* When steps 1–3 and the roles this task dispatches all have a saved default, steps
+  1–4 collapse into ONE confirmation that lists every value, each role with its model/effort, so the
+  user sees what they ratify — e.g. "Use the project defaults — isolation: branch · mode: subagents
+  · commits: granular · models: implementer X/high, task-reviewer Y/max, …? Confirm, or name the
+  item to change." Confirming is the explicit answer to steps 1–4 and the per-role ratification of
+  task-cycle §8; naming an item reopens only that item as the usual single question. When only some
+  items are saved, the line covers those and the unsaved ones are asked one at a time as above. The
+  compact line is the user's ratification, not the harness's: silence still does not count.
+- *Never covered by defaults.* Item 0 (the plan's technical decisions) runs first and keeps its own
+  handling; destination stays per task in `pelizzai-finish`.
+- *Capabilities caveat.* A saved mode the capability check ([capabilities.md](capabilities.md))
+  proves infeasible here is not offered silently: the line says so, names the cause once, and
+  recommends a feasible mode in its place; that item is then answered like any unsaved one. A
+  saved `worktree` still goes through the worktree feasibility check (`pelizzai-isolate`,
+  capabilities.md) before the line offers it; if infeasible, the line says so and recommends
+  `branch`, same pattern.
+- *A changed item has consequences.* If the changed item alters which roles are dispatched (mode)
+  or which modes are feasible (isolation), each affected item is asked one at a time (newly
+  dispatched roles per task-cycle §8) before the gate closes.
+- *Offer to save.* After the user's answers, if any of isolation/mode/commits/role-models is unsaved
+  or differs from the saved default, offer ONE confirmation to save the answers as project defaults.
+  It is separate from the task's own answers, never automatic, and declining leaves the profile and
+  the task untouched. On yes, write those fields, set `Ratified on` to today and reset
+  `Overrides since then` to 0; on a decline, do not write the profile. An override without a yes
+  changes nothing.
+- *Explicit delegation.* Defaults never auto-confirm a new task unless the user explicitly delegates
+  applying the policy; then steps 1–3 are recapped and step 4 (models) is still confirmed per
+  task-cycle §8.
+- *Source mode.* There is no `pelizzai/profile.md`: no defaults exist, there is nothing to save, and
+  the native execution record is the task's memory, never a policy store — the gate runs item by item.
+- *Resumption.* `kickoff: ratified` still honors recorded values without re-asking.
+
 Rules: every option, recommendation, question, and confirmation of this gate is emitted in the
 conversation's language (identifiers verbatim). The mode offers only options proven feasible by
 the capability check; explain a relevant unavailable option once. **Squash-final only on explicit user request**. The plan's content (the
@@ -73,10 +109,11 @@ whose recorded scope covers this task. Recap their origin instead of asking agai
 without standing authorization is a recommendation; it cannot approve a new scope or external
 effect. Ask only unanswered decisions or a material departure from the authorized policy. Step 4 is the
 exception: `role-models-default` and earlier answers only pre-select the recommendation, and every
-dispatched role is asked on every task (task-cycle §8).
+dispatched role is ratified on every task (task-cycle §8) — individually, or through the compact
+confirmation above, which names each role's model/effort.
 
 If the signals diverge from the policy, explain the divergence in the recommendation. An override
-does not change the profile; changing the policy requires separate confirmation before writing.
+does not change the profile; changing the policy requires the separate save confirmation above.
 In source mode, use the native execution record as the task's memory, never as inherited
 authorization.
 

@@ -63,9 +63,13 @@ Invariants of the gate:
 - First read `pelizzai/profile.md` (§Ratified execution defaults): a filled field is where the
   recommendation comes from; `<unset>` = the proportional default. `destination` **never** comes from
   the profile — push/PR/publication are decided per task in `pelizzai-finish`.
+- With saved defaults, steps 1–4 become one compact confirmation line that names every value and
+  each role's model/effort, and after the answers the gate offers to save them as project defaults;
+  item 0 and destination are never covered (setup-gate.md → "Saved defaults").
 - Silence and recommendation do not count as an answer. **Squash-final only on explicit user
-  request.** Step 4 is asked on every task: profile defaults and earlier answers only pre-select the
-  recommendation (the task review itself is never a question — one independent dispatch, both
+  request.** Step 4 is ratified on every task: profile defaults and earlier answers only pre-select
+  the recommendation, and the user's answer — per role, or the confirmed compact line — is what
+  ratifies it (the task review itself is never a question — one independent dispatch, both
   verdicts).
 - No code written, worktree moved, squash done, or final decision recorded until steps 0–4 are
   complete. The isolation is applied through `pelizzai-isolate` §6 only after EVERY step has its

@@ -2,8 +2,9 @@
 
 > Detected by `pelizzai-onboard` at bootstrap, reading the project's REAL scripts
 > (package.json `scripts`, Makefile/Justfile, pyproject, …) — never guessed. The exception is
-> the *Ratified execution defaults* section, which is NOT detected: it is born `<unset>` and only
-> the user fills it in when ratifying the policy at the post-plan gate.
+> the *Ratified execution defaults* section, which is NOT detected: each field is written only
+> from the user's answer to the save offer (at onboarding, or after a post-plan setup gate) and
+> stays `<unset>` otherwise.
 > Lives at `pelizzai/profile.md`. Consumed by: `pelizzai-tdd` (test command),
 > `pelizzai-execute` (post-plan gate + final validation), `pelizzai-finish`
 > (verification and destination), `pelizzai-router` (execution-defaults recommendation),
@@ -23,14 +24,16 @@ when there are mirrors, synced and verified; never assume `.claude/skills` in ev
 ## Ratified execution defaults
 
 > PROJECT policy explicitly ratified by the user — NOT inheritance from the previous task.
-> The post-plan gate uses these values as recommendations in its sequential questions. They do
-> not auto-confirm a new task, unless the user explicitly delegates applying the policy.
-> At bootstrap they are all born `<unset>`: write the value **literally between `<>`**. Any value
+> With them filled, the post-plan gate shows them in ONE compact confirmation line that the user
+> confirms or adjusts; they never auto-confirm a new task unless the user explicitly delegates applying the policy
+> (setup-gate "Saved defaults"). A save sets `Ratified on` to today and resets `Overrides since
+> then` to 0.
+> A field the user did not save is born `<unset>`: write the value **literally between `<>`**. Any value
 > between `<>` (the menu below, `<unset>`) reads as NOT ratified; the SessionStart hook recap
 > fires on ANY raw value outside `<...>` and `unset` — including `branch`, `inline`, or
 > `squash-final`. The hook reads only `isolation-default`, `execution-mode-default`, and
 > `commit-strategy-default`; `role-models-default` and `collaboration-mode` stay out of the recap
-> — the setup gate reads `role-models-default` at step 4, and `collaboration-mode` governs the
+> — the setup gate reads `role-models-default` for its compact line, and `collaboration-mode` governs the
 > shared task record ([team-record.md](../../pelizzai-continuity/references/team-record.md)).
 > `collaboration-mode` is born `solo` (absent or `<solo|team>` also reads as `solo`) and switches
 > to `team` only with explicit user confirmation.
@@ -38,7 +41,7 @@ when there are mirrors, synced and verified; never assume `.claude/skills` in ev
 - isolation-default: <branch|worktree|unset>
 - execution-mode-default: <inline|subagents|team|unset>
 - commit-strategy-default: <granular|squash-final|unset>
-- role-models-default:   # per-role RECOMMENDATION only — step 4 still asks every dispatched role, every task
+- role-models-default:   # per-role RECOMMENDATION — every task's user answer (per role or the confirmed compact line) ratifies it
   - implementer: <model/effort|unset>
   - task-reviewer: <model/effort|unset>
   - final-reviewer: <model/effort|unset>

@@ -222,9 +222,22 @@ The persistent bootstrap leaves:
 
 - `pelizzai/domain-skills.md` — the catalog, including `_none for now_` when applicable;
 - `pelizzai/data/review-domain-skills.md` — the ledger seeded with the current date/HEAD;
-- `pelizzai/profile.md` — real commands, package manager, **Stack baseline** (the drift anchor for the version/adoption axes), and skill roots; also record the **Ratified execution defaults** section with the execution defaults at `<unset>` and `collaboration-mode` at `solo` (`<solo|team>` / absent also reads as `solo`; only the user switches it to `team` with explicit confirmation) — the bootstrap does not guess policy; the user ratifies it at the post-plan gate;
+- `pelizzai/profile.md` — real commands, package manager, **Stack baseline** (the drift anchor for the version/adoption axes), and skill roots; also record the **Ratified execution defaults** section with the execution defaults at `<unset>` and `collaboration-mode` at `solo` (`<solo|team>` / absent also reads as `solo`; only the user switches it to `team` with explicit confirmation) — the bootstrap never guesses policy: each default is written only if the user accepts it in the offer below, and stays `<unset>` otherwise;
 - `pelizzai/.gitignore` and `pelizzai/.gitattributes` — scoped protection of the ephemerals; union merge for the append-shaped files;
 - `pelizzai/data/learnings.md` and `pelizzai/data/verification-standard.md` — seeded from the `pelizzai-evolve` templates.
+
+**Offer to save execution defaults (bootstrap and remap).** Before writing the profile, offer to
+save the project's execution defaults so later setup gates become one confirmation line
+(`pelizzai-execute` → [setup-gate.md](../pelizzai-execute/references/setup-gate.md) → "Saved
+defaults", which owns the contract). Ask **one question at a time**, each with a recommendation and
+a one-line why: isolation, execution mode (offer only modes proven feasible by
+[capabilities.md](../pelizzai-execute/references/capabilities.md)), commit strategy, then model and
+effort for each role in `role-models-default` (task-cycle §8 lists them and their recommendations). The user
+may decline any item; a declined item is written `<unset>` and the gate asks it per task. Silence
+is not a yes. `destination` is never offered, and neither is `collaboration-mode`, which only the
+user switches. At remap, show the saved values, offer only the `<unset>` ones, and change a saved
+value only on the user's explicit request, updating `Ratified on`/`Overrides since then` per the
+setup-gate rule. Write `Ratified on` when at least one default is saved.
 
 Mandatory content of `pelizzai/.gitignore`:
 
@@ -318,7 +331,7 @@ Before declaring the bootstrap done:
 
 ```text
 [ ] the catalog exists and matches the real skills;
-[ ] ledger/profile have no placeholders (`<unset>` fields in *Ratified execution defaults* are valid state — policy not yet ratified —, not a placeholder to fill);
+[ ] ledger/profile have no placeholders (`<unset>` fields in *Ratified execution defaults* are valid state — the user declined or deferred that default —, not a placeholder to fill; the save offer was made, and every saved value came from the user's answer);
 [ ] commands came from real manifests/scripts;
 [ ] skill roots and parity were verified;
 [ ] ephemerals pass git check-ignore;
