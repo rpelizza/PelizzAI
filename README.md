@@ -625,7 +625,7 @@ In `collaboration-mode: team`:
 - **Spikes stay off the board:** in `team` mode a spike creates no `task.md` and no `claim`; if it
   becomes implementation, the new task starts with both in its first commit.
 - **Closeout cleanup:** `pelizzai-finish` consolidates owner and handoff summary into
-  `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` and removes `pelizzai/data/tasks/<slug>/` in the
+  `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` (`-2`, `-3`, … on a name collision) and removes `pelizzai/data/tasks/<slug>/` in the
   same closure metadata commit, so `tasks/` holds only active work and new branches never inherit
   delivered task folders.
 

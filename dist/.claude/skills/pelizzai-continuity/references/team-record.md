@@ -212,8 +212,9 @@ have finished — evidenced only by the explicit marker in this task's local cur
 `references/state-cursor.md`; step 2 preserves this line), written after the step-6 comparison
 (the step-4 items alone prove nothing, and neither does a later task commit, which can happen
 before the interview and the comparison); until then its author
-is still mid-resumption, and an interrupted resume continues at steps 5–6, so the `decide: human`
-interview and the Git comparison are never skipped. Afterwards later resumes do not repeat steps
+is still mid-resumption. Without the marker, first check steps 2–4: if the cursor was not rebuilt
+or the pending items were not recorded, run them, then steps 5–6; an interrupted resume otherwise
+continues at steps 5–6, so the `decide: human` interview and the Git comparison are never skipped. Afterwards later resumes do not repeat steps
 2–7. Ownership through a handoff is different: the shortcut applies only
 after "Selecting the current handoff" has settled on a single handoff, and a person who is owner
 only because a handoff names them in `to`, with no claim of their own after it (a `chosen-handoff`
@@ -345,7 +346,7 @@ At closeout in `team` mode (`pelizzai-finish` §2b — see
 [consumer-closure.md](../../pelizzai-finish/references/consumer-closure.md)):
 
 1. Consolidate the task's current `owner` (latest applicable `claim`/`handoff`) and a concise handoff summary (who opened, who picked up, and the
-   handoff chain from `pelizzai/data/tasks/<slug>/`) into `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md`
+   handoff chain from `pelizzai/data/tasks/<slug>/`) into `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` (or its `-N` variant)
    alongside the migrated cursor block.
 2. Remove the active task folder in that same closure metadata commit:
    `git rm -r -- pelizzai/data/tasks/<slug>/`.

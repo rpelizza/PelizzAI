@@ -5,7 +5,7 @@
 > created alongside the first write and committed with the initial `claim` event in the branch's
 > first commit. In plan tracks `kickoff` and `commit-strategy` are `pending` until the post-plan
 > gate fills them in (the edit travels in Task 1's commit). Removed at closeout (`pelizzai-finish` §2b) after owner and handoff summary are
-> consolidated into `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md`.
+> consolidated into `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` (or its `-N` variant).
 > Full contract: [references/team-record.md](../references/team-record.md).
 > Never create this file in `solo` mode or in source mode.
 

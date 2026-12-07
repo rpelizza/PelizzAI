@@ -188,16 +188,19 @@ investigated and how many checks get run — never the existence of the review o
         the contract.
     (b) Quality / evidence rubric — receives the author's report and VERIFIES the claims — tests
         run? FRESH proof? deviations declared? — on top of readability, design, reuse, and
-        security. It does not blindly trust the report: it actually runs the task's focused tests
-        and the other checks applicable to the artifact (static analysis, build, lint, type check)
+        security. It does not blindly trust the report: it actually re-runs the task's applicable
+        focused tests and the other checks applicable to the artifact (static analysis, build, lint, type check)
         and pastes output + exit code. From the report it takes only the RED and the `kills:` line,
         which the reviewer may re-check but need not reproduce; green is its own run. An inferred "tests pass" does
         NOT count as approved; a check that did not run = UNVERIFIED, never ✅.
 ```
 
-The reviewer always re-runs the task's focused tests — "run the check yourself" in
-`task-reviewer.md` — scoped to the task, never the whole suite (§2 owns the suite's single position
-in the cycle). The author's pasted output is never evidence of green: a run made before a later edit
+The reviewer always re-runs the task's APPLICABLE focused tests — "run the check yourself" in
+`task-reviewer.md` — scoped to the task. The whole suite only when it IS the task's scope (a
+cross-cutting task, §2) or the plan's command is the whole suite because the project has no
+per-file selection; where a narrower scope exists, never the whole suite (§2 owns the suite's single
+position in the cycle). A task with no applicable automated test (CSS, docs, a local config with no test in scope) gets the
+planned visual/static proof and the other checks, with no forced test run. The author's pasted output is never evidence of green: a run made before a later edit
 would otherwise pass review (`pelizzai-team` evidence gate, `pelizzai-verify`).
 Warnings or other noise in the reported test output are findings — test output should be pristine.
 

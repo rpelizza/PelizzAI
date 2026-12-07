@@ -88,15 +88,17 @@ Spec verdict: ✅ Matches the spec · ❌ Issues (file:line) · ⚠️ Not verif
 Do NOT trust it: every claim — "the tests pass", "I covered edge case X", "no deviation from the
 plan" — is a hypothesis to REFUTE with fresh evidence. Run the check yourself and compare with
 what the author asserted. For a test claim, take only the RED and the `kills:` line from the report
-(which you may re-check but need not reproduce) and ALWAYS re-run the task's focused tests yourself: green is
-your own run, never the pasted output (task-cycle §3). A real deviation not declared in `Deviations from plan:` is a finding.
+(which you may re-check but need not reproduce) and ALWAYS re-run the task's applicable focused tests yourself: green is
+your own run, never the pasted output. Scope bounds (whole suite only when it is the task's scope
+or the plan's only command) and the task with no applicable automated test (static/visual proof, no
+forced run): task-cycle §3. A real deviation not declared in `Deviations from plan:` is a finding.
 
 ## VERDICT 2 — Quality/evidence
 
 Apply the full quality rubric of `code-reviewer.md` — alignment with the plan, code quality,
 timing/proportionality, the Fowler smell baseline with its valves, architecture, tests, production
 readiness — plus the evidence check above. Fill the `### Verification` block with the commands you
-actually RAN (the task's focused tests, lint / build / static checks) and the result + exit code. A check that could not run is
+actually RAN (the task's applicable focused tests, lint / build / static checks) and the result + exit code. A check that could not run is
 UNVERIFIED — never reported as passing. Do NOT infer pass/fail from the diff.
 
 For a TDD/regression task, demand the discriminating proof the completion criterion contracts:
@@ -112,8 +114,8 @@ Then check the task's **Definition of Done** (owner: `pelizzai-execute` → `ref
   task-cycle §3 owns what counts per strategy) — for a TDD/regression scenario, confirm the
   RED/`kills:` evidence in the report and the green from your own focused run; for a visual or
   static scenario, the proof the plan recorded. Confirming a scenario test is the "run the check
-  yourself" of the paragraph above: a run scoped to the task's tests, never the whole suite and
-  never a repeat beyond that confirmation (task-cycle §3). A task with no
+  yourself" of the paragraph above: a run scoped to the task's tests (the whole suite only under the
+  bounds in task-cycle §3), never a repeat beyond that confirmation. A task with no
   scenarios skips this item;
 - the project's CI static checks (lint, format, typecheck — whichever the project's CI runs) pass
   on the files the task touched — run them and paste output + exit code;

@@ -95,7 +95,7 @@ row — no rebuild):
   (otherwise `pending`), and the **Approvals** block. Progress `T<n> ✅` only where a commit
   evidences the task; an unmatched task stays pending, and a doubtful match goes to the user
   rather than being guessed.
-- **`pelizzai/data/history/`** — a file for this slug means the task was already delivered and
+- **`pelizzai/data/history/`** — a file for this slug (with its `-2`, `-3` suffix if the seal wrote one) means the task was already delivered and
   migrated only if it belongs to THIS task, and either test suffices (a solo plan header may lack
   `base-sha`): the task branch itself added or changed it after its `base-sha`
   (`git log <base-sha>..HEAD -- <path>` is non-empty, with `base-sha` from the plan header or the

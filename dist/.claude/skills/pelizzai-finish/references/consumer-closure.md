@@ -21,7 +21,7 @@ append; the superseded numbers survive in this task's `pelizzai/data/history/` f
 closeout is the moment the new number is proven, and this is the deliberate ratified change the
 standard demands — never during a correction: at this point the delivery is already approved and
 sealed content, so the "fix the output, not the criterion" guard does not apply to it. A ratified
-replacement also records, in the `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` file the §2b
+replacement also records, in the `pelizzai/data/history/<file>` file the §2b
 migration creates, one line with the superseded row, the new numbers, and the evidence — that is
 how "the superseded numbers survive in history/" actually happens: the migration alone copies
 only the task block. Declined →
@@ -96,7 +96,8 @@ cursor edit below is a plain file write that is never staged or committed. In th
    `pelizzai-execute` → [references/delivery-seal.md](../../pelizzai-execute/references/delivery-seal.md):
    copy the task fields + the
    `T<n>`/`next`/`pending` lines faithfully into `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md`
-   (VERSIONED), return `## Active task` and `## Progress` to the template placeholders, and leave
+   (with `-2`, `-3`, … appended when that path already exists in the base or on the branch; the
+   seal's rule) (VERSIONED), return `## Active task` and `## Progress` to the template placeholders, and leave
    in `## History` **one** index line
    (`- <date> <slug> — delivered — <result ≤10 words> → data/history/<file>`). The cursor shrinks
    back to template size HERE, at closeout — it does not stay bloated through the whole
@@ -105,7 +106,7 @@ cursor edit below is a plain file write that is never staged or committed. In th
    and the later observation still read them. Only when `collaboration-mode: team` is set in
    `pelizzai/profile.md` and `pelizzai/data/tasks/<slug>/` exists on the branch, also consolidate
    the task's current `owner` (latest applicable `claim`/`handoff`) and a concise handoff summary from `pelizzai/data/tasks/<slug>/` into
-   `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` and remove `pelizzai/data/tasks/<slug>/` in this
+   `pelizzai/data/history/<file>` and remove `pelizzai/data/tasks/<slug>/` in this
    same closure commit so `pelizzai/data/tasks/` holds only active tasks and new branches cut from
    `main` never inherit delivered task folders (the full event trail stays in `git log`; see
    [team-record.md](../../pelizzai-continuity/references/team-record.md)). In `solo` mode (or when
@@ -126,7 +127,7 @@ files §1.6 ratified (when any), and — only when `collaboration-mode: team` an
 travels in this same closure, never in an extra commit; never `git add -A`):
 
 ```bash
-git add -- pelizzai/data/history/<YYYY-MM-DD>-<slug>.md
+git add -- pelizzai/data/history/<file>
 # only when §1.6 ratified writes to them:
 git add -- pelizzai/data/verification-standard.md pelizzai/data/learnings.md
 # only when collaboration-mode: team and pelizzai/data/tasks/<slug>/ exists (deletion only):

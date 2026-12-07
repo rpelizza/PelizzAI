@@ -17,6 +17,10 @@ Order of operations (lossless → verifiable):
 
 ```text
 1. Copy the intact block to pelizzai/data/history/<YYYY-MM-DD>-<slug>.md — a faithful copy, nothing rewritten.
+   If that path already exists in the base (`origin/<base>` after a fetch, or `refs/heads/<base>`
+   when there is no remote) or on the branch (an earlier delivery with the same slug
+   and date), write `<YYYY-MM-DD>-<slug>-2.md`, then `-3`, and so on. "This delivery's history
+   file" everywhere means the path the seal actually wrote (the index line records it).
 2. Split `## Active task` in two disjoint sets. KEEP the real values of the nine fields the
    destination and the later observation still read — slug, phase: delivered, branch, base-ref,
    base-sha, validated-head, commit-strategy, worktree-path, and confirm — they hold the
@@ -63,7 +67,7 @@ fetched base (`pelizzai-isolate` §3), so it carries the integrated history file
 reconciliation runs on a checkout that lacks it (a fetch does not update the main checkout), it
 reads the file from the remote-tracking base (`git show origin/<base>:<path>`) and appends the
 observation in that task's own first commit, never writing to the base. Whenever the base has
-the file, the observation goes on top of the base's version, keeping the entries already integrated
+this delivery's file (the path the seal wrote), the observation goes on top of the base's version, keeping the entries already integrated
 there; a stale checkout copy is never committed over it. With NO remote for the
 base, the next branch is created from the local base and the file is read with
 `git show <base>:<path>`. With a remote and a delivery merged only locally (not pushed), the next
@@ -73,8 +77,10 @@ for push" and do not stamp `done` until the merge reaches `origin/<base>`. A kee
 delivered branch: reconciliation reads it with `git show <delivered-branch>:<path>`, appends the
 observation in the next task's first commit, and stamps `done` once the user confirms acceptance,
 with no base integration required (an archive or discard is stamped `abandoned` under the index-line
-rule above, which needs no file read). If that kept-local branch is merged later, the merge keeps
-the base's copy of the history file, because the observation already lives there. If the file is absent for any other reason (a failed fetch is
+rule above, which needs no file read). If that kept-local branch is merged after the next task
+integrated the observation, the history file conflicts (add/add): resolve it by keeping the copy
+WITH the observation. If the kept-local branch is integrated first, keep the observation when
+integrating the next task. If the file is absent for any other reason (a failed fetch is
 allowed; with no remote, not in the local base), report it and do not stamp `done`. Source mode: the same observation applies
 in the native execution record, without creating `pelizzai/` or `history/` runtime.
 
@@ -93,7 +99,7 @@ recovery as ONE atomic movement, in this order:
    A declined proposal is recorded in the history file; no knowledge file is touched for it.
 3. Stamp the `## History` index line and `phase: done` with the git evidence, and append the
    same observation — date + one-line git evidence — to the migrated
-   `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` file, exactly as the normal reconciliation
+   `pelizzai/data/history/<file>` file, exactly as the normal reconciliation
    does: the versioned record carries the integration evidence, not only the cursor. The
    integration is already observed, so this is the reconciliation's stamp — not a seal, and not
    a `delivered` this recovery would invent: `pelizzai-finish` never ran for this delivery.
