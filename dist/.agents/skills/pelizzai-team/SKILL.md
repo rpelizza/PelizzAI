@@ -100,7 +100,7 @@ teammates but the feature is disabled, explain how to enable it and offer the fa
 enable it without confirmation.
 
 Read [references/capability-detection.md](references/capability-detection.md) when you detect the
-mode (the full decision text, the settings snippet, the Windows split-panes note, and the mode
+mode (the full decision text, the settings snippet, the Windows split-pane display note, and the mode
 flowchart). Generic capability evidence: `pelizzai-execute` → `references/capabilities.md`.
 
 ---
@@ -173,7 +173,7 @@ Read [references/role-catalog.md](references/role-catalog.md) when you choose th
 
 ## Per-member delegation protocol
 
-For each member, deliver a **self-contained briefing**: the member has not seen this conversation and context is never inherited. It carries the objective, the front's role in the global mission, scope and out-of-scope, disjoint own files, required context, the **COMPLETE** domain-skill package of the role's area, the dependencies, the delivery contract, the success criterion, the verification, the no-commit rule, the safe harbor, the material-gap sentence (name the gap and return `NEEDS_CONTEXT`), and the restrictions — each HARD-GATE item maps to a briefing field.
+For each member, deliver a **self-contained briefing**: the member is briefed as if it had not seen this conversation. Verify in the current API whether context is inherited (`pelizzai-subagents` owns that check) and request fresh context when that option exists, so the briefing stays the member's only context. It carries the objective, the front's role in the global mission, scope and out-of-scope, disjoint own files, required context, the **COMPLETE** domain-skill package of the role's area, the dependencies, the delivery contract, the success criterion, the verification, the no-commit rule, the safe harbor, the material-gap sentence (name the gap and return `NEEDS_CONTEXT`), and the restrictions — each HARD-GATE item maps to a briefing field.
 
 Read [references/briefing-template.md](references/briefing-template.md) when you write a member's briefing (the template with the HARD-GATE mapping and why each field matters).
 
@@ -258,7 +258,7 @@ Apply the **effort budget**: verification depth is proportional to the change's 
 - A member filling a product decision the briefing does not cover, or the coordinator deciding a material gap instead of taking it to the human via `pelizzai-interview` — consolidating is not deciding.
 - Accepting findings without adversarial verification.
 - In Subagents Mode, expecting the members to coordinate on their own (they do not talk to each other).
-- Using split-panes on Windows / Windows Terminal / the VS Code terminal / Ghostty.
+- Using a split-pane display (`auto`/`tmux`/`iterm2`) on Windows / Windows Terminal / the VS Code terminal / Ghostty.
 - Leaving a task "in progress" blocking dependencies, without confirming completion (Teammates).
 - Creating more members than the truly parallelizable work supports.
 - Enabling Agent Teams in the user's `settings.json` without confirmation.

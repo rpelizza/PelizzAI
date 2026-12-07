@@ -34,9 +34,16 @@ pelizzai/data/tasks/<slug>/
 ```
 
 - **`task.md`** ([templates/team-task.md](../templates/team-task.md)): holds fixed task metadata —
-  `slug`, `goal` (one line: what the task delivers — the board shows it), `track`, `lane`, `branch`, `base-ref`, `base-sha`, `owner`, `kickoff`, `spec`, `plan`,
+  `slug`, `goal` (one line: what the task delivers — the board shows it), `track`, `lane`, `branch`, `base-ref`, `base-sha`, `owner` (the owner at creation only; later owners come from `claim`/`handoff` events), `kickoff`, `spec`, `plan`,
   `commit-strategy`, ratified decisions (by pointer to spec/plan/ADR and section, never pasted), and
-  accepted risks (by pointer).
+  accepted risks (by pointer). In plan tracks the planning checkpoint commits it with
+  `kickoff: pending` and `commit-strategy: pending`, because the post-plan gate ratifies them
+  afterwards; after the gate, `pelizzai-execute` writes the ratified values into `task.md` and the
+  edit travels in Task 1's commit by exact path, never in a metadata-only commit. In direct tracks
+  (compact confirm, no gate) `task.md` is created in Task 1's commit already carrying the ratified
+  values. `task.md` is the one editable file here:
+  it is fixed metadata, while events stay immutable. A teammate reads `kickoff` and
+  `commit-strategy` from `task.md`, never from a `phase` event.
 - **Writing events** ([templates/team-event.md](../templates/team-event.md)): name every new file
   `<YYYYMMDD-HHMM>-<type>-<uuid>.md` with the UTC minute and a freshly generated UUID, including
   the initial claim. Two clones can then record the same event type in the same minute without
@@ -67,9 +74,22 @@ pelizzai/data/tasks/<slug>/
   final validation starts. Why: the event is then part of the validated content and the tree is
   clean at the seal; an untracked event would break that, and committing it afterwards would change
   the content after validation.
-- **Early push for visibility:** pushing the task branch after the initial `claim` or after a
-  `handoff` lets other clones see the claim or pick up the baton. Recommend the push and wait for
-  explicit confirmation — pushing is an external action and never runs automatically.
+- **Early push for visibility:** with `commit-strategy: granular`, pushing the task branch after
+  the initial `claim` or after a `handoff` lets other clones see the claim or pick up the baton.
+  Recommend the push and wait for explicit confirmation — pushing is an external action and never
+  runs automatically. With `squash-final` there is no early push: the final validation
+  (`pelizzai-execute` → `references/final-validation.md`) stops `squash-final` on an already
+  published branch, and a force push is never the way out. The claim then becomes visible only at
+  the final push, and the harness tells the user once, when `squash-final` is ratified, that the
+  task will not appear on the board until then. Why not force granular in team mode: the commit
+  strategy is the user's decision, and the board delay is a cost they can accept knowingly.
+- **Handoff under `squash-final`:** a handoff the receiver can only get through a push (another
+  clone) conflicts with `squash-final`, because any push stops the final squash. The harness
+  explains that and asks the user to switch the task to `granular` before the push. The switch is
+  recorded in `task.md` (`commit-strategy`) and in the local cursor, and travels with the handoff
+  commit. If the user declines, the handoff waits until the squash is done and before the seal, so
+  the handoff event is part of the validated content. Pushing with only a warning, or banning
+  handoffs under `squash-final`, are not options.
 
 ## Reading the board without a CLI
 
@@ -116,15 +136,29 @@ parent trees: inheriting a parent's file at a merge is not a new addition. The e
 identifies the work being handed over; the commit adding the event establishes its position.
 
 Keep every handoff that no other handoff provably supersedes. B supersedes A when their introduction
-commits are distinct and `git merge-base --is-ancestor <A> <B>` succeeds. Two files added in one
+commits are distinct and `git merge-base --is-ancestor <A> <B>` succeeds. When candidates live on
+separate refs, merge both sides of the history first, so the comparison sees them together. Two files added in one
 commit have equal standing; divergent commits can also leave several candidates. Missing history
 or a Git error leaves unproven comparisons open. Neither timestamps nor the listing order decide.
 
-With one candidate, report it on the board and use it for resumption. With several, show each
+With one candidate, report it on the board and use it for resumption. When the history may be
+incomplete (a shallow clone) or the ancestry search failed, say so to the user before resuming
+with a single candidate: a handoff that supersedes it may be out of sight (same limitation notice
+as for an offline board above). With several, show each
 event's path, introduction SHA if known, sender, and recipient on the board. On resumption, keep only
 qualifying candidates (next paragraph); ask the user which to follow if several remain, before
 writing the cursor or acting on its pending items; if none qualifies, the no-qualifying-handoff
 conduct under "Teammate resumption" applies. Use only the selected event's instructions.
+
+**Recording the user's choice.** A `claim` carrying `chosen-handoff` whose introduction commit
+descends from the candidates settles the selection on the named handoff, for the board, the
+double-claim check, and resumption alike; without it those readers would keep seeing divergent
+candidates. After the user picks one of several divergent handoffs, record the
+choice as a new `claim` event that names the new `owner` and the chosen handoff in a
+`chosen-handoff: <event file>` field. Its introduction commit descends from both handoffs, so by
+the ancestry rule above it supersedes them and later resumes do not ask again. The claim travels in
+the next task commit; there is no separate `resolve` event type, since a claim already means
+"someone took this over".
 
 **Qualifying for the person resuming.** A candidate handoff qualifies only when (1) no later `claim`
 supersedes it, by the same ancestry rule: a claim whose introduction commit descends from the
@@ -143,8 +177,9 @@ board question at opening covers the looser "same goal" overlap).
 When a double claim is found, stop and warn the user with concrete evidence from Git:
 
 - ownership: if several handoffs remain candidates, list each one and leave ownership unresolved.
-  Otherwise report the owner from `task.md` or the latest applicable `claim`/`handoff`; with no
-  handoff, the latest claim still applies,
+  Otherwise report the owner from the latest applicable `claim`/`handoff`: `task.md` holds only
+  the owner at creation, and the latest applicable `claim` or `handoff` defines the current one;
+  with no handoff, the latest claim still applies,
 - the remote `branch` holding the active record, and
 - recent activity (timestamp, type, and one-line summary). When handoffs are unordered, summarize
   each candidate; their activity dates do not establish ownership.
@@ -204,7 +239,8 @@ When another developer checks out the task branch in a different clone and runs 
    and Git (`git log`, branch, SHAs). This is a plain local file write
    and creates no commit.
 3. **Inherit task decisions without re-asking** (recap concisely from the versioned record):
-   `slug`, `track`, `lane`, `branch`, `base-ref`, `base-sha`, `spec`, `plan`, technical decisions,
+   `slug`, `track`, `lane`, `branch`, `base-ref`, `base-sha` (base comparison: "Original base" in
+   `pelizzai-resume`), `spec`, `plan`, technical decisions,
    accepted risks, completed progress (`T<n>`), `commit-strategy`, and `kickoff: ratified <YYYY-MM-DD>`
    (so writegate Rule B recognizes the ratified kickoff and does not block authorized product edits).
 4. **Confirm only machine/account-dependent items** — these never transfer across clones or users:
@@ -212,7 +248,7 @@ When another developer checks out the task branch in a different clone and runs 
    - `execution-mode` (filtered by the receiving machine's demonstrated capabilities), and
    - `role-models` (each dispatched role's model/effort belongs to the receiving user's account).
    In `pelizzai-execute`, the setup gate recaps items 0 and 3 without re-asking and asks only
-   items 1, 2, and 4.
+   items 1, 2, and 4 (item 3 is asked too when `task.md` still holds `commit-strategy: pending`).
 5. **Surface open human decisions:** any item marked `decide: human` in the handoff goes to
    `pelizzai-interview` before dependent work runs.
 6. **Propose the first step:** read `first-resume-command` from the selected handoff and propose it
@@ -220,15 +256,17 @@ When another developer checks out the task branch in a different clone and runs 
 7. **New claim:** after local setup is confirmed, append a new `claim` event recording the new
    `owner` (travels in the next task commit; pushing stays a confirmed recommendation). It is
    **required** when the handoff's `to` is `unassigned`: nothing else names who took it, so without
-   it a second person could take the same handoff, and a later claim is what supersedes it. With a
-   named `to`, the claim is optional, since the handoff already says who took over.
+   it a second person could take the same handoff, and a later claim is what supersedes it. It is
+   also required after the user chose among divergent handoffs (with `chosen-handoff`, see
+   "Selecting the current handoff"), even with a named `to`. Otherwise, with a named `to`, the
+   claim is optional, since the handoff already says who took over.
 
 ## Closeout (`pelizzai-finish`)
 
 At closeout in `team` mode (`pelizzai-finish` §2b — see
 [consumer-closure.md](../../pelizzai-finish/references/consumer-closure.md)):
 
-1. Consolidate the task's `owner` and a concise handoff summary (who opened, who picked up, and the
+1. Consolidate the task's current `owner` (latest applicable `claim`/`handoff`) and a concise handoff summary (who opened, who picked up, and the
    handoff chain from `pelizzai/data/tasks/<slug>/`) into `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md`
    alongside the migrated cursor block.
 2. Remove the active task folder in that same closure metadata commit:

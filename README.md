@@ -584,12 +584,15 @@ In `collaboration-mode: team`:
   active tasks, asks once whether your request matches one. Once the branch name is known, it checks
   whether another remote branch already claims the same `<slug>`. If so, it shows the owner or
   competing handoffs, the branch, and recent activity, and asks how to proceed. Pushing early after
-  a claim or handoff is recommended and confirmed per task.
+  a claim or handoff is recommended and confirmed per task, but only with `commit-strategy:
+  granular`. With `squash-final` the task appears on the board only at the final push, and a
+  handoff that needs a push (another clone) asks you to switch the task to `granular` first, or
+  waits until after the squash.
 - **Structured handoffs and teammate resumption:** a `handoff` event records `from`/`to`, SHAs,
   phase, pointers to ratified decisions, open items marked `decide: human`, secret-free off-Git
   state, and the first resume command. Git ancestry determines which handoff supersedes an earlier
   one. When history leaves several candidates, the board shows them all and resumption waits for
-  your choice. A handoff qualifies for the person resuming only if no later `claim` supersedes it
+  your choice, which is recorded as a `claim` naming the chosen handoff so it is not asked again. A handoff qualifies for the person resuming only if no later `claim` supersedes it
   and its `to` is that person or `unassigned`. An active task owned by someone else without a
   qualifying handoff is never taken over: the harness reports the owner, branch, and latest event,
   writes nothing, and waits for the owner to publish a handoff. In another clone, `pelizzai-resume`
@@ -597,7 +600,7 @@ In `collaboration-mode: team`:
   re-asking, proposes its `first-resume-command` as the first step, and confirms only
   machine/account-local items (`isolation`, `execution-mode`, and `role-models`). Taking over a
   handoff addressed to `unassigned` requires a new `claim` naming the new owner; with a named
-  recipient the claim is optional.
+  recipient the claim is optional, except after you chose among several handoffs.
 - **Spikes stay off the board:** in `team` mode a spike creates no `task.md` and no `claim`; if it
   becomes implementation, the new task starts with both in its first commit.
 - **Closeout cleanup:** `pelizzai-finish` consolidates owner and handoff summary into

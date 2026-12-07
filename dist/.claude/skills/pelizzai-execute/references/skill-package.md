@@ -42,7 +42,9 @@ their gates into the briefing.
    `pelizzai-skill-lab` at closeout, in a single grouped proposal — never a gate per task.
 ```
 
-In the consumer, a missing catalog goes back to `pelizzai-onboard`. In source mode, absence is the
+In the consumer, a missing catalog goes back to `pelizzai-onboard`, unless the user already
+refused that bootstrap in this task (recorded in the consumer state): onboard says declining does not
+block the request, so proceed without a catalog package and do not reopen the gate. In source mode, absence is the
 contract — the domain-skill proposal gate does not run; domain rules, if any, live in the native
 execution record. When the plan arrived via PRD/issues (without passing through
 `pelizzai-plan`/`pelizzai-discovery`) and the stack is not covered by the consumer's

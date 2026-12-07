@@ -13,7 +13,7 @@ this file holds only the native mechanics.
 - **Communication:** `SendMessage` by name; delivery via mailbox. To address everyone, send one message per recipient. When a teammate goes idle, it notifies the lead.
 - **Plan approval:** for risky fronts, require the teammate to **plan before implementing** (it stays in read-only plan mode until the lead approves). Give approval criteria in your prompt (e.g., "only approve plans with test coverage").
 - **Model and effort:** teammates do **not** inherit the lead's `/model` by default — configure it in `/config` → "Default teammate model". They inherit the lead's **effort**, so the per-role choice does not fully apply here: follow `pelizzai-execute` → `references/task-cycle.md` §8 (say so once, record it).
-- **Display:** `in-process` (default, any terminal) or `split-panes` (`teammateMode`/`--teammate-mode`; requires tmux or iTerm2). **On Windows, use in-process** (see the Windows note in `capability-detection.md`).
+- **Display:** `teammateMode` / `--teammate-mode` accept `in-process` (default, teammates in the main pane, any terminal), `auto` (split panes inside tmux, or in iTerm2 with `it2` on PATH or tmux installed; in-process otherwise), `tmux` (split panes via tmux or iTerm2, detected from the terminal), and `iterm2` (iTerm2 native split panes through the `it2` CLI). `split-panes` is not a valid value. **On Windows, use in-process** (see the Windows note in `capability-detection.md`).
 - **Quality gates via hooks:** `TeammateIdle`, `TaskCreated`, `TaskCompleted` (exiting with exit code 2 sends feedback and blocks the action).
 - **Shut down:** request the shutdown by name; the teammate may accept or refuse with justification. Team cleanup is automatic when the session ends.
 

@@ -3,7 +3,8 @@
 > Versioned task metadata for consumer projects with `collaboration-mode: team` in
 > `pelizzai/profile.md`. Lives at `pelizzai/data/tasks/<slug>/task.md` on the task branch;
 > created alongside the first write and committed with the initial `claim` event in the branch's
-> first commit. Removed at closeout (`pelizzai-finish` §2b) after owner and handoff summary are
+> first commit. In plan tracks `kickoff` and `commit-strategy` are `pending` until the post-plan
+> gate fills them in (the edit travels in Task 1's commit). Removed at closeout (`pelizzai-finish` §2b) after owner and handoff summary are
 > consolidated into `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md`.
 > Full contract: [references/team-record.md](../references/team-record.md).
 > Never create this file in `solo` mode or in source mode.

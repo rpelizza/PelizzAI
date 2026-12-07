@@ -26,7 +26,10 @@ delivery content, receives proportional evidence, and is committed before procee
   to `reset --soft`: rename the current branch to a unique name `<branch>-preseal-<timestamp>`,
   recreate `<branch>` at `base-sha`, apply `git merge --squash <preseal>`, and make the approved
   final commit. The preseal branch preserves the history; do not delete it automatically. Stop
-  if the branch is already published or if any guard fails.
+  if the branch is already published or if any guard fails. In `collaboration-mode: team`, the
+  claim therefore stays unpublished under `squash-final`: the early push is recommended only with
+  `granular` ([team-record.md](../../pelizzai-continuity/references/team-record.md), "Commit and
+  push discipline"), which also covers a handoff that needs a push under `squash-final`.
 
 After this step, `git status --porcelain` must be empty and `validated-head` remains `<none>`.
 

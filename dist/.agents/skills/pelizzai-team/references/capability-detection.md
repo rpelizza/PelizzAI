@@ -27,7 +27,9 @@ Before assembling the team, determine the mode:
 
 Indeterminate detection: if the capability cannot be confirmed, state the limitation and recommend
 Subagents as the more available/cheaper fallback. Ask whether the user accepts the fallback; do not
-swap the ratified mode on your own.
+swap the ratified mode on your own. The same holds when Teammates Mode was already ratified and a
+later check finds it unavailable: falling back to Subagents needs the user's explicit acceptance,
+after you explain the cause once in the conversation's language.
 ```
 
 **If the user explicitly asked for teammates but the feature is disabled:** explain how to enable it and offer the fallback. Do not enable it on your own without confirmation.
@@ -43,7 +45,7 @@ Detection never reads the global `~/.claude/settings.json`; if the user wants th
 }
 ```
 
-> On Windows (PowerShell): even with Agent Teams enabled, **split-panes** mode requires tmux or iTerm2 and does **not** work in Windows Terminal, the VS Code integrated terminal, or Ghostty. On Windows, use the **in-process** display mode (the default). This does not prevent teammates — only the pane visualization.
+> On Windows (PowerShell): even with Agent Teams enabled, a split-pane display (`auto`/`tmux`/`iterm2`) requires tmux or iTerm2 and does **not** work in Windows Terminal, the VS Code integrated terminal, or Ghostty. On Windows, use the **in-process** display mode (the default). This does not prevent teammates — only the pane visualization.
 
 ```mermaid
 flowchart TD

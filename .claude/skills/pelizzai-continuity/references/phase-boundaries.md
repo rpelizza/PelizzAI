@@ -58,6 +58,8 @@ different days. The value is in asking them **in order, at the boundary** — no
 
 The edge after a plan is ratified is the boundary this harness hits most. The plan is written to be
 executable with zero repo context — so execution rarely needs the planning session as a primary
-source. The default recommendation at that edge: **offer the user a fresh session for
-execution** (a handoff only if the work must travel), with the plan's path as the seed; continue in-session only when the user prefers it or
-the remaining room clearly fits the execution. `pelizzai-plan` makes this offer at its closing gate.
+source. At that edge, **offer the user the choice** — continue here, or a fresh session for
+execution (a handoff only if the work must travel), with the plan's path as the seed. Recommend the
+fresh session when the planning conversation is long, and continuing here when the remaining room
+clearly fits the execution. `pelizzai-plan` ("Session boundary") makes this offer at its closing
+gate and owns its wording.

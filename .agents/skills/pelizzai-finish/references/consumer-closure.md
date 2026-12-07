@@ -97,7 +97,7 @@ cursor edit below is a plain file write that is never staged or committed. In th
    `validated-head`, `commit-strategy`, `worktree-path`, and `confirm:`: the destination (Step 3)
    and the later observation still read them. Only when `collaboration-mode: team` is set in
    `pelizzai/profile.md` and `pelizzai/data/tasks/<slug>/` exists on the branch, also consolidate
-   the task `owner` and a concise handoff summary from `pelizzai/data/tasks/<slug>/` into
+   the task's current `owner` (latest applicable `claim`/`handoff`) and a concise handoff summary from `pelizzai/data/tasks/<slug>/` into
    `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` and remove `pelizzai/data/tasks/<slug>/` in this
    same closure commit so `pelizzai/data/tasks/` holds only active tasks and new branches cut from
    `main` never inherit delivered task folders (the full event trail stays in `git log`; see

@@ -58,7 +58,7 @@ active in `state.md`, confirm before overwriting it and copy it to `pelizzai/dat
 from `task.md`, the selected `handoff`, and Git. Inherit task decisions without re-asking (`slug`,
 `track`, `lane`, `branch`, `base-ref`, `base-sha`, `spec`, `plan`, technical decisions, accepted
 risks, progress, `commit-strategy`, and `kickoff: ratified <YYYY-MM-DD>` so writegate Rule B
-recognizes the ratified kickoff). Hand off to confirm only machine/account-local items —
+recognizes the ratified kickoff). Base: see "Original base" below. Hand off to confirm only machine/account-local items —
 `isolation`, `execution-mode` (filtered by local capabilities), and `role-models` — and route any
 pending item marked `decide: human` to `pelizzai-interview` (see
 [team-record.md](../pelizzai-continuity/references/team-record.md)). Propose the handoff's
@@ -73,7 +73,9 @@ another person's team task without a qualifying handoff: see the "teammate task 
 row — no rebuild):
 
 - **Original base** — recover the exact `base-ref` and full `base-sha` recorded at isolation, for
-  example in the team's `task.md`. If either is missing or sources disagree, ask the user to
+  example in the team's `task.md`. In team mode compare `base-sha` between `task.md` and the
+  handoff event (the handoff has no `base-ref`; take `base-ref` from `task.md`). If either value is
+  missing or the sources disagree, ask the user to
   confirm it before using the review range. A later merge can move the merge base, and a SHA
   alone does not identify the original ref.
 - **Git** — `branch`; `slug` from the branch name or the plan; `isolation`/`worktree-path`

@@ -70,7 +70,9 @@ contract; project defaults live in `pelizzai/profile.md` §Ratified execution de
   · commits: granular · models: implementer X/high, task-reviewer Y/max, …? Confirm, or name the
   item to change." Confirming is the explicit answer to steps 1–4 and the per-role ratification of
   task-cycle §8; naming an item reopens only that item as the usual single question. When only some
-  items are saved, the line covers those and the unsaved ones are asked one at a time as above. The
+  items are saved, ask the unsaved ones first, one at a time in gate-step order, and only then
+  confirm the saved values in the compact line, last, so the user sees the whole setup before
+  ratifying it; changing one item then reopens it under "A changed item has consequences". The
   compact line is the user's ratification, not the harness's: silence still does not count.
 - *Never covered by defaults.* Item 0 (the plan's technical decisions) runs first and keeps its own
   handling; destination stays per task in `pelizzai-finish`.
@@ -88,7 +90,11 @@ contract; project defaults live in `pelizzai/profile.md` §Ratified execution de
   It is separate from the task's own answers, never automatic, and declining leaves the profile and
   the task untouched. On yes, write those fields, set `Ratified on` to today and reset
   `Overrides since then` to 0; on a decline, do not write the profile. An override without a yes
-  changes nothing.
+  changes nothing. A saved `profile.md` is a persistent artifact on the task branch: it goes into
+  the planning checkpoint by exact path together with the other persistent artifacts
+  (`pelizzai-isolate` §6) or, when no checkpoint happens, into the first content commit by exact
+  path, so isolate's clean-tree check does not stall on it. Saving only at closeout is not an
+  option: the next task would start without the defaults.
 - *Explicit delegation.* Defaults never auto-confirm a new task unless the user explicitly delegates
   applying the policy; then steps 1–3 are recapped and step 4 (models) is still confirmed per
   task-cycle §8.
@@ -98,7 +104,9 @@ contract; project defaults live in `pelizzai/profile.md` §Ratified execution de
 
 Rules: every option, recommendation, question, and confirmation of this gate is emitted in the
 conversation's language (identifiers verbatim). The mode offers only options proven feasible by
-the capability check; explain a relevant unavailable option once. **Squash-final only on explicit user request**. The plan's content (the
+the capability check; explain a relevant unavailable option once. **Squash-final only on explicit user request**; in `collaboration-mode: team`, when it is chosen,
+tell the user once that the task will appear on the board only at the final push (team record,
+"Commit and push discipline"). The plan's content (the
 WHAT) was already approved at the previous edge; this gate ratifies the HOW without hiding
 several decisions behind a single "ok". Silence and recommendation do not count as an answer. Do
 not write code, move a worktree, squash, or record final decisions until steps 0–4 are complete.
@@ -121,7 +129,8 @@ authorization.
 `pelizzai-resume`, recap items 0 (technical decisions) and 3 (`commit-strategy`) from the versioned
 task record without re-asking, and ask only machine/account-local items 1 (`isolation`), 2
 (`execution-mode`), and 4 (`role-models`) — see [team-record.md](../../pelizzai-continuity/references/team-record.md).
-Skipped in `solo` and source mode.
+Skipped in `solo` and source mode. When `task.md` still holds `commit-strategy: pending` (the
+handoff happened before the gate), step 3 is asked, not recapped.
 
 **Applying the isolation — invoke `pelizzai-isolate` (POST-ratification).** Only after EVERY step
 of the gate has its answer — 0 through 4, where step 4 skips only the implementer in inline
@@ -138,6 +147,11 @@ PATHS (canonical rule: [capabilities.md](capabilities.md) → "Isolation and par
 marker `kickoff: ratified <YYYY-MM-DD>` to the consumer state (`pelizzai/data/state.md`) or, in
 source mode, to the native execution record with the same keywords. With a worktree, these gate
 decisions go to the main checkout's cursor BEFORE it is copied into the worktree; afterwards every
-write goes to the worktree's live copy. On a real resumption with
+write goes to the worktree's live copy. In `collaboration-mode: team`, also write the ratified
+`kickoff` and `commit-strategy` into `pelizzai/data/tasks/<slug>/task.md`, which the planning
+checkpoint committed with both `pending` (in the worktree's copy when there is one). Make that edit only after
+the isolation is applied and its clean-tree check has passed, so that it is Task 1's own
+change: it travels in Task 1's commit by exact path, never in a metadata-only commit. `task.md` is
+editable fixed metadata; events stay immutable. On a real resumption with
 values already ratified and recorded (`kickoff: ratified`), honor them without re-asking.
 Writes/review/commit on the working tree are serialized.

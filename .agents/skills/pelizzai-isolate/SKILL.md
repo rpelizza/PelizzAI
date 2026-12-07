@@ -212,7 +212,8 @@ In a consumer, **write** the `state.md` with your file tools and move on — wri
 not create a metadata-only commit** (`chore: start task <slug>`): the cursor is local per dev and
 git-ignored, so it is never staged or committed — not in a setup commit, not in Task 1's commit.
 Only when `collaboration-mode: team` is set in `pelizzai/profile.md`, create
-`pelizzai/data/tasks/<slug>/task.md` and the initial `claim` event alongside the
+`pelizzai/data/tasks/<slug>/task.md` (in plan tracks with `kickoff` and `commit-strategy` still `pending`, which the post-plan gate
+fills in; in direct tracks with the ratified values, since Task 1's commit creates it) and the initial `claim` event alongside the
 first write on the branch and include them (by exact path, never `git add -A`) in the branch's first
 commit — except for a spike, which creates neither and stays off the board (it commits nothing; if
 it becomes implementation, the new task is born with both in its first commit); recommending an
@@ -242,8 +243,11 @@ Confirm that `git branch --show-current` is the recorded branch and, in a consum
 `isolation: branch` plus the gate decisions. Before Task 1, checkpoint the intentional
 planning artifacts with exact paths — including the `pelizzai/data/history/` file that the
 reconciliation of the previous delivery stamped, when there is one, and (only when
-`collaboration-mode: team`) `pelizzai/data/tasks/<slug>/task.md` + its initial `claim` event — and
-require a clean working tree. In source mode,
+`collaboration-mode: team`) `pelizzai/data/tasks/<slug>/task.md` + its initial `claim` event, and
+`pelizzai/profile.md` when the user accepted the gate's offer to save defaults — and
+require a clean working tree. When no checkpoint happens, a saved `profile.md` is the one expected
+pending change and travels in the first content commit by exact path (setup-gate, "Offer to save").
+The post-plan gate's `task.md` update is Task 1's own change (setup-gate, "Record"). In source mode,
 checkpoint only a persistent plan the user explicitly asked for; a native plan generates no file.
 Do not recreate the branch or recompute the base.
 
@@ -252,7 +256,8 @@ Do not recreate the branch or recompute the base.
 1. On the task branch, checkpoint **only when there are** intentional persistent planning
    artifacts (`plan`, spec/ADR, the `pelizzai/data/history/` file stamped by the previous
    delivery's reconciliation when there is one, and — only when `collaboration-mode: team` —
-   `pelizzai/data/tasks/<slug>/task.md` + its initial `claim` event). The cursor is not one of them: it is git-ignored
+   `pelizzai/data/tasks/<slug>/task.md` + its initial `claim` event, and `pelizzai/profile.md`
+   when the gate's save offer was accepted). The cursor is not one of them: it is git-ignored
    and never staged. Use exact paths; never `git add -A`. A native plan in source mode creates no empty commit.
 2. If there are artifacts, inspect `git diff --cached` and create the commit. If the user does not
    authorize that checkpoint, keep `isolation: branch`; uncommitted changes do not cross
