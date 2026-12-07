@@ -55,6 +55,11 @@ pelizzai/data/tasks/<slug>/
 - **First commit of the branch:** `task.md` and the initial `claim` event are created alongside the
   first write on the task branch and committed together with that first commit (the planning
   checkpoint in plan tracks, or Task 1's commit in direct tracks) — avoiding empty setup commits.
+- **Spikes stay off the board:** a throwaway spike in `team` mode creates no `task.md` and no
+  `claim`, and the board (which lists only tasks that commit) never shows it. If the spike becomes
+  implementation, that new task is born like any other, with `task.md` and the initial `claim` in
+  its first commit. Why: a probe that commits nothing has nothing to coordinate or to leave behind
+  in `tasks/`.
 - **Subsequent events:** `phase` and `blocked` events travel in the next task commit on the branch.
   When no task commit is pending, the event is committed on its own, by exact path: stopping for a
   handoff or block on an already-clean working tree (so a remote push carries it), and entering
@@ -73,8 +78,8 @@ commands. Run this lookup:
 
 1. in `pelizzai-router`, only for a request with a mutating effect, before classifying it: show the
    active tasks (slug, owner, branch, goal) and, only when active tasks exist, ask one short
-   question — whether the request matches one of them (continue or pick it up instead of opening a
-   duplicate); and
+   question — whether the request matches one of them (continue it, or pick it up via its handoff
+   or wait for one, instead of opening a duplicate); and
 2. whenever the user asks for the board ("board", "who is working on what", "active tasks") — a
    query that refreshes remote-tracking refs to show other clones' published work. Other read-only
    requests skip this lookup.
@@ -98,6 +103,8 @@ git show <remote-ref>:pelizzai/data/tasks/<slug>/<event-file>
 If offline or without a configured remote, state the limitation explicitly and inspect the locally
 cached remote refs (plus local branches) so the user knows the view may be stale.
 
+Write the board report to the user in the conversation's language.
+
 ### Selecting the current handoff
 
 Follow the active task's history from its initial claim through the inspected refs, including both
@@ -114,9 +121,17 @@ commit have equal standing; divergent commits can also leave several candidates.
 or a Git error leaves unproven comparisons open. Neither timestamps nor the listing order decide.
 
 With one candidate, report it on the board and use it for resumption. With several, show each
-event's path, introduction SHA if known, sender, and recipient on the board. On resumption, ask the
-user which handoff to follow before writing the cursor or acting on its pending items. Use only the
-selected event's instructions.
+event's path, introduction SHA if known, sender, and recipient on the board. On resumption, keep only
+qualifying candidates (next paragraph); ask the user which to follow if several remain, before
+writing the cursor or acting on its pending items; if none qualifies, the no-qualifying-handoff
+conduct under "Teammate resumption" applies. Use only the selected event's instructions.
+
+**Qualifying for the person resuming.** A candidate handoff qualifies only when (1) no later `claim`
+supersedes it, by the same ancestry rule: a claim whose introduction commit descends from the
+handoff's introduction commit means someone already took it over, and (2) its `to` is the person
+resuming or `unassigned`. A handoff that fails either test does not authorize taking the task over;
+the conduct under "Teammate resumption" for a task without a qualifying handoff applies. Why: a
+handoff is the owner's consent to transfer, and it is addressed to someone, or to anyone.
 
 ## Double-claim detection (D12)
 
@@ -136,7 +151,7 @@ When a double claim is found, stop and warn the user with concrete evidence from
 
 Ask how to proceed with real options and a recommendation:
 
-1. **Coordinate a handoff** — pick up or wait for the teammate's branch so work does not duplicate.
+1. **Coordinate a handoff** — pick up the teammate's branch via its handoff, or wait for one, so work does not duplicate.
 2. **Continue in parallel** — open a separate branch/slug with explicit awareness of the overlap.
 3. **Switch task** — pick another unblocked task while the existing claim finishes.
 
@@ -173,8 +188,15 @@ When another developer checks out the task branch in a different clone and runs 
 (or starts a session on that branch):
 
 1. **Detect teammate handoff:** `collaboration-mode: team` in `pelizzai/profile.md`, the branch
-   contains `pelizzai/data/tasks/<slug>/` with a `handoff` event (or active record from another
-   owner), and local `pelizzai/data/state.md` is missing or points to another task. If local
+   contains `pelizzai/data/tasks/<slug>/` with a `handoff` event that qualifies for the person
+   resuming (see "Qualifying for the person resuming" above), and local `pelizzai/data/state.md` is
+   missing or points to another task. An active task owned by someone else **with no qualifying
+   `handoff`** (none at all, superseded by a later `claim`, or addressed to another person) is not
+   taken over: report the current owner (latest applicable `claim`/`handoff`), the branch, and the
+   latest event, perform **zero writes** (no cursor, no copy to `handoffs/`, no `claim`), and stop
+   until the owner publishes a versioned `handoff`. Only that event carries the pending items, the
+   off-Git state, the first resume command, and the owner's consent to the transfer;
+   reconstructing without it would invent them. When a handoff qualifies and local
    `state.md` holds another unfinished task, confirm with the user and copy it to
    `pelizzai/data/handoffs/` (git-ignored) before overwriting it — resume never deletes.
 2. **Reconstruct local `pelizzai/data/state.md`:** write the git-ignored local cursor from `task.md`,
@@ -193,9 +215,13 @@ When another developer checks out the task branch in a different clone and runs 
    items 1, 2, and 4.
 5. **Surface open human decisions:** any item marked `decide: human` in the handoff goes to
    `pelizzai-interview` before dependent work runs.
-6. **Optional new claim:** after local setup is confirmed, append a new `claim` event
-   recording the new `owner` (travels in the next task commit) so the board reflects current
-   ownership.
+6. **Propose the first step:** read `first-resume-command` from the selected handoff and propose it
+   as the first step, since the field exists for resume.
+7. **New claim:** after local setup is confirmed, append a new `claim` event recording the new
+   `owner` (travels in the next task commit; pushing stays a confirmed recommendation). It is
+   **required** when the handoff's `to` is `unassigned`: nothing else names who took it, so without
+   it a second person could take the same handoff, and a later claim is what supersedes it. With a
+   named `to`, the claim is optional, since the handoff already says who took over.
 
 ## Closeout (`pelizzai-finish`)
 

@@ -214,7 +214,9 @@ git-ignored, so it is never staged or committed — not in a setup commit, not i
 Only when `collaboration-mode: team` is set in `pelizzai/profile.md`, create
 `pelizzai/data/tasks/<slug>/task.md` and the initial `claim` event alongside the
 first write on the branch and include them (by exact path, never `git add -A`) in the branch's first
-commit; recommending an early push for visibility still requires confirmation (see
+commit — except for a spike, which creates neither and stays off the board (it commits nothing; if
+it becomes implementation, the new task is born with both in its first commit); recommending an
+early push for visibility still requires confirmation (see
 [team-record.md](../pelizzai-continuity/references/team-record.md)). In `solo` mode (or when
 `collaboration-mode` is absent) and in source mode, skip task records completely — in source mode
 there is no state and no setup commit; branch/worktree + execution record suffice.

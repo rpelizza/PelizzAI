@@ -589,9 +589,17 @@ In `collaboration-mode: team`:
   phase, pointers to ratified decisions, open items marked `decide: human`, secret-free off-Git
   state, and the first resume command. Git ancestry determines which handoff supersedes an earlier
   one. When history leaves several candidates, the board shows them all and resumption waits for
-  your choice. In another clone, `pelizzai-resume` uses the selected handoff to reconstruct local
-  `state.md` inheriting task decisions without re-asking and confirms only machine/account-local
-  items (`isolation`, `execution-mode`, and `role-models`).
+  your choice. A handoff qualifies for the person resuming only if no later `claim` supersedes it
+  and its `to` is that person or `unassigned`. An active task owned by someone else without a
+  qualifying handoff is never taken over: the harness reports the owner, branch, and latest event,
+  writes nothing, and waits for the owner to publish a handoff. In another clone, `pelizzai-resume`
+  uses the selected handoff to reconstruct local `state.md` inheriting task decisions without
+  re-asking, proposes its `first-resume-command` as the first step, and confirms only
+  machine/account-local items (`isolation`, `execution-mode`, and `role-models`). Taking over a
+  handoff addressed to `unassigned` requires a new `claim` naming the new owner; with a named
+  recipient the claim is optional.
+- **Spikes stay off the board:** in `team` mode a spike creates no `task.md` and no `claim`; if it
+  becomes implementation, the new task starts with both in its first commit.
 - **Closeout cleanup:** `pelizzai-finish` consolidates owner and handoff summary into
   `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` and removes `pelizzai/data/tasks/<slug>/` in the
   same closure metadata commit, so `tasks/` holds only active work and new branches never inherit
