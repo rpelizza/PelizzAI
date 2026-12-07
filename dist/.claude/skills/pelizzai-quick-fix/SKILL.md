@@ -58,8 +58,8 @@ skip the process" is the rationalization this line exists against: what they wai
 plan, which the tweak never had; the one-line confirm is the part that cannot be waived by
 implication. A run with nobody to answer stops here by design. Only then is the branch
 created. Do not scatter this line across separate questions: the one-decision-per-turn menu
-belongs to the post-plan gate of the tracks with a plan. Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP),
-open no gates: apply the briefing and escalate to the coordinator whatever requires a decision.
+belongs to the post-plan gate of the tracks with a plan. Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP):
+open no gate here; escalate to the coordinator.
 
 ```text
 1. Branch — pelizzai-isolate discovers the base and proposes `<type>/<slug>`; ratification

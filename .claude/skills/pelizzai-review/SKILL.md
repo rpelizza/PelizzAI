@@ -103,7 +103,7 @@ confirm by running the check is **UNVERIFIED**, never ✅. Use the full rubric i
   patterns, the domain skills and the project's rules PREVAIL.
 ```
 
-If the diff touches a **sensitive surface** (auth, user input, query/SQL, secrets, upload, new dependencies), or the reviewer flags one, trigger `pelizzai-security` (OWASP) before concluding. That is the per-task rule; the final review does not wait for a trigger — it always carries the security verdict (§Final branch review).
+If the diff touches a **sensitive surface** (`pelizzai-security` §When), or the reviewer flags one, trigger `pelizzai-security` (OWASP) before concluding. That is the per-task rule; the final review does not wait for a trigger — it always carries the security verdict (§Final branch review).
 
 ---
 
@@ -128,8 +128,8 @@ coordinator reads the diff's signals, not the author's report, to decide.
 |---|---|---|
 | Limits, loops, null/empty input, shared state, async/parallel paths, retries, timeouts, multi-step writes | boundaries & concurrency | [references/lens-boundaries-concurrency.md](references/lens-boundaries-concurrency.md) |
 | Schema or migration, stored/serialized format, delete or bulk update of existing data | data & migration | [references/lens-data-migration.md](references/lens-data-migration.md) |
-| UI, layout, styling, copy shown to users | interface | `pelizzai-interface` (its own design review; nothing is pasted) |
-| Auth, untrusted input, queries, secrets, uploads, new dependencies | security | `pelizzai-security` (its own triggers and, on the final range, its verdict) |
+| the diff touches what `pelizzai-interface` covers (router §3 "Overlays by signal"), or copy shown to users | interface | `pelizzai-interface` (its own design review; nothing is pasted) |
+| the diff touches a `pelizzai-security` §When surface | security | `pelizzai-security` (its own triggers and, on the final range, its verdict) |
 
 Paste the lens text into the `{LENSES}` slot of the dispatched template (`task-reviewer.md` per
 task, `code-reviewer.md` on the final range — never `spec-reviewer.md`, and on the final range the
@@ -146,55 +146,20 @@ one dispatch with **[references/task-reviewer.md](references/task-reviewer.md)**
 order). On the final range, two dispatches: the blind spec lens with
 **[references/spec-reviewer.md](references/spec-reviewer.md)** and quality/evidence with
 **[references/code-reviewer.md](references/code-reviewer.md)**, which also returns the security
-verdict. When no independent reviewer can
-be dispatched in the environment, the degradation is DECLARED, never silent — and it is a last
-resort for environments that CANNOT dispatch (headless, no subagent tooling), not for a dispatch
-that failed once: retry or repair the dispatch before degrading, because the inline fallback is
-self-review by nature. Only then does the coordinator apply the rubrics inline, in order, with the
-report's first line stating `review degraded: single-context (<reason>)` — inconvenient does not
-count as unavailable, and a declared degradation never blocks the delivery seal from naming it.
-Fill in with:
+verdict. When no independent reviewer can be dispatched in the environment, the degradation is
+DECLARED, never silent — and it is a last resort for environments that CANNOT dispatch (headless,
+no subagent tooling), not for a dispatch that failed once: retry or repair the dispatch before
+degrading, because the inline fallback is self-review by nature. Only then does the coordinator
+apply the rubrics inline, in order, with the report's first line stating
+`review degraded: single-context (<reason>)` — inconvenient does not count as unavailable, and a
+declared degradation never blocks the delivery seal from naming it.
 
-```text
-- Description: what was built.
-- Requirements/Plan: what it should do (task text or plan path in pelizzai/plans/).
-- Implementer's report: the author's claims (tests run, proof, plan deviations). It goes to the
-  task reviewer (whose template forms the spec verdict BEFORE reading it) and to the final range's
-  quality/evidence lens. NEVER to the final range's blind spec lens — that one judges the code
-  against the contract, without the narrative.
-- Diff to review:
-  - Per task → generate `review-package --working-tree`. The package contains,
-    separately, `git diff --cached`, `git diff`, and the content of the untracked files. Do not use a range:
-    the task has not been committed yet, and an empty range would hide all the work.
-  - Final review → generate `review-package <base-sha> <HEAD_SHA>` and use the committed range.
-    `base-sha` comes from the consumer `state.md` or the native execution record; do not rediscover the base.
-- DOMAIN SKILLS for the area (pasted) — from the `pelizzai/domain-skills.md` catalog in a consumer, or
-  from the source repo's rules/skills in source mode. They fill the `{DOMAIN_SKILLS}` slot **of both
-  templates**: the blind spec lens receives diff + spec/plan + domain skills; the quality/evidence lens
-  receives the same skills plus the report. In a consumer, also paste the applicable acceptance
-  criteria of `pelizzai/data/verification-standard.md` into the `{VERIFICATION_STANDARD}` slot of
-  every dispatched template (`task-reviewer.md` per task; `spec-reviewer.md` and
-  `code-reviewer.md` on the final range) — the reviewer judges against what "correct" means HERE, not against taste (see
-  `pelizzai-evolve`); a criterion read but not pasted never reaches the reviewer. File absent:
-  write `none — standard absent`, propose creating it from the `pelizzai-evolve` template, and ask
-  the reviewer to flag the gap. Source mode:
-  write `none — source mode`. A domain skill promised but not pasted is a blind lens
-  without a contract — paste the operational points, not just the names. With no coverage for the
-  area, write "none" and ask the reviewer to flag the gap.
-- Lenses: the lens files whose signal is in the diff (§Lenses by signal), pasted into the
-  `{LENSES}` slot of `task-reviewer.md` / `code-reviewer.md`; `none — no signal` otherwise.
-- Re-review rounds only: the fix delta, separate from the rest (§Re-review of a fix).
-- Final range only: the risk register for the `{RISK_REGISTER}` slot of `code-reviewer.md` — the
-  file in a consumer, the pasted entries of the execution record in source mode, or `none`.
-- Cross-cutting skills/overlays recorded in the state/execution record (pasted) — frontend, security,
-  documentation, or any other applicable constraint is also part of the review contract.
-```
-
-Use `pwsh scripts/review-package.ps1 --working-tree` or
-`sh scripts/review-package.sh --working-tree`. The helper writes a unique name into the consumer's
-gitignored handoff dir, or into the system temp in source mode; pass that file to the reviewer. The
-`<BASE> <HEAD>` mode is used in the delivery's final review; outside the lifecycle, only when the
-user explicitly asked for a standalone range.
+Read [references/dispatch.md](references/dispatch.md) when you dispatch: the slots to fill
+(description, requirements, the implementer's report and who never gets it, the diff package per
+task vs final, `{DOMAIN_SKILLS}`, `{VERIFICATION_STANDARD}`, `{LENSES}`, the fix delta, the risk
+register, overlays) and the `review-package` commands. The domain-skill slot follows
+`pelizzai-team` → `references/briefing-template.md` "The domain-skill package": with no coverage the
+slot says `none` and the reviewer says so in its verdict.
 
 ---
 
@@ -247,59 +212,24 @@ by the overlay in step 1 is reviewed here with the rest. Open Critical/High secu
 block completion like Critical/Important ones; a `blocked` verdict is resolved by a fix or by a
 valid risk acceptance, never by the coordinator.
 
-Reuse exception (narrow, and never the default path): a plan of **a single bounded task**,
-with `read-only` or `write-local` effect, low risk, with no
-findings and no later content mutation may treat the task's review as the final review when
-the post-commit tree SHA is exactly the reviewed candidate tree SHA. Keep the checks, checklist, and
-Verification. If even **one** of these items is missing — `write-shared`/production effect,
-medium/high risk, sensitive surface (security, data, migration, public contract),
-multiple tasks, a later overlay/fix, compaction without evidence, or any doubt — the
-normal final review becomes mandatory again. The exception exists to avoid duplicating a provably
-identical review, not to waive the final validation — and it never waives the security verdict:
-the task review did not return one, so it is still produced over the final range: dispatch
-`references/code-reviewer.md` to an independent reviewer asking only for the `### Security
-verdict` block, with the slots filled. If that verdict finds a sensitive surface, the exception
-falls and the normal final review applies.
-
-**The range includes its documents.** The spec, plan, and any domain skill or doc changed in the
-range are part of what is reviewed, not background: a document is a set of claims about the code,
-and a stale or invented one misleads every later session. The quality reviewer checks that each
-pointer a changed document cites (file, symbol, section, link) exists, and flags any contradiction
-between a document and the code. The proof bar for a document that asserts code behavior is the
-domain-skill/doc row of `pelizzai-verify` → verification table — pointers resolved and the cited
-excerpt read against the claim; it is not repeated here.
-
 Any fix — from a finding, overlay, test, checklist, or visual verification — changes the candidate:
 invalidate `validated-head`, consolidate the fix, re-run the affected overlays, and **reopen the
 final review** over the new HEAD. "It was reviewed before the fix" does not count as approval.
 
+The narrow **reuse exception** (a single bounded task, low risk, tree SHA identical) never waives
+the security verdict, which is still produced over the final range.
+
 **Who triggers the final review:** `pelizzai-execute` (plan closeout). A bug fix
-(`pelizzai-diagnose`) uses the **standalone change review** below while still in the working tree;
-then debugging consolidates the content, runs Verification against the HEAD, and only then calls
-`pelizzai-finish`. The tweak track (`pelizzai-quick-fix`) waives formal review as long as it stays trivial.
+(`pelizzai-diagnose`) uses the **standalone change review** (`references/final-review.md`) while
+still in the working tree; then debugging consolidates the content, runs Verification against the
+HEAD, and only then calls `pelizzai-finish`. The tweak track (`pelizzai-quick-fix`) waives formal
+review as long as it stays trivial.
 
-**Standalone change review** (a bug outside a plan, or a tweak reclassified before the commit): use
-`review-package --working-tree` (staged + unstaged + untracked) and apply the
-**quality/evidence** rubric with the `Verification` block, **without** the per-task / final-review /
-circuit-breaker machinery.
+Read [references/final-review.md](references/final-review.md) for the reuse exception's full
+conditions, how the range includes its documents, the standalone change review, the standalone
+review track, and applying the findings (all of them, in one consolidated dispatch).
 
-A valid quick-fix does not enter this procedure. If the diff raises the risk, reclassify through the
-router and apply the new route's review before the commit.
-
-**Standalone review track:** recommend the scope derived from the request and from Git — working
-tree, `<BASE>..<HEAD>` range, and PR are materially different interpretations. An ambiguous scope
-is a material gap: close it via `pelizzai-interview`, one question at a time; proceed without
-asking only when a single plausible reading exists. Apply the quality lens + Verification. This track is read-only and
-creates no state. A Critical finding is not fixed inside the review: it becomes a new bug/tweak
-track via the router; the remaining findings are handed to the user for decision.
-
-When the user authorizes **applying** the findings, apply **all of them** — Critical, Important, and
-Minor (must/should/nice) in one consolidated dispatch, not only the Criticals; a roll-up nobody
-fixes is a silent discard. Each finding that becomes a write follows the router's route
-(quick-fix/tdd/debugging) and, after the fixes, **reopen the review** over the new content — "I
-already reviewed before the fix" does not count.
-
-Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), produce no route analyses and open no gates: apply the briefing and escalate to the coordinator whatever requires a decision.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP): open no gate here; escalate to the coordinator.
 
 ---
 
@@ -346,23 +276,11 @@ first — so the fixes do not land on a protected branch.
 
 ## Receiving review feedback (technical rigor, not performance)
 
-```text
-Response pattern: READ → UNDERSTAND (restate the requirement or ask) → VERIFY against the code →
-ASSESS (is it technically correct for THIS project?) → RESPOND (technical acknowledgement or
-grounded push back) → IMPLEMENT one item at a time, testing each one.
-
-Skip the performed agreement ("you're absolutely right", "great point", thanking): it stands in for
-verifying the feedback, and the fix itself shows you listened.
-
-Do not implement before verifying. Do not implement partially while items remain not understood
-(ask for clarification of ALL of them first — items may be related).
-WHEN you fix it: "Fixed. [what changed]" — and the code shows you listened.
-YAGNI: if the reviewer suggests "implementing it properly", grep the real usage; if it is unused, propose removing it.
-Push back when: it breaks something existing, the reviewer lacks full context, it violates YAGNI, it is incorrect for the stack,
-       or it conflicts with a user architecture decision.
-Cannot verify? Say: "I cannot verify this without [X] — investigate / ask / proceed?"
-On a GitHub PR, reply in the inline comment THREAD.
-```
+Do not implement before verifying; skip performed agreement; push back with technical reasoning
+when the feedback is wrong for THIS project; on a GitHub PR, reply in the inline comment THREAD.
+Read [references/receiving-feedback.md](references/receiving-feedback.md) when you act on
+feedback you received (the response pattern READ → UNDERSTAND → VERIFY → ASSESS → RESPOND →
+IMPLEMENT and when to push back).
 
 ---
 

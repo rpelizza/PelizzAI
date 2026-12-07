@@ -25,11 +25,11 @@ If you were assigned as a **member** of a team (a teammate or a subagent executi
 
 A member **produces artifacts** (spec, report, diff) as a **deliverable for the coordinator** — it does not run, on its own, flows that require user approval (`pelizzai-discovery`, `pelizzai-plan`). Those flows belong to the coordinator / the main session.
 
-Under a closed briefing (TEAM-MEMBER-STOP/SUBAGENT-STOP), do not produce route analyses or open gates: apply the briefing, **flag in your return** (`DONE_WITH_CONCERNS`/`NEEDS_CONTEXT`) if no domain skill covered your task's stack, and escalate to the coordinator whatever requires a decision.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP; this block is the same rule under its own marker): open no gate; **flag in your return** (`DONE_WITH_CONCERNS`/`NEEDS_CONTEXT`) if no domain skill covered your task's stack (`DONE_WITH_CONCERNS` when you can proceed; `NEEDS_CONTEXT` when it leaves a decision the briefing does not settle); escalate to the coordinator whatever requires a decision.
 
-You **do not decide product gaps**: a decision the briefing, plan, or spec does not cover — name
-the gap with 2–3 options and your recommendation, return `NEEDS_CONTEXT`, never fill it by
-convention, default, Context7, or "reasonable inference", and never talk to the user directly; the
+You **do not decide product gaps** (`pelizzai-interview` owns the no-fill rule): a decision the
+briefing, plan, or spec does not cover — name the gap with 2–3 options and your recommendation,
+return `NEEDS_CONTEXT`, and never talk to the user directly; the
 coordinator takes it to the human via `pelizzai-interview` gap mode (path in
 `pelizzai-execute` → `references/task-cycle.md` §0).
 </TEAM-MEMBER-STOP>
@@ -88,61 +88,20 @@ In the right-hand column, prefer a **single session** (sequential/trivial task) 
 
 ## Capability detection and mode choice
 
-Before assembling the team, determine the mode:
+Before assembling the team, determine the mode, in order: (1) not Claude Code → Subagents Mode (or
+the platform's subagent mechanism); (2) Claude Code → is Agent Teams enabled
+(`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, checked in the environment, then in the project's
+`.claude/settings.json` — **never** the user's global `~/.claude/settings.json`; if the project
+sources do not confirm it, detection is indeterminate); (3) do the members need to talk to each
+other? Yes and enabled → Teammates Mode; no → Subagents Mode (cheaper), even with the feature
+enabled. Indeterminate: state the limitation, recommend Subagents as the fallback, and ask whether
+the user accepts it — never swap the ratified mode on your own. If the user explicitly asked for
+teammates but the feature is disabled, explain how to enable it and offer the fallback; never
+enable it without confirmation.
 
-```text
-1. Is the platform Claude Code?
-   - No (Codex, Gemini CLI, Copilot CLI, etc.) → Subagents Mode (or the platform's subagent mechanism).
-   - Yes → continue.
-
-2. Is Agent Teams enabled? (heuristic — confirm what you can)
-   - The feature is turned on with the env var CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1.
-   - Check, in this order: the env var in the environment; then the "env" block of the project's
-     settings.json (.claude/settings.json). Never read the user's global configuration
-     (~/.claude/settings.json) to detect it — it may hold secrets/keys the skill has no reason to
-     see; if the project sources do not confirm the capability, treat detection as indeterminate.
-   - Enabled → Teammates Mode is POSSIBLE.
-   - Disabled → Subagents Mode.
-
-3. Do the members need to talk to each other (debate, mutual refutation, live hand-off)?
-   - Yes, and the feature is enabled → Teammates Mode.
-   - No → Subagents Mode (cheaper), even with the feature enabled.
-
-Indeterminate detection: if the capability cannot be confirmed, state the limitation and recommend
-Subagents as the more available/cheaper fallback. Ask whether the user accepts the fallback; do not
-swap the ratified mode on your own.
-```
-
-**If the user explicitly asked for teammates but the feature is disabled:** explain how to enable it and offer the fallback. Do not enable it on your own without confirmation.
-
-Detection never reads the global `~/.claude/settings.json`; if the user wants the flag there, they add it themselves (a safe merge would require reading it).
-
-```json
-// .claude/settings.json
-{
-	"env": {
-		"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
-	}
-}
-```
-
-> On Windows (PowerShell): even with Agent Teams enabled, **split-panes** mode requires tmux or iTerm2 and does **not** work in Windows Terminal, the VS Code integrated terminal, or Ghostty. On Windows, use the **in-process** display mode (the default). This does not prevent teammates — only the pane visualization.
-
-```mermaid
-flowchart TD
-    A[Task that calls for a team] --> B{Is a team worth it?}
-    B -- No --> Z[Single session or pelizzai-subagents]
-    B -- Yes --> C[Decompose into roles and contracts]
-    C --> D{Claude Code with Agent Teams enabled?}
-    D -- No --> S[Subagents Mode]
-    D -- Yes --> E{Do members need to talk to each other?}
-    E -- Yes --> T[Teammates Mode]
-    E -- No --> S
-    T --> R[Roster + briefings + delegation]
-    S --> R
-    R --> V[Adversarial cross-check]
-    V --> Y[Synthesis and conclusion]
-```
+Read [references/capability-detection.md](references/capability-detection.md) when you detect the
+mode (the full decision text, the settings snippet, the Windows split-panes note, and the mode
+flowchart). Generic capability evidence: `pelizzai-execute` → `references/capabilities.md`.
 
 ---
 
@@ -166,60 +125,20 @@ Do not delegate a subtask to a member until you can answer, for **each** member:
 If you cannot answer these five items for a member, **the decomposition is not ready yet** — go back and decompose further before delegating.
 </HARD-GATE>
 
-The five HARD-GATE items have a permanent home: each one maps to a briefing field and a roster column (see the mapping below). If the roster cell is empty, that member's decomposition is not ready yet.
+The five HARD-GATE items have a permanent home: each one maps to a briefing field and a roster column (mapping in `references/coordinator.md`). If the roster cell is empty, that member's decomposition is not ready yet.
 
 **Write rule — applies to teammates and subagents:** the task's branch or worktree has a single
-integration working tree. Worktree isolates the task from the main repo and does **not isolate agents
-from each other** — what serializes writes is this rule, not Git. What concurrent writing may do
-depends on the isolation ratified in the setup gate:
-
-- `isolation: branch` — **one writer at a time**. The coordinator integrates contributions serially;
-  implementers writing at the same time in the same working tree collide. Parallelism stays with
-  what does not write: investigation, reading, review, and decomposition.
-- `isolation: worktree` — fronts write in parallel **inside the task's single worktree**, as long as
-  they touch **disjoint paths**. Disjointness is the **condition**, not advice: if a real conflict
-  appears, the pair was not disjoint — replan the decomposition instead of forcing it. Never one
-  worktree per member; it is one per task.
-
-In both cases, review, stage, commit, and cursor remain serialized by the coordinator, and members
-**do not commit**.
-
-**Coordinator responsibilities:**
-
-- Decompose the task into roles with clear boundaries (**disjoint** fronts/files to avoid conflict).
-- Set the **number of members** from the decomposition (see below) — not from a magic number.
-- Write a **self-contained briefing** per member (see the protocol below).
-- Keep the **living roster** (who does what, why, state, dependencies, verification).
-- Communication routing: monitor the mailbox (Teammates) or relay outputs between members in rounds (Subagents).
-- Handle **member failures** (see its own section).
-- Verify the results adversarially (cross-check, refutation).
-- Synthesize everything into a single delivery, resolving divergences.
-- Receive the **material gaps** the members name and take them to the human via
-  `pelizzai-interview` (gap mode) **before the front continues**; consolidating is not deciding.
-  The ratified decision goes back into the plan and the briefing before re-dispatch (path:
-  `pelizzai-execute` → `references/task-cycle.md` §0).
-- Collect the domain-skill gaps flagged by the members and consolidate them into a **single** proposal at closeout (feeding the adoption-driven axis of `pelizzai-finish`); never create a skill mid-task. That is a different lane: a domain-skill gap does **not** stop the front; a material gap does.
-- Decide on completion and shut down the members.
-
-### How many members
-
-The number of members is **not arbitrary**: it is the number of **disjoint fronts** (or competing lenses/hypotheses) that survive decomposition (`Structured Decomposition`) and actually advance in parallel, capped by cost. One front per member; if two fronts share files or depend on each other serially, they **merge** into one member. The 3-to-5 range is typical, **not** a quota to fill.
-
-### Living roster
-
-Keep — and update — a table of the team's state. It is the coordinator's mental model of **who does what** and mirrors the five HARD-GATE items:
-
-```text
-| Member       | Role                     | Front / why                   | Own files                 | Depends on | Deliverable          | Verification             | State        |
-| ------------ | ------------------------ | ----------------------------- | ------------------------- | ---------- | -------------------- | ------------------------ | ------------ |
-| researcher   | Investigate hypothesis A | cause of the early disconnect | logs/, src/net/ (read)    | —          | cause report         | cross-check w/ refuter   | in progress  |
-| backend      | /sessions endpoint       | persist the user session      | src/api/sessions.*        | —          | diff + tests         | reproduction by QA       | pending      |
-| sec-reviewer | Audit authentication     | session/token risk            | (read) src/auth/          | backend    | findings w/ severity | coordinator review       | blocked      |
-```
-
-HARD-GATE → roster mapping: item 1 → Role/Front; item 2 → Front / why; item 3 → Depends on; item 4 → Deliverable; item 5 → Verification.
-
-In Teammates Mode, this roster mirrors the **shared task list** (which has the same states: pending, in progress, completed, with dependencies). In Subagents Mode, the roster is **your** list — there is no native shared list.
+integration working tree and does **not isolate agents from each other** — what serializes writes
+is this rule, not Git. Under `isolation: branch` there is **one writer at a time** (the coordinator
+integrates serially; parallelism stays with investigation, reading, review, decomposition); under
+`isolation: worktree` fronts write in parallel inside the task's single worktree only on
+**disjoint paths** (a real conflict means the pair was not disjoint — replan; never one worktree per
+member). Canonical text: `pelizzai-execute` → `references/capabilities.md` "Isolation and
+parallelism". In both cases, review, stage, commit, and cursor remain serialized by the
+coordinator, and members **do not commit**.
+Read [references/coordinator.md](references/coordinator.md) when you run the team: the coordinator's
+responsibilities, how many members, the living roster (the table mirroring the five HARD-GATE
+items), and the operational flow at a glance.
 
 ---
 
@@ -344,22 +263,6 @@ Apply the **effort budget**: verification depth is proportional to the change's 
 - Creating more members than the truly parallelizable work supports.
 - Enabling Agent Teams in the user's `settings.json` without confirmation.
 - Shutting the team down before validating the completion criteria, or concluding with tasks/the roster still open.
-```
-
----
-
-## Operational flow at a glance
-
-```text
-1. Assess whether a team adds real value. If not, use a single session or `pelizzai-subagents`.
-2. Decompose — *structured decomposition* — into roles, contracts, and disjoint fronts.
-3. Derive the number of members from the fronts and detect capability; choose the mode (Teammates vs. Subagents).
-4. Build the roster (the 5 HARD-GATE items per member) and write a self-contained briefing.
-5. Delegate (spawn), in parallel when independent, with user confirmation.
-6. Track the roster; monitor the mailbox (Teammates) or route outputs in rounds (Subagents).
-7. Handle member failures; do not conclude with an open front.
-8. Verify adversarially (cross-check / refutation) and synthesize with Evidence Synthesis.
-9. Resolve divergences (or escalate the deadlock); conclude when the criteria are met and shut down the members.
 ```
 
 ---

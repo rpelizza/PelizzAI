@@ -21,7 +21,7 @@ skill to update the project's verification standard or learnings from an observe
 
 ## Source mode — no consumer runtime
 
-In the PelizzAI source repo (sentinel `scripts/pelizzai-source-repo.txt`), never create
+In the PelizzAI source repo (source mode, see `pelizzai-onboard`), never create
 `pelizzai/`. A lesson about the harness itself becomes a proposal against the harness's own
 skills/tests through the normal task flow; a lesson that only matters to one conversation stays
 in the native execution record.

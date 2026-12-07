@@ -16,12 +16,8 @@ Briefing for [member name] — role: [role named by AREA, e.g., backend-implemen
 - Required context: [paths, contracts, decisions already made, spec links,
   project conventions — everything, because the member has not seen this conversation]
 - Relevant local rules/skills: assemble a SPECIALIST — paste the **COMPLETE** package of domain
-  skills for the role's **AREA** [the `pelizzai/domain-skills.md` catalog in a consumer, or the
-  source repo's rules/skills in source mode; paste the operational points, not just the names], not
-  only the ones that seem to apply to the specific task, but the entire area. When in doubt
-  whether a catalog domain skill belongs to the area, include it: the cost of including is lower
-  than the cost of ignoring a project rule. If the front's area has no covering skill, say so and
-  instruct the member to flag the gap in their return
+  skills for the role's **AREA** (rules in "The domain-skill package" below — this template is
+  their single owner)
 - Global layer: apply `pelizzai-preferences`; on
   conflict, the DOMAIN SKILLS pasted above and the project rules PREVAIL over them
 - Dependencies: [what needs another member; what can start now]        (HARD-GATE 3)
@@ -42,6 +38,36 @@ Briefing for [member name] — role: [role named by AREA, e.g., backend-implemen
   You do not fill it in by default and you do not talk to the user — the coordinator is who takes
   the decision to the human, via `pelizzai-interview` (gap mode)
 - Restrictions/prohibitions: [do not touch X; do not run Y; do not publish; read-only]
+```
+
+## The domain-skill package (single owner of the pasting rule)
+
+Every briefing and every reviewer slot that depends on the project's patterns carries the package;
+`pelizzai-subagents`, `pelizzai-execute`, `pelizzai-review` and `references/role-catalog.md` point
+here instead of restating it. In plan execution the procedure that builds the package (catalog
+read, `overlays:`, the Active rules of `learnings.md`) is `pelizzai-execute` →
+`references/skill-package.md`.
+
+```text
+- Source: the `pelizzai/domain-skills.md` catalog in a consumer; the source repo's rules/skills in
+  source mode.
+- Paste the OPERATIONAL POINTS, not just the names: the member (or reviewer) has an isolated
+  context and never inherits yours — a rule you read but did not paste never reaches the work.
+- COMPLETE package of the role's AREA, not only the skills that seem to apply to the specific
+  task. In doubt whether a catalog skill belongs to the area, include it: the cost of including
+  is lower than the cost of ignoring a project rule. The area defines the package; it does not
+  widen the files the member may write (fronts stay disjoint by file).
+- No covering skill for the area — two roles, two conducts:
+  * MEMBER (implementer/investigator): the briefing says so, and the member flags the gap in the
+    return: `DONE_WITH_CONCERNS` when coverage is missing but the task can proceed;
+    `NEEDS_CONTEXT` when the missing coverage leaves a decision the briefing does not settle (gap
+    rule, `pelizzai-interview`). Execution does not stop for a coverage gap alone and nobody creates a skill mid-task. The
+    coordinator accumulates the gaps for one proposal at closeout (`pelizzai-execute` →
+    `references/skill-package.md`).
+  * REVIEWER slot (`{DOMAIN_SKILLS}` of the `pelizzai-review` templates): write `none`, and the
+    reviewer says in its verdict that no domain skill covered the area.
+- Priority when sources conflict: explicit request and project rules > domain skills > applicable
+  overlays > generic preferences/reasoning; a material conflict goes up to the coordinator.
 ```
 
 **Why each field matters:**

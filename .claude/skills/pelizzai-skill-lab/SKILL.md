@@ -18,6 +18,8 @@ This skill is the PelizzAI harness's **skill authoring and maintenance engine**.
 
 <TEAM-MEMBER-STOP>
 If you are a **member** of a team (subagent/teammate) tasked with writing **one** domain skill, write only yours and return the draft to the coordinator — do not orchestrate the whole bootstrap or touch the catalog/ledger.
+
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP; this block is the same rule under its own marker): open no gate; escalate to the coordinator whatever requires a decision.
 </TEAM-MEMBER-STOP>
 
 ---
@@ -99,7 +101,7 @@ Domain skills capture **this project's** patterns, stacks, and conventions, maki
   user ratifies it.
 - In a CONSUMER, every domain skill created/updated enters the catalog `pelizzai/domain-skills.md`
   and the ledger `pelizzai/data/review-domain-skills.md` (see Templates). In the PelizzAI source
-  repo (sentinel `scripts/pelizzai-source-repo.txt`) that runtime does not exist: record the same
+  repo (source mode, see `pelizzai-onboard`) that runtime does not exist: record the same
   facts in the native execution record and create no `pelizzai/` file.
 ```
 

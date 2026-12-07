@@ -91,7 +91,7 @@ trade-off. Each item states, in one line: **what** was decided, **where it was r
   must be locatable in the cited artifact, not a label of convenience. At the gate it is only a
   recap — what the user already decided is not re-asked.
 - **Still open** (emerged now, while decomposing): **do not write the choice as decided.** Before
-  closing the plan, take it to the user via `pelizzai-interview`, one question at a time, with
+  closing the plan, take it to the user via `pelizzai-interview`, with
   **2–3 real options + the recommended one marked and a one-line why** (the intelligence lies in
   building the good options and grounding them in repo/Context7 evidence; the decision is the
   user's). Only once ratified does it enter the list, with origin `ratified in the plan interview`.
@@ -257,8 +257,7 @@ Present the plan and the stress result at the edge — `bounded`: a summary of t
 content** and wait. Only then move on to setup; approval of the WHAT and decisions about the HOW
 are not compressed into a single answer.
 
-Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), do not produce route analyses or open gates: apply the
-briefing and escalate to the coordinator whatever requires a decision.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP): open no gate here; escalate to the coordinator.
 
 ## Handoff
 
@@ -269,7 +268,7 @@ the set for the decided stack (grounded in Context7); the decision is the user's
 **BEFORE Task 1**. This catches flows that reached the plan without passing through
 `pelizzai-discovery`. In source mode there is no consumer catalog: the check falls to the
 source repo's domain skills and never creates `pelizzai/` runtime. Under a closed briefing
-(SUBAGENT-STOP / TEAM-MEMBER-STOP), do not open this gate: flag the coverage gap to the coordinator.
+(see `pelizzai-core` SUBAGENT-STOP), do not open this gate: flag the coverage gap to the coordinator.
 
 In the consumer, update the `plan:` field in state and confirm the materialized path
 (`pelizzai/plans/YYYY-MM-DD-<topic>.md`); content approval is recorded in the header of the plan

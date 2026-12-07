@@ -6,7 +6,7 @@ description: "Use in every conversation, before any response or action — even 
 # PelizzAI Core
 
 <SUBAGENT-STOP>
-If you received a closed briefing as a subagent/teammate, do not reopen the lifecycle. Apply only the skills and contracts in the briefing. `<TEAM-MEMBER-STOP>` (used by the team-member skills) is this same closed-briefing rule for team members, under its own marker.
+If you received a closed briefing as a subagent/teammate, do not reopen the lifecycle: produce no route analyses and open no gates. Apply only the skills and contracts in the briefing and escalate to the coordinator whatever requires a decision. `<TEAM-MEMBER-STOP>` (used by the team-member skills) is this same closed-briefing rule for team members, under its own marker. This block owns the rule; other skills point here and keep only their local consequence.
 </SUBAGENT-STOP>
 
 Before acting, check the catalog: if there is even a 1% chance that a skill applies, load it and evaluate it. Skipping the check is how a skill that applied gets missed, and the check costs one read. Once a loaded skill applies, use it; a candidate that turns out not to apply is dropped with the reason stated (see Activation rule).
@@ -69,8 +69,7 @@ Ambiguity:   is something missing that would materially change the outcome?
 Use context, code, and documentation before asking, to eliminate **factual** doubt — Context7 first for
 libraries, versions, and APIs. Never use that evidence to decide product intent: requirements, scope,
 UX, architecture, data, security, cost, acceptance, and accepted risk belong to the user and are closed
-with `pelizzai-interview`, one question at a time, with a recommendation (the rule lives in
-`pelizzai-interview`). Flag a non-technical audience or two material readings to the router; it re-presents
+with `pelizzai-interview`, which owns the rule. Flag a non-technical audience or two material readings to the router; it re-presents
 the understanding at the kickoff gate.
 
 ## Global preferences layer

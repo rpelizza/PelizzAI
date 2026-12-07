@@ -145,8 +145,7 @@ consumer in `pelizzai/data/state.md`, in source mode in the native execution rec
 first product write (`pelizzai-router` §5 owns the rule). Reversible containment (Step 0) and read-only investigation
 do not wait for it; temporary instrumentation, the regression test, and the fix do — if the Step 2
 instrumentation is the first product mutation, run the confirm and record the marker before it.
-Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), produce no route analyses and open no
-gates: apply the briefing and escalate to the coordinator whatever requires a decision.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP): open no gate here; escalate to the coordinator.
 
 Choose the strategy by the nature of the change:
 

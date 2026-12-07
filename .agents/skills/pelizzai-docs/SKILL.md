@@ -54,8 +54,8 @@ Under `commit-strategy: granular` the doc goes in **its own commit**, following 
 that commit is definitive; in `squash-final` it is the WIP `docs(...)` commit,
 which the head skill consolidates with the others into the single final commit **before** the final
 review — the separation then lives only in the WIP history. The protected-branch gate of
-`pelizzai-isolate` applies: never commit to `main`/`master`/`develop`/`dev` or to the
-actual discovered default.
+`pelizzai-isolate` applies: never commit to a protected branch (its list, including the
+discovered default).
 
 `pelizzai-finish` never generates or fixes documentation: after the seal it is too late to write there.
 What it does is the safety-net check — if a documentable surface got through without this skill, it

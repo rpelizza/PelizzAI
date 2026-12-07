@@ -12,8 +12,7 @@ This contract applies **only** in a consumer repository whose `pelizzai/profile.
 
 - **`solo` mode (or field absent / `<unset>` / `<solo|team>`):** none of this contract runs — zero
   new files, zero extra Git lookups, zero extra steps. The `solo` workflow stays untouched.
-- **Source mode** (sentinel `scripts/pelizzai-source-repo.txt`, the sole criterion): never create
-  `pelizzai/` or any task record.
+- **Source mode** (see `pelizzai-onboard`): never create `pelizzai/` or any task record.
 
 Why: single-developer projects should pay zero coordination overhead, and the source repo carries no
 consumer runtime.

@@ -32,7 +32,7 @@ Otherwise, use the strategy recorded in the plan:
 | Configuration or IaC | the tool's validator/plan/dry-run plus compatibility/rollback checks |
 | Migration | schema validation, dry-run/disposable environment, forward/rollback as supported |
 | Purely visual UI | `pelizzai-interface` + browser/screenshot across relevant viewports and states |
-| Documentation/copy | lint, links, examples, build/render, or proportional static inspection |
+| Documentation/copy | the docs row of `pelizzai-verify` → Proof by effect (lint/render/links/schema/grep or a consumption scenario), plus examples or build when the doc has them |
 | Generated/vendor code | validate the source/generator and deterministic regeneration; do not test the artifact as authored code |
 
 Combinations are normal: a form uses TDD for submission/errors **and** `pelizzai-interface` for appearance, accessibility, and responsiveness.
@@ -102,8 +102,8 @@ behaviors and testability; in new design, this already comes from
 If the needed seam does not exist, that is an architectural signal. Do not contort the test: record the gap and use `pelizzai-architecture` when it requires a design change.
 
 Any material gap — an interface to change, expected behavior, a seam, an acceptance criterion —
-halts the work and goes to `pelizzai-interview`, one question at a time. Do not fill it by
-convention, default, or reasonable inference; also do not reopen an already-approved decision.
+halts the work and goes to `pelizzai-interview` (which owns the one-question-at-a-time and
+no-fill rules); also do not reopen an already-approved decision.
 
 ---
 
@@ -141,8 +141,8 @@ Waived from this gate — with no self-declared "obviousness":
 - light path: a single regression test (`pelizzai-diagnose`) or a minimal tweak test
   (`pelizzai-quick-fix`), where the target behavior is already fixed by the root cause or by the
   tweak's criterion;
-- closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP): apply the briefing, do not open gates, and escalate to the
-  coordinator whatever requires a decision.
+- closed briefing (see `pelizzai-core` SUBAGENT-STOP): apply the briefing; open no gate here;
+  escalate to the coordinator.
 ```
 
 The suitability gate (above) still stands: if TDD is not the right strategy, it decides that first.

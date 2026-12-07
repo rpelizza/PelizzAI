@@ -6,7 +6,7 @@ description: "Use for any request that inspects or changes a project — a bug, 
 # PelizzAI Router
 
 <SUBAGENT-STOP>
-If you received a closed subtask, do not route again. Follow the briefing and escalate if context is missing.
+If you received a closed briefing, do not route again: open no gates, follow the briefing, and escalate to the coordinator whatever requires a decision (rule owner: `pelizzai-core` SUBAGENT-STOP).
 </SUBAGENT-STOP>
 
 ## Purpose
@@ -108,7 +108,7 @@ material assumptions, gaps, risks, and alternatives. It feeds the **Discovery** 
 gap that belongs to the user is later closed by `pelizzai-interview`, one question at a time. In
 `read-only` and in a tweak, bug, or spike with a stated contract it collapses to nothing; in `bounded` to one
 line ("no material gaps; stated contract: …"); in greenfield it never collapses. Under a closed briefing
-(SUBAGENT-STOP / TEAM-MEMBER-STOP), skip it and escalate open decisions to the coordinator.
+(see `pelizzai-core` SUBAGENT-STOP), skip it and escalate open decisions to the coordinator.
 
 ## 5. Kickoff gate
 

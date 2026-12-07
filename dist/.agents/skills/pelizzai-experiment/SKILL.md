@@ -61,7 +61,7 @@ answer. The route's deliverable is the **answer with its evidence**, not the cod
 applies in full — including the possibility that the honest answer is "no spike needed: the code
 already shows X" (reading first is part of the probe).
 
-Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), do not produce route analyses or open gates: apply the briefing and escalate to the coordinator whatever requires a decision.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP): open no gate here; escalate to the coordinator.
 
 A prototype writes: go through `pelizzai-isolate` first. Use an ignored temporary path or a
 prototype path the project has already adopted. Source mode never creates `pelizzai/` runtime;

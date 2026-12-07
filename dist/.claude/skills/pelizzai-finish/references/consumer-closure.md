@@ -1,9 +1,9 @@
 # Consumer closure — write-back, closure commit, maintenance nudge
 
-Consumer-only depth behind `pelizzai-finish` §1.6, §2b and §5. Source mode (sentinel
-`scripts/pelizzai-source-repo.txt`, the sole criterion) skips all of it: no `pelizzai/` runtime, no
-cursor migration, no closure commit, `delivery-head = validated-head`. The section numbers below
-(§1.5, §2a, §3, §4) refer to SKILL.md.
+Consumer-only depth behind `pelizzai-finish` §1.6, §2b and §5. Source mode (see
+`pelizzai-onboard`) skips all of it: no `pelizzai/` runtime, no cursor migration, no closure
+commit, `delivery-head = validated-head`. The section numbers below (§1.5, §2a, §3, §4) refer to
+SKILL.md.
 
 ## §1.6 Closure write-back — the delivery feeds pelizzai/data (recommend-and-ratify)
 

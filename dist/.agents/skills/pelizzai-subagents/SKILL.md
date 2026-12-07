@@ -21,11 +21,11 @@ Delegate work to an **isolated subagent**: its own context, without polluting yo
 <TEAM-MEMBER-STOP>
 If you are the dispatched subagent, execute only your task: apply the domain skills pasted into your briefing (they prevail over generic patterns) and the global layer `pelizzai-preferences`, and return the result in the agreed format. Do not delegate sub-subagents or orchestrate the flow. On an implementation task, **do not commit** — consolidation belongs to the coordinator, after review and verification.
 
-Under a closed briefing (TEAM-MEMBER-STOP/SUBAGENT-STOP), do not produce route analyses or open gates: apply the briefing, **flag in your return** (`DONE_WITH_CONCERNS`/`NEEDS_CONTEXT`) if a domain skill covering your task's stack was missing, and escalate to the coordinator whatever requires a decision.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP; this block is the same rule under its own marker): open no gate; **flag in your return** (`DONE_WITH_CONCERNS`/`NEEDS_CONTEXT`) if a domain skill covering your task's stack was missing (`DONE_WITH_CONCERNS` when you can proceed; `NEEDS_CONTEXT` when it leaves a decision the briefing does not settle); escalate to the coordinator whatever requires a decision.
 
-You **do not decide product gaps**: a decision the briefing, plan, or spec does not cover — name
-the gap with 2–3 options and your recommendation, return `NEEDS_CONTEXT`, and never fill it by
-convention, default, Context7, or "reasonable inference"; the coordinator takes it to the human via `pelizzai-interview` gap mode (path in `pelizzai-execute` →
+You **do not decide product gaps** (`pelizzai-interview` owns the no-fill rule): a decision the
+briefing, plan, or spec does not cover — name the gap with 2–3 options and your recommendation,
+return `NEEDS_CONTEXT`, and never talk to the user directly; the coordinator takes it to the human via `pelizzai-interview` gap mode (path in `pelizzai-execute` →
 `references/task-cycle.md` §0).
 </TEAM-MEMBER-STOP>
 
@@ -62,26 +62,21 @@ The handoff dir is gitignored in the consumer and temp in source mode (see task-
 ```text
 - Goal: the single, clear expected result.
 - Necessary context: paths, contracts, decisions already made, conventions (the subagent has not seen the conversation).
-- Relevant local rules/skills: assemble a SPECIALIST — when the subagent embodies an area role
-  (e.g., backend-implementer), name it by the area and paste the **COMPLETE** domain-skill package
-  for that area (consumer: catalog `pelizzai/domain-skills.md`; source mode: the source repo's
-  rules/skills), not just the ones that seem to apply to the specific task. When in doubt whether a
-  domain skill from the catalog belongs to the area,
-  include it: the cost of including is lower than the cost of ignoring a project rule. Paste the
-  operational points — the subagent must apply them instead of generic patterns. If the area has no
-  covering skill, say so and ask the subagent to flag the gap in its return.
+- Relevant local rules/skills: when the subagent embodies an area role (e.g., backend-implementer),
+  name it by the area and paste the area's **COMPLETE** domain-skill package per
+  `pelizzai-team` → `references/briefing-template.md` "The domain-skill package" (the single owner:
+  paste operational points, in doubt include, and the no-coverage conduct). The subagent applies
+  them instead of generic patterns.
 - Global layer: instruct the subagent to apply `pelizzai-preferences`; on conflict, the pasted
   DOMAIN SKILLS and the project rules PREVAIL. For external library APIs, ground in the current
   official documentation available — not in memory.
 - Delivery contract: the EXACT return format (list of findings file:line; diff; X/Y/Z report).
 - Safe harbor (in the briefing text): it is always OK to stop and say "this is too hard for me" —
   bad work is worse than no work; the subagent will not be penalized for escalating.
-- Material gap (in the briefing text): if a requirement, scope, UX, architecture, data, security,
-  or acceptance criterion is not written in the briefing, the plan, or the spec, STOP, NAME the gap
-  (what is missing + what it changes + 2–3 options with the recommended one), return
-  `NEEDS_CONTEXT`, and also declare it under `Deviations from plan:`. Do not fill it by default or
-  by "reasonable inference" — the coordinator is who takes the decision to the human, via
-  `pelizzai-interview` (gap mode).
+- Material gap (in the briefing text): the canonical sentence of
+  `pelizzai-team` → `references/briefing-template.md` ("Material gap") — STOP, NAME the gap with
+  2–3 options and the recommended one, return `NEEDS_CONTEXT` and declare it under `Deviations from
+  plan:`; the coordinator takes the decision to the human via `pelizzai-interview` (gap mode).
 - Constraints: what not to touch; read-only, when applicable.
 ```
 

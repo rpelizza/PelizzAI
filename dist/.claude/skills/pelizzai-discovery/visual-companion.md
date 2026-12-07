@@ -70,7 +70,7 @@ Save `screen_dir` and `state_dir` from the response. With `--open`/`-Open`, the 
 
 **Finding connection info:** The server writes its startup JSON to `$STATE_DIR/server-info`. If you started the server in the background and did not capture stdout, read that file to get the URL and port. When using `--project-dir`, check `<project>/pelizzai/data/mockups/` to find the session directory.
 
-**Source mode (the PelizzAI source repo, by sentinel `scripts/pelizzai-source-repo.txt`):** never
+**Source mode (the PelizzAI source repo, see `pelizzai-onboard`):** never
 pass `--project-dir`/`-ProjectDir` — it would create `pelizzai/` runtime, which source mode
 forbids. Start the temporary session instead (omit the flag on either platform): the files live in
 the temporary directory and are cleaned up with the session. The persistent examples above are for

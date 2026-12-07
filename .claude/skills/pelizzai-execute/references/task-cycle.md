@@ -30,8 +30,8 @@ it is not a vague pause:
 ```text
 1. The member STOPS their task and NAMES the gap: what is undecided, what it changes in the
    delivery, and the 2–3 options they see, with the recommended one. They return NEEDS_CONTEXT.
-   They never fill it by convention, default, Context7, or "reasonable inference", and never talk
-   to the user directly.
+   They never fill it (`pelizzai-interview` owns the no-fill rule) and never talk to the user
+   directly.
 2. The coordinator does NOT decide in their place nor on their own. They check whether the answer
    is already in the plan/spec: if it is, it was missing context — provide it and re-dispatch. If
    not, it is a material gap.
@@ -115,15 +115,17 @@ Answer the member's questions **before** the work starts; re-dispatch if context
 ## 2. Choosing the strategy by artifact
 
 Do not force TDD where no observable executable behavior exists. The briefing declares **one
-primary strategy** and the expected evidence; mixed tasks may combine lines:
+primary strategy** and the expected evidence; mixed tasks may combine lines. The strategy per
+task is the plan's choice (`pelizzai-plan` → "Strategy per task"); the minimum evidence for each
+row is `pelizzai-verify` → "Proof by effect" — this table only maps the artifact to the strategy:
 
-| Artifact / intent | Primary strategy | Minimum evidence |
-| --- | --- | --- |
-| New executable behavior or reproducible bug | **TDD** (`pelizzai-tdd`) | observed RED → GREEN → refactor; behavior test |
-| Refactor or legacy without a safe contract | **Characterization** | current behavior captured and green before the change; regression after |
-| Config, schema, migration, script, build, or integration | **Validate** | parser/dry-run/fixture/real integration and rollback when applicable |
-| UI, layout, responsive states, or visual interaction | **Visual + functional** | functional test when useful + the app running, screenshots/viewport/states via `pelizzai-interface` |
-| Docs, Markdown, prompts, policies, or static artifact | **Static/scenario** | lint/render/link/schema/grep or a consumption scenario; never a fictitious test just to say "TDD" |
+| Artifact / intent | Primary strategy |
+| --- | --- |
+| New executable behavior or reproducible bug | **TDD** (`pelizzai-tdd`) |
+| Refactor or legacy without a safe contract | **Characterization** |
+| Config, schema, migration, script, build, or integration | **Validate** |
+| UI, layout, responsive states, or visual interaction | **Visual + functional** (functional test when useful + the app running via `pelizzai-interface`) |
+| Docs, Markdown, prompts, policies, or static artifact | **Static/scenario** — never a fictitious test just to say "TDD" |
 
 TDD is the primary strategy when the skill's suitability gate passes; being able to write just any
 test is not enough. For deletions and purely mechanical changes, use the regression suite +
@@ -345,10 +347,9 @@ else buys one bounded fix or escalates.
 ```text
 - The member does NOT commit. The work stays in the working tree until BOTH lenses pass.
 - Only after spec ✅ and quality ✅ (with fixes applied) does the COORDINATOR consolidate.
-- Follow `pelizzai-verify`'s proof-before-commit boundary: wait for every required proof to
-  finish, read its output and its own exit code, then commit in a SEPARATE tool call.
-  Never chain proof and commit (`tests | tail -1 && git commit` masks the test's failure);
-  a running background job is pending, even when its launch command succeeded.
+- Follow `pelizzai-verify`'s proof-before-commit boundary (it owns the contract: the proof's own
+  exit code, a separate tool call for the commit, never chained, a running background job is
+  pending).
 - The coordinator stages the task's exact paths only — plus, in the first commit of a new task
   branch, the `pelizzai/data/history/` file stamped by the previous delivery's reconciliation;
   the git-ignored cursor is never staged; inspects
@@ -372,8 +373,8 @@ else buys one bounded fix or escalates.
 In the consumer, before the task's commit update `pelizzai/data/state.md` (in `## Progress`, append
 **one line** `T<n> ✅ <sha|date> — <note ≤1 line>` — a long report goes to
 `pelizzai/data/reports/` with only the link —, adjust `next` and `pending`, keep `phase: exec`).
-The cursor is local per dev and git-ignored: this is a plain file write, outside the task's stage
-and outside every commit — the definitive commit (granular) or wip (squash-final) carries only the
+The cursor is local and git-ignored (see [state-cursor.md](state-cursor.md)): a plain file write
+outside the task's stage — the definitive commit (granular) or wip (squash-final) carries only the
 task's exact paths, and **there is no metadata-only commit to start the task**. On concluding the
 plan and sealing the content, `pelizzai-finish` seals `phase: delivered` in the cursor and makes the
 single metadata-only closure commit, which carries the `data/history/` file the migration of the

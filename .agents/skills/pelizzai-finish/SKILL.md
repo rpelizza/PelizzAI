@@ -57,9 +57,10 @@ The state/closure sections below apply only to consumer projects.
   (only when collaboration-mode: team in pelizzai/profile.md) the deletion-only removal of
   pelizzai/data/tasks/<slug>/ after consolidating owner and handoff summary into the history file
   (references/consumer-closure.md and ../pelizzai-continuity/references/team-record.md).
-  The cursor is local per dev and git-ignored: it never enters a stage, a commit, or a guard.
-  Source mode (sentinel scripts/pelizzai-source-repo.txt, the sole criterion) creates no
-  pelizzai/ and makes no closure commit: delivery-head = validated-head.
+  The cursor is git-ignored (`pelizzai-execute` → `references/state-cursor.md`): it never
+  enters a stage, a commit, or a guard.
+  Source mode (see `pelizzai-onboard`) creates no pelizzai/ and makes no closure commit:
+  delivery-head = validated-head.
 - Every §1.6 write is recommend-and-ratify: nothing lands in verification-standard.md or
   learnings.md without the user's explicit yes, and a decline is recorded, never silent.
 - Keeping local is the default recommendation, but it still requires an answer at the gate.
@@ -85,7 +86,7 @@ git diff --cached --name-only
 
 Stop and go back to the validating flow when any item fails:
 
-- branch empty/protected (`main`, `master`, `develop`, `dev`, or the `base-ref` name) or different from the state;
+- branch empty, a protected branch per `pelizzai-isolate`, plus the `base-ref` name, or different from the state;
 - `validated-head` missing, abbreviated, invalid, or different from `git rev-parse HEAD`;
 - staged change;
 - any modified or untracked file (the git-ignored cursor does not appear in the status);
@@ -168,8 +169,8 @@ Run it now, or proceed to the destination accepting the gap?
   and repeat it in the destination report — an informed refusal is the user's decision; silence
   would be a harness failure.
 
-Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), do not open the offer: report the uncovered surface to
-the coordinator and follow the briefing.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP), do not open the offer: report the
+uncovered surface to the coordinator.
 
 ## 1.6. Closure write-back — the delivery feeds pelizzai/data (recommend-and-ratify)
 
@@ -189,9 +190,8 @@ Read [references/consumer-closure.md](references/consumer-closure.md) §1.6 when
 write-back in a consumer (baseline replacement, recurrence identity and counting, the marked-lesson
 sweep, file budgets).
 
-Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), open no ratification gate: report the
-candidates — baseline deltas, incident candidates, marked lessons — to the coordinator and follow
-the briefing.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP), open no ratification gate: report the
+candidates — baseline deltas, incident candidates, marked lessons — to the coordinator.
 
 ## 2. Resolve the destination and seal the closure (`delivered`)
 
@@ -223,13 +223,13 @@ you rather publish/open a PR?". Still, wait for the answer. When external intent
 expressed, confirm only the materially ambiguous target. The destination never comes from a
 profile default.
 
-Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), produce no route analyses and open no
-gates: apply the briefing and escalate to the coordinator whatever requires a decision.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP): open no gate here; escalate to the
+coordinator.
 
 ### 2b. Seal the closure in `delivered` (metadata-only commit)
 
-**Consumer only.** In source mode (sentinel `scripts/pelizzai-source-repo.txt`, the sole
-criterion) there is no cursor, no migration, and no closure commit: skip this whole subsection —
+**Consumer only.** In source mode (see `pelizzai-onboard`) there is no cursor, no migration, and
+no closure commit: skip this whole subsection —
 `delivery-head = validated-head` — and execute the destination (§3) directly.
 
 In a consumer, `delivered` = content sealed + destination executed, recorded BEFORE leaving the
@@ -249,8 +249,8 @@ mode closeout details see [team-record.md](../pelizzai-continuity/references/tea
 ## 3. Execute the destination
 
 The destination was decided in 2a and the `delivered` closure is already committed (2b). Now
-execute the chosen effect. Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), apply the
-briefing and escalate to the coordinator whatever requires a decision; do not reopen the gate.
+execute the chosen effect. Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP), do not
+reopen the gate.
 
 Immediately before any external effect, repeat:
 

@@ -3,12 +3,11 @@
 Choose roles with boundaries that do not overlap. Common roles and the reasoning technique that usually serves them:
 
 **Implementation roles are SPECIALISTS by area.** Name the role by area (e.g.,
-`backend-implementer`, `frontend-implementer`, `data-implementer`) and paste into the briefing the
-**COMPLETE** package of domain skills for that area from the catalog — not just the ones that seem
-to apply to the specific task, but the role's entire area. A specialist who carries their whole area
-decides boundaries with the context the history would have given, instead of reacting to a narrow
-slice. Fronts remain **disjoint by file** (the anti-conflict invariant): the area defines the skill
-package the member receives; it does not widen the files they may write.
+`backend-implementer`, `frontend-implementer`, `data-implementer`); the member's skill package is
+the COMPLETE package of that area, pasted per [briefing-template.md](briefing-template.md) → "The
+domain-skill package". A specialist who carries their whole area decides boundaries with the
+context the history would have given, instead of reacting to a narrow slice. Fronts remain
+**disjoint by file** (the anti-conflict invariant).
 
 | Role                          | Mandate                                                                    | Suggested primary technique |
 | ----------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------- |
