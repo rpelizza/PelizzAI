@@ -366,7 +366,9 @@ the worktree's cursor over it — a plain file copy, no Git — so the `delivere
 and the progress are what the next opening from the main checkout sees, even when the worktree
 stays. Copy the git-ignored `pelizzai/data/reports/` files linked from the history block to the
 main checkout in the same step, BEFORE any worktree removal, so those links stay valid on this
-machine.
+machine. Never overwrite a report already there with different content (another delivery with the
+same date and slug): copy this one under the next free `-2`, `-3` name and update its link in
+this delivery's history block and index, so both deliveries keep their own evidence.
 
 **Removal.** Offer to remove the worktree only once the delivery counts as integrated. In a
 consumer the REQUIRED condition is that the delivery's

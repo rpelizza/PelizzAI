@@ -92,8 +92,8 @@ code)? Were deviations from the plan declared in the `Deviations from plan:` fie
 confirm by running the check is **UNVERIFIED**, never ✅ (for a test claim in task review, take only
 the RED and `kills:` from the report and re-run the task's applicable focused tests yourself, scoped to the
 task; green is your own run. The whole suite only when it is the task's scope or the plan's test command is
-the whole suite because the project has no per-file selection (where a narrower scope exists, never
-the whole suite); a task with no applicable automated test gets its planned static/visual proof instead;
+the whole suite because the project has no per-file selection (outside a task whose scope is the suite, never the whole suite when
+a narrower selection exists); a task with no applicable automated test gets its planned static/visual proof instead;
 owner: `pelizzai-execute` → `references/task-cycle.md` §3). Use the full rubric in
 **[references/code-reviewer.md](references/code-reviewer.md)**. Additionally:
 

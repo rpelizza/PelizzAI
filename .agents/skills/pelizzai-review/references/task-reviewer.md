@@ -90,8 +90,8 @@ plan" — is a hypothesis to REFUTE with fresh evidence. Run the check yourself 
 what the author asserted. For a test claim, take only the RED and the `kills:` line from the report
 (which you may re-check but need not reproduce) and ALWAYS re-run the task's applicable focused tests yourself: green is
 your own run, never the pasted output. Scope bounds (whole suite only when it is the task's scope
-or the plan's test command is the whole suite because the project has no per-file selection; where
-a narrower scope exists, never the whole suite) and the task with no applicable automated test (static/visual proof, no
+or the plan's test command is the whole suite because the project has no per-file selection; outside a task whose
+scope is the suite, never the whole suite when a narrower selection exists) and the task with no applicable automated test (static/visual proof, no
 forced run): task-cycle §3. A real deviation not declared in `Deviations from plan:` is a finding.
 
 ## VERDICT 2 — Quality/evidence

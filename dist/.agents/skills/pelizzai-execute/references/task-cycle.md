@@ -202,7 +202,8 @@ investigated and how many checks get run — never the existence of the review o
 The reviewer always re-runs the task's APPLICABLE focused tests — "run the check yourself" in
 `task-reviewer.md` — scoped to the task. The whole suite only when it IS the task's scope (a
 cross-cutting task, §2) or the plan's command is the whole suite because the project has no
-per-file selection; where a narrower scope exists, never the whole suite (§2 owns the suite's single
+per-file selection; outside a task whose scope is the suite, never the whole suite when a narrower
+selection exists (§2 owns the suite's single
 position in the cycle). A task with no applicable automated test (CSS, docs, a local config with no test in scope) gets the
 planned visual/static proof and the other checks, with no forced test run. The author's pasted output is never evidence of green: a run made before a later edit
 would otherwise pass review (`pelizzai-team` evidence gate, `pelizzai-verify`).

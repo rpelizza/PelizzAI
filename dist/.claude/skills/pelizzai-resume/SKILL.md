@@ -103,7 +103,10 @@ row — no rebuild):
   touched by this task's first reconciliation commit, also shows up there. A file inherited unchanged from the base
   belongs to an earlier delivery that reused the slug and date, and does not mean "already
   delivered". When it is this task's: follow "Delivery in `delivered`" or "Stale cursor short of `delivered`" below
-  instead of rebuilding a live task.
+  instead of rebuilding a live task. If only the recorded `branch` differs (the branch was renamed
+  after delivery, `pelizzai-isolate` §6) while `base-sha` matches, do not decide alone: show the user
+  the rename evidence (reflog or the delivery record) and ask whether it is this task's delivery;
+  `git log` alone never settles it.
 - **Team record** (`collaboration-mode: team`) — already covered by the teammate-handoff
   paragraph above: point there, do not duplicate it. Without a qualifying handoff there is no
   rebuild when someone else owns the task (see the "teammate task without handoff" row); the
