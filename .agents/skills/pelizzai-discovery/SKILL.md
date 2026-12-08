@@ -60,8 +60,9 @@ If discovery uncovers a risk that changes the depth, explain it in the conversat
 language and ratify the revised depth before drafting or continuing the spec. Update the task record and any existing
 draft. For an incoming spec without a recorded depth, apply these same signals and
 confirm the depth before relying on earlier reviews. A risk that surfaces later, in planning or
-execution, is scored by the same signals; a move to N2 waits for the N2 spec review before
-implementation, unless the user approves a downgrade.
+execution, is scored by the same signals; a move to N2 waits for the N2 spec review (or the
+exception §7 records) and the user's approval before implementation, unless the user approves a
+downgrade, which exists only in existing projects (greenfield is always N2).
 
 ## Common flow
 

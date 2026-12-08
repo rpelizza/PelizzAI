@@ -41,8 +41,11 @@ it is not a vague pause:
 4. The ratified decision is recorded in the plan (`## Technical decisions in this plan`, origin:
    execution interview; the gap leaves `## Exposed material gaps` as resolved) and the workstream
    resumes where it stopped, with the briefing updated. If the decision brings an N2 risk signal
-   (Discovery §Choosing depth), the work waits for the N2 spec review unless the user approves
-   a downgrade.
+   (Discovery §Choosing depth), the work does not resume yet: write the decision into the spec
+   (create it if none exists), run Discovery §7 on that text (N2 review, or the exception §7
+   records) and the user's approval, then return to Plan to update and approve the affected task
+   cards. Only in an existing project may the user approve a downgrade instead; greenfield is
+   always N2.
 ```
 
 **A DOMAIN SKILL gap is a different thing and follows a different path:** the member flags it
