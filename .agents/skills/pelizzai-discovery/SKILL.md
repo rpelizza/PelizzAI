@@ -32,7 +32,9 @@ anti-pattern the rule exists to block.
 - The router has already classified the effect, found the row, derived the lane, and named the overlays.
 - For any spec/ADR/prototype write, the task/planning branch already exists.
 - In the `bounded` lane of an existing product, with goal, acceptance, and approach already supplied
-  by the user, return to the router and proceed without discovery. Greenfield never uses this exception.
+  by the user, return to the router and proceed without discovery, unless the user chose the N2
+  spec for an N2 risk signal at kickoff: that choice moves the route to `standard`, and discovery
+  (compact is fine) writes and reviews the N2 spec. Greenfield never uses this exception.
 - In the `standard`/`exploratory` lanes, present the design spec before implementation unless the user explicitly waives it under the HARD-GATE; the classifier never concludes on its own that the spec can be skipped.
 
 ## Choosing depth
