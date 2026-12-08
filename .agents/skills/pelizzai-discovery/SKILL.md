@@ -56,8 +56,8 @@ A high-risk change with clear requirements can keep compact discovery and still 
 the full N2 spec and review. Direct tweak
 and bug tracks keep their existing compact confirmation; this rule adds no spec there.
 
-If discovery uncovers a risk that changes the depth, explain it and ratify the revised
-depth before drafting or continuing the spec. Update the task record and any existing
+If discovery uncovers a risk that changes the depth, explain it in the conversation's
+language and ratify the revised depth before drafting or continuing the spec. Update the task record and any existing
 draft. For an incoming spec without a recorded depth, apply these same signals and
 confirm the depth before relying on earlier reviews.
 
@@ -198,7 +198,9 @@ conversation's language and wait for the user's answer. If the user declines, re
 revision, and Plan offers a fresh review or the user's explicit acceptance of the gap. Ratify the reviewer's model and effort, asked in the conversation's language, per `pelizzai-execute` →
 `references/task-cycle.md` §8. Give a read-only reviewer a fresh context with the draft and
 its governing constraints. Resolve findings against the evidence; return choices about
-behavior or risk to the user. Re-review material revisions before presenting the candidate.
+behavior or risk to the user. Re-review material revisions before presenting the candidate; in a consumer, recommend
+committing the revised draft the same way before each re-review, so the verdict carries the SHA
+it covered (declined: `revision: none`, §8).
 If a clean independent review is unavailable, disclose the gap in the conversation's language and let the user choose
 another reviewer, defer, or explicitly accept the gap. Record that decision with the spec.
 A deferral keeps the spec in draft: the approval question waits for the review or an explicit
@@ -253,7 +255,7 @@ Use `pelizzai-domain-modeling` for decision records. Reference an accepted ADR o
 - New project — design-edge closeout checklist, each step mandatory before leaving design:
   1. After spec approval, settle stack, architecture and infrastructure with the user before
      planning. For example, establish where the product runs, where data lives and who operates
-     it. A local-only product can record that deployment choice. Ask one open decision at a time;
+     it. A local-only product can record that deployment choice. Ask one open decision at a time, in the conversation's language;
      reuse earlier ratifications and cite their origin. Record the accepted choices as ADRs
      via `pelizzai-domain-modeling`. A decision that changes the approved design returns to §7.
   2. Use those ADRs to propose the initial domain skills via `pelizzai-onboard`.

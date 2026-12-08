@@ -37,7 +37,7 @@ nine classes:
 6. **NFR without target** — an applicable nonfunctional requirement has no verifiable target and condition.
 7. **scenario testing two behaviors** — one scenario combines behaviors that can independently pass or fail.
 8. **unverifiable criterion** — no evidence would distinguish meeting the criterion from violating it.
-9. **omitted requirement** — the Goal requests behavior the spec omits or excludes without ratification, or the spec adds scope that neither the Goal nor a ratified decision in the Constraints requested.
+9. **omitted requirement** — the Goal requests behavior the spec omits or excludes without ratification, or the spec adds scope that neither the Goal nor a ratified decision (in the Constraints or the spec's ratified decisions section) requested.
 
 Report each finding as:
 

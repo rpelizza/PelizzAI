@@ -43,7 +43,7 @@ state is mandatory only in the consumer.
   check that the review record and the user's approval exist and that the design is unchanged
   since their recorded revision (Discovery §7, §8). A missing, outdated or unfavorable
   review record returns to Discovery §7; when the record is a current `Ready for user approval`
-  verdict or recorded exception and only the approval is missing or outdated, ask the user for approval without repeating the review. A record with no revision
+  verdict or recorded exception and only the approval is missing or outdated, ask the user for approval, in the conversation's language, without repeating the review. An `Issues found` verdict returns to Discovery §7 even with no revision. Any other record with no revision
   (the user declined the draft commit) cannot be checked: present the current design to the user and, in the conversation's
   language, offer a fresh review or the explicit acceptance of the gap. A fresh review runs per Discovery
   §7, findings resolved and material revisions re-reviewed; ask for approval only of the final
