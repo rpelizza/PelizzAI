@@ -178,7 +178,9 @@ without reopening the approved design absent new evidence.
 ### 7. Approve at the right edge
 
 Draft the spec with [the spec template](templates/spec.md) before asking for approval (with a
-recorded spec waiver, present the design itself for approval).
+recorded spec waiver, present the design itself for approval). A spec waiver applies only at N1:
+N2 keeps the full spec and its review unless the user first approves a downgrade (§Choosing
+depth).
 Self-check the draft against the request on N1 and N2, and fix it before approval:
 
 - no placeholders or TBD;

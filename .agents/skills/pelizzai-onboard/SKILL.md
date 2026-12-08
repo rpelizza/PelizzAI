@@ -119,7 +119,8 @@ A one-question gate, with a recommendation:
 
 ```text
 I detected the ratified stack <X, Y, Z>. I propose <N> domain skills: [name — decision/error it corrects],
-grounded in context7/official docs for the version pinned in the manifest.
+grounded in context7/official docs for the version pinned in the lockfile (when no lockfile pins
+that stack, the version ratified in an ADR, the spec, the plan or the task record).
 Recommendation: <create all | subset> — <one-line reason>.
 Question: create the recommended ones, adjust the set, or proceed with none for now?
 ```
