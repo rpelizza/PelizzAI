@@ -142,7 +142,8 @@ handed back as an open question without options. Agreeing with the recommendatio
 
 Whether it surfaces while planning or during execution, a decision that brings an N2 risk signal
 re-scores the depth: per Discovery §Choosing depth, it goes into the spec, through the N2 review
-and the user's approval before implementation.
+and the user's approval before implementation. In an existing project the user may approve a
+downgrade, which waives only the N2 review; the spec and affected cards are still updated and approved.
 
 ## Applicable skills
 

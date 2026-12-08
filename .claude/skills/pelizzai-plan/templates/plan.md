@@ -62,8 +62,8 @@ The post-plan setup gate presents this list: the already-ratified ones (spec/des
 ````markdown
 ### Task N: [vertical outcome]
 
-**Coverage:** T-N — [spec path/native record, IDs covered and their acceptance text,
-e.g. REQ-1, SC-2]. Include enough of each source criterion to execute this card on its own.
+**Coverage:** T-N — [each ID covered, qualified with its spec path or native record, and its
+acceptance text, e.g. `spec-a.md` REQ-1, SC-2]. Include enough of each source criterion to execute this card on its own.
 Keep N stable across edits and never reuse a retired task number. For a legacy spec, cite its
 heading and acceptance text. With an authorized waiver or no spec, cite the ratified request.
 

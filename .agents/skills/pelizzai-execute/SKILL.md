@@ -99,7 +99,7 @@ Before the first task, confirm:
     approval current for the spec as it is now); otherwise route as that precondition says.
 [ ] Any spec in scope (N1 or N2): if its design differs from the revision in the plan header
     (differences only in the administrative lines Discovery §8 lists do not count), or an ADR
-    it cites was superseded or reverted since the plan was approved, go back to pelizzai-plan to
+    the spec or the plan cites was superseded or reverted since the plan was approved, go back to pelizzai-plan to
     refresh the affected task cards and get the plan approved again. With revision `none`, or a
     legacy header with no revision, there is nothing to compare: show the current spec and ask the user, in the conversation's
     language, to confirm it is the text the plan was approved on; if they do not confirm it, go back to
