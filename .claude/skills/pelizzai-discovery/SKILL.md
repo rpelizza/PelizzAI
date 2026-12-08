@@ -224,7 +224,9 @@ state/execution record. For an approved spec:
 Keep the ratified depth and risk signal with the spec. For N2, record the review verdict
 (even when clean, or the recorded exception per §7) and the user's approval with the spec,
 each with the revision it covered (§7: the draft commit SHA in a consumer, the native record
-entry in source mode). The design is unchanged when the reviewed text and the current text differ only in
+entry in source mode). When the user declined the draft commit, record `revision: none`
+instead: that record cannot be compared, so Plan treats it as its preconditions say for a
+record with no revision. The design is unchanged when the reviewed text and the current text differ only in
 the spec's `Status` and `N2 decision record` lines: in a consumer, check
 `git diff <sha> -- <spec-file>` (other files changed since, such as the §9 ADRs, do not count);
 in source mode, compare with the reviewed design text the record entry keeps.
