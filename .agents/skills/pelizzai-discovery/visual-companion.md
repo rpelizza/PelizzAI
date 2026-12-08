@@ -2,6 +2,20 @@
 
 Browser-based discovery visual companion for showing mockups, diagrams, and options.
 
+## Contents
+
+- [When to Use](#when-to-use)
+- [How It Works](#how-it-works)
+- [Starting a Session](#starting-a-session)
+- [The Loop](#the-loop)
+- [Writing Content Fragments](#writing-content-fragments)
+- [Available CSS Classes](#available-css-classes)
+- [Browser Event Format](#browser-event-format)
+- [Design Tips](#design-tips)
+- [File Naming](#file-naming)
+- [Cleanup](#cleanup)
+- [Reference](#reference)
+
 ## When to Use
 
 Decide per question, not per session. The test is: **would the user understand better by seeing than by reading?**
@@ -32,10 +46,12 @@ The server watches a directory for HTML files and serves the most recent one to 
 
 ## Starting a Session
 
+`<skills-dir>` below stands for the skills directory that holds this skill (`.claude/skills/` or `.agents/skills/`, wherever this skill was loaded from), not the project's own `scripts/`. Replace it with the actual path (or run from the directory that contains it): a bare `pelizzai-discovery/scripts/…` path does not resolve, because this note does not change the shell's working directory. The first block shows the full path.
+
 ```bash
 # POSIX. Start AFTER the user approves the companion.
 # --open opens the authenticated URL as soon as the server starts.
-scripts/start-server.sh --project-dir /path/to/project --open
+.claude/skills/pelizzai-discovery/scripts/start-server.sh --project-dir /path/to/project --open
 
 # Returns: {"type":"server-started","port":52341,
 #           "url":"http://localhost:52341/?key=ab12…",
@@ -45,7 +61,7 @@ scripts/start-server.sh --project-dir /path/to/project --open
 
 ```powershell
 # PowerShell 7+ (Windows)
-pwsh scripts/start-server.ps1 -ProjectDir C:\path\to\project -Open
+pwsh <skills-dir>/pelizzai-discovery/scripts/start-server.ps1 -ProjectDir C:\path\to\project -Open
 ```
 
 Save `screen_dir` and `state_dir` from the response. With `--open`/`-Open`, the browser opens as soon as the server starts — you do not need to ask the user to open it, but still share the URL as a fallback (headless/remote environments may not open automatically).
@@ -54,7 +70,7 @@ Save `screen_dir` and `state_dir` from the response. With `--open`/`-Open`, the 
 
 **Finding connection info:** The server writes its startup JSON to `$STATE_DIR/server-info`. If you started the server in the background and did not capture stdout, read that file to get the URL and port. When using `--project-dir`, check `<project>/pelizzai/data/mockups/` to find the session directory.
 
-**Source mode (the PelizzAI source repo, by sentinel `scripts/pelizzai-source-repo.txt`):** never
+**Source mode (the PelizzAI source repo, see `pelizzai-onboard`):** never
 pass `--project-dir`/`-ProjectDir` — it would create `pelizzai/` runtime, which source mode
 forbids. Start the temporary session instead (omit the flag on either platform): the files live in
 the temporary directory and are cleaned up with the session. The persistent examples above are for
@@ -70,7 +86,7 @@ The default idle timeout is **4 hours (240 minutes)**. Adjust when needed with `
 
 ```bash
 # The default mode works — the script backgrounds the server on its own.
-scripts/start-server.sh --project-dir /path/to/project --open
+<skills-dir>/pelizzai-discovery/scripts/start-server.sh --project-dir /path/to/project --open
 ```
 
 On Windows, the script auto-detects and switches to foreground mode (which blocks the tool call). Use `run_in_background: true` on the Bash tool call so the server survives across conversation turns; then read `$STATE_DIR/server-info` on the next turn to get the URL and port.
@@ -81,7 +97,7 @@ On Windows, the script auto-detects and switches to foreground mode (which block
 # Codex kills background processes. The script detects CODEX_CI
 # automatically and switches to foreground mode. Run it normally —
 # no extra flag is needed.
-scripts/start-server.sh --project-dir /path/to/project --open
+<skills-dir>/pelizzai-discovery/scripts/start-server.sh --project-dir /path/to/project --open
 ```
 
 **Gemini CLI:**
@@ -89,7 +105,7 @@ scripts/start-server.sh --project-dir /path/to/project --open
 ```bash
 # Use --foreground and set is_background: true on the shell tool call
 # so the process survives across turns
-scripts/start-server.sh --project-dir /path/to/project --open --foreground
+<skills-dir>/pelizzai-discovery/scripts/start-server.sh --project-dir /path/to/project --open --foreground
 ```
 
 **Copilot CLI:**
@@ -98,7 +114,7 @@ scripts/start-server.sh --project-dir /path/to/project --open --foreground
 # Use --foreground and start the server via the bash tool with mode: "async"
 # so the process survives across turns. Capture the returned shellId for
 # read_bash / stop_bash if you need to interact with it later.
-scripts/start-server.sh --project-dir /path/to/project --open --foreground
+<skills-dir>/pelizzai-discovery/scripts/start-server.sh --project-dir /path/to/project --open --foreground
 ```
 
 **Other environments:** The server must keep running in the background across conversation turns. If your environment kills detached processes, use `--foreground` and run the command with your platform's background execution mechanism.
@@ -117,7 +133,7 @@ would travel in cleartext. It is allowed only behind an **authenticated HTTPS tu
 terminates TLS in front of the port, declared explicitly:
 
 ```bash
-BRAINSTORM_REMOTE_TRANSPORT=tls-tunnel scripts/start-server.sh \
+BRAINSTORM_REMOTE_TRANSPORT=tls-tunnel <skills-dir>/pelizzai-discovery/scripts/start-server.sh \
   --project-dir /path/to/project \
   --host 0.0.0.0 \
   --url-host <tunnel-host>
@@ -327,16 +343,16 @@ If `$STATE_DIR/events` does not exist, the user did not interact with the browse
 ## Cleanup
 
 ```bash
-scripts/stop-server.sh $SESSION_DIR
+<skills-dir>/pelizzai-discovery/scripts/stop-server.sh $SESSION_DIR
 ```
 
 ```powershell
-pwsh scripts/stop-server.ps1 -SessionDir $SESSION_DIR
+pwsh <skills-dir>/pelizzai-discovery/scripts/stop-server.ps1 -SessionDir $SESSION_DIR
 ```
 
 If the session used `--project-dir`, the mockup files persist in `pelizzai/data/mockups/` for later reference. Only sessions under the system temporary directory (`/tmp` on POSIX, `$env:TEMP` on Windows) are deleted on stop.
 
 ## Reference
 
-- Frame template (CSS reference): `scripts/frame-template.html`
-- Helper script (client-side): `scripts/helper.js`
+- Frame template (CSS reference): `<skills-dir>/pelizzai-discovery/scripts/frame-template.html`
+- Helper script (client-side): `<skills-dir>/pelizzai-discovery/scripts/helper.js`

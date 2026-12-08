@@ -1,6 +1,6 @@
 ---
 name: pelizzai-quick-fix
-description: "The cheapest mutating route. Use for a local low-risk tweak — text, label, color, a field on an existing screen, a constant, an obvious config. No spec, no plan."
+description: "Make a local, low-risk tweak with no spec or plan. Use for 'change this text', 'swap the color', 'rename the button', a constant, a field on an existing screen, or an obvious config. Not for broken behavior (pelizzai-diagnose) or open design trade-offs (pelizzai-discovery)."
 ---
 
 # PelizzAI Quick Fix
@@ -34,7 +34,7 @@ criterion of the quick-fix, never a reason for promotion. Promote only when some
 a NEW public surface/contract with clear acceptance → `bounded` lane and a compact plan; a real
 design decision or uncertainty → `standard`/`exploratory` and proportional discovery. In doubt
 between tweak and bounded, recommend `tweak` at kickoff — promoting later is cheap; a plan to swap
-a button is not. Something **broken** uses debugging.
+a button is not. Something **broken** goes to `pelizzai-diagnose`.
 
 ## Process
 
@@ -46,33 +46,35 @@ in one line, with the decisions visible and named, and waits:
 
 `Kickoff: quick-fix on branch <type>/<slug> @ <base-ref> (<short-sha>) — isolation: branch · mode: inline · commits: granular. Ok? (overrides: worktree · subagents/team · squash-final · different name/base)`
 
+When the route will dispatch a subagent, its model and effort travel inside this same line (`subagent <role>: <model>/<effort>`, recommended one first, no extra stop) and are recorded per `pelizzai-execute` → `references/task-cycle.md` §8; an inline route adds nothing. If the diff later promotes the tweak to an independent review, the reviewer's model and effort are asked in one line before that dispatch, with the same record.
+
 The line is emitted in the conversation's language — the template above fixes the STRUCTURE and
 the technical identifiers (branch, refs, decision names stay verbatim), not the prose around them.
 
-One "ok" ratifies base, name, and the three decisions at once — all are named in the line, nothing
-was silent; a named override adjusts only that item and keeps the rest. **Silence is not an ok:
+One "ok" ratifies base, name, and the three decisions at once; a named override adjusts only that
+item and keeps the rest. **Silence is not an ok:
 without the affirmative answer, HOLD THE TURN — no branch, no edit.** "The user already told me to
 skip the process" is the rationalization this line exists against: what they waived was spec and
 plan, which the tweak never had; the one-line confirm is the part that cannot be waived by
 implication. A run with nobody to answer stops here by design. Only then is the branch
 created. Do not scatter this line across separate questions: the one-decision-per-turn menu
-belongs to the post-plan gate of the tracks with a plan. Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP),
-open no gates: apply the briefing and escalate to the coordinator whatever requires a decision.
+belongs to the post-plan gate of the tracks with a plan. Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP):
+open no gate here; escalate to the coordinator.
 
 ```text
 1. Branch — pelizzai-isolate discovers the base and proposes `<type>/<slug>`; ratification
    happens in the compact confirm above and only after it is the branch created (never on a
-   protected branch).
-1.5. Local rules — in a consumer, check `pelizzai/domain-skills.md` AND the **Active rules** of
+   protected branch). With the `worktree` override, the branch is created with `git switch -c`,
+   the stamp of the previous delivery's reconciliation lands on it, and `pelizzai-isolate` §6 moves it to the
+   worktree — never a `git worktree add -b` from the base.
+2. Local rules — in a consumer, check `pelizzai/domain-skills.md` AND the **Active rules** of
    `pelizzai/data/learnings.md` (the short section only; the Incident log is not read here); in
    source mode, use the repo's own rules/skills. Follow only those applicable to the area.
-1.6. Record the ratification (after the compact confirm's "ok") — write the marker `kickoff: ratified <YYYY-MM-DD>`
-   (with `isolation`/`execution-mode`/`commit-strategy` ratified) in the consumer state
-   `pelizzai/data/state.md` or, in source mode, in the native execution record with the same keyword,
-   BEFORE the first product write. The head skill is the sole owner of this marker in the `tweak`
-   track; without it the writegate (Rule B) blocks the first product write and resumption does not
-   recognize the gate.
-2. Change + minimal verification — every changed line must trace directly to the request
+3. Record the ratification (after the compact confirm's "ok") — write the marker `kickoff: ratified <YYYY-MM-DD>`
+   (with `isolation`/`execution-mode`/`commit-strategy` ratified) BEFORE the first product write;
+   this head skill is its sole owner in the `tweak` track (`pelizzai-router` §5). Without the marker, in a consumer with
+   the writegate installed, its Rule B (defined in `pelizzai-onboard` `references/hooks.md`) blocks the write.
+4. Change + minimal verification — every changed line must trace directly to the request
    (a line without a trace is scope creep: remove it or escalate). Choose the bucket honestly:
    - Testable behavior (constant, condition, return value): pelizzai-tdd — smallest failing test first, then the change.
    - Behavior-preserving refactor (rename/extract/inline): do NOT fabricate a RED — ensure characterization/a green suite first, refactor in a small step, and run the same proof after.
@@ -81,14 +83,17 @@ open no gates: apply the briefing and escalate to the coordinator whatever requi
      proof defined there; TDD enters only if there is behavior.
    - Documentation, label, or copy: lint/links/build-render or proportional static inspection; nothing to unit-test.
    Do not self-classify a behavior change as "cosmetic"/"config" to skip the test.
-3. Prove the working tree — run the proof selected above and, when there is executable code, the
+5. Prove the working tree — run the proof selected above and, when there is executable code, the
    project's relevant suite. Fix before consolidating.
-3.5. Commit the **content** with exact paths and a definitive message
-   `<type>(<scope>): <description>`. A quick-fix already produces a single commit; do not create
+6. Commit the **content** with exact paths (plus the `pelizzai/data/history/` file stamped by the
+   previous delivery's reconciliation, if one is still uncommitted — on a worktree it was already
+   checkpointed by `pelizzai-isolate` §6) and a definitive message
+   `<type>(<scope>): <description>`. A quick-fix already produces a single content commit (plus, on a worktree, the §6 checkpoint of the
+   history stamp); do not create
    WIP nor leave a squash for `pelizzai-finish`.
-4. Seal and close — run `pelizzai-verify` against that HEAD, record
+7. Seal and close — run `pelizzai-verify` against that HEAD, record
    `validated-head` only after success, and invoke `pelizzai-finish`: a consumer adds
-   only the metadata closure (state + the task's history file);
+   only the metadata closure (the task's history file; the cursor stays local);
    source mode closes the execution record without a closure file/commit.
 ```
 

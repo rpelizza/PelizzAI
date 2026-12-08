@@ -34,6 +34,24 @@ domain skills. Judge the delivery against them, and read each proof the way its 
 way is UNVERIFIED, never ✅. If the slot arrives "none" and the change clearly sits on a surface
 the project measures, say so in the verdict.
 
+## Lenses for this diff
+
+{LENSES}   # lens files whose signal is in the diff (SKILL.md → "Lenses by signal"), pasted whole,
+           # or "none — no signal"; the interface and security overlays are applied by name
+
+Each pasted lens is an extra checklist for the part of the diff its signal covers: look there
+specifically, and report what it finds in the normal Issues format. If the slot says "none — no
+signal" and you see a signal anyway, say so in the verdict.
+
+## Risk register (final range)
+
+{RISK_REGISTER}   # consumer: the file pelizzai/data/risk-register.md, or "none" when absent;
+                  # source mode: the register entries of the native execution record, pasted,
+                  # or "none"
+
+The accepted risks and their expiry dates. The `### Security verdict` reads the entries that cover
+the surfaces the range touches (`pelizzai-security` → "Risk acceptance").
+
 ## Implementer's report — claims to verify
 
 {IMPLEMENTER_REPORT}   # paste the author's report; this lens (quality/evidence) RECEIVES and VERIFIES it
@@ -42,6 +60,17 @@ This is the lens that receives the report (the spec lens is blind and never sees
 it: every claim — "the tests pass", "I covered edge case X", "no deviation from the plan" — is a
 hypothesis to REFUTE with fresh evidence. Run the check yourself and compare with what the author
 asserted. Check especially the `Deviations from plan:` field: a real deviation not declared there is a finding.
+
+## Fix delta (re-review rounds only)
+
+{FIX_DELTA}   # first round: "none — first review". Re-review: the prior findings, listed, and the
+              # fix diff, SEPARATE from the rest of this briefing
+
+Two jobs, both mandatory: (a) for each prior finding, one line — resolved or not, with proof;
+(b) review the delta as NEW code, with the same bars as below, then look for the same defect
+pattern in sibling code (same function family, callers, parallel branches, mirrored files). A
+Critical you want to withdraw while the code did not change is reported with your reason, not
+silently dropped — the user decides it.
 
 ## Scope to review (the caller picks one)
 
@@ -108,16 +137,28 @@ The sibling check (a distinct step — reading the neighbor is not mutating the 
 
 Architecture:
 - Sound design decisions? Reasonable scalability/performance? Does it integrate cleanly?
-- Security concerns? (for OWASP in depth, see pelizzai-security)
+- Security concerns? (the depth lives in pelizzai-security; on the final range it becomes the
+  `### Security verdict` below)
 
 Tests:
 - Do they verify real behavior, not mocks? Edge cases covered? Integration tests where they matter?
 - Do all tests pass? (confirm in the Verification block with fresh evidence, not inferred.)
+- When the plan's tasks carry Given/When/Then scenarios: does each have the proof its strategy
+  demands (`pelizzai-execute` → `references/task-cycle.md` §3, Definition of Done item 1) — for a
+  TDD/regression scenario a test named or structured after it, green, with its RED/`kills:`
+  evidence in the report? A TDD/regression scenario with no test, or a visual/static scenario without the recorded proof, is an Important issue. The per-task Definition of Done (`task-reviewer.md`) is the full bar per task;
+  here, cross-check the scenarios across the whole range.
 
 Verifying the report's claims (evidence lens):
 - Does each claim in the implementer's report match what you observed by running the checks?
 - Is the proof fresh (command + output + exit code), not inferred from the diff? Were plan
   deviations declared? A claim not confirmed by a check is UNVERIFIED — report the divergence, never ✅.
+
+Documents in the range (final range):
+- Spec, plan, and any domain skill or doc changed in the range are part of what you review. Check that
+  every pointer they cite (file, symbol, section, link) exists, and flag a contradiction between a
+  document and the code. Proof bar for a doc that asserts code behavior: `pelizzai-verify`'s
+  domain-skill/doc row.
 
 Production readiness:
 - Migration strategy if the schema changed? Backward compatibility? No obvious bugs?
@@ -154,9 +195,20 @@ For each issue: file:line · what is wrong · why it matters · how to fix.
 Any check that could not run is UNVERIFIED — never reported as passing. Do NOT infer pass/fail
 from the diff.]
 
+### Security verdict
+[FINAL RANGE ONLY (scope A over `base-sha..candidate-head`) — always returned there, even when
+the range touches no sensitive surface; omit it in a per-task or standalone review, which triggers
+`pelizzai-security` only when a sensitive surface appears. Fill it in exactly as `pelizzai-security`
+→ "Security verdict" defines: the surfaces touched (or the list checked when there are none), the
+lenses applied, scanner evidence (command + output + exit code, or UNVERIFIED per category), the
+risk-register entries you read with their expiry state, the findings in the proof format, and
+`pass | blocked | pass with accepted risk`.]
+
 ### Assessment
 **Ready to merge?** [Yes | No | With fixes]
 **Rationale:** [1-2 technical sentences]
+(A `blocked` security verdict is never "Yes": open Critical/High security findings block like
+Critical/Important ones.)
 
 ## Rules
 
@@ -166,4 +218,4 @@ DO NOT: say "looks good" without checking; mark a nitpick as Critical; opine on 
     you did not read; be vague ("improve error handling"); dodge the verdict.
 ````
 
-**Placeholders:** `{DESCRIPTION}` (what was built) · `{REQUIREMENTS_OR_PLAN}` (task text, consumer plan path in `pelizzai/plans/`, or the native plan/execution record in source mode) · `{DOMAIN_SKILLS}` · `{VERIFICATION_STANDARD}` (the applicable acceptance criteria of `pelizzai/data/verification-standard.md`, or `none — source mode`) · `{IMPLEMENTER_REPORT}` (the author's claims — only this lens receives it) · `<BASE_SHA>`/`<HEAD_SHA>` (range, in the final review).
+**Placeholders:** `{DESCRIPTION}` (what was built) · `{REQUIREMENTS_OR_PLAN}` (task text, consumer plan path in `pelizzai/plans/`, or the native plan/execution record in source mode) · `{DOMAIN_SKILLS}` · `{VERIFICATION_STANDARD}` (the applicable acceptance criteria of `pelizzai/data/verification-standard.md`, or `none — source mode`) · `{LENSES}` (lens files by signal, or `none — no signal`) · `{FIX_DELTA}` (re-review rounds only) · `{RISK_REGISTER}` (final range: `pelizzai/data/risk-register.md` in a consumer; in source mode the pasted entries of the execution record; or `none`) · `{IMPLEMENTER_REPORT}` (the author's claims — only this lens receives it) · `<BASE_SHA>`/`<HEAD_SHA>` (range, in the final review).

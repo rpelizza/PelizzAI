@@ -1,6 +1,6 @@
 ---
 name: pelizzai-interview
-description: "Canonical gap-closing mechanism. Use whenever a product, scope, UX, architecture, data, or acceptance decision is not covered by spec or plan. One question at a time, with a recommendation."
+description: "Close a decision gap with the user, one question at a time with a recommendation. Use whenever a product, scope, UX, architecture, data, or acceptance decision is not covered by spec or plan, or on 'interview me', 'stress-test the design', 'I have doubts about the requirement'. Never fill the gap by default or convention."
 ---
 
 # PelizzAI Interview
@@ -46,8 +46,8 @@ handing control back.
    accompli.
 4. **During execution, at every gap** — protocol in the "Gap mode" section.
 
-The greenfield cycle (discovery → spec → stress → approval → plan → stress → approval) always runs
-through 1–3, even with the stack already defined. A `bounded` lane the user has specified himself
+A greenfield project always runs 1–3, even with the stack already defined (its full flow lives in
+`pelizzai-router`). A `bounded` lane the user has specified themselves
 (goal, acceptance, and approach given) waives 1–3, but **never waives item 4**: the trigger is the
 gap, not the lane.
 
@@ -134,7 +134,7 @@ land in the artifact at the first AUTHORIZED write, never on the current branch 
   closed question where the decision is genuinely open. This bullet forbids fabricating choices;
   it never forbids using the platform's selector for real ones.
 - Explain why the answer changes the delivery. Cut cosmetic questions that do not alter the result;
-  reversible product choices still belong to the user, but he can explicitly delegate
+  reversible product choices still belong to the user, but the user can explicitly delegate
   them.
 
 Follow the platform tool's own restrictions without changing these waiting semantics. Both
@@ -173,7 +173,7 @@ it is not approved — present it before implementing.**
 does not interview the user: stop at step 1, build steps 2 and 3, and return `NEEDS_CONTEXT` with
 the named gap, the options, and the recommended one, also declaring it under
 `Deviations from plan:`.
-The coordinator conducts the interview; he re-dispatches the task after ratification.
+The coordinator conducts the interview and re-dispatches the task after ratification.
 
 If the gap is large enough to undo the plan, do not close it with a spot question: hand back to
 `pelizzai-plan` (replan) or `pelizzai-discovery` (redesign).

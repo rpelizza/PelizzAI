@@ -1,13 +1,13 @@
 ---
 name: pelizzai-module-design
-description: "Shared vocabulary for deep modules. Use when designing or improving a module's interface, deciding where a seam goes, or making code more testable and navigable."
+description: "Design deep modules: decide where a seam goes, shrink an interface, make code more testable and navigable. Use when designing or restructuring a module — 'what should the interface look like', 'this is too shallow', 'hard to test'. Not for a repo-wide debt review (pelizzai-architecture) or naming domain concepts (pelizzai-domain-modeling)."
 ---
 
 # PelizzAI Module Design
 
 Design **deep modules**: lots of behavior behind a small interface, at a clean seam, testable through the interface itself. Use this language and these principles whenever code is being designed or restructured. The goal is leverage for callers, locality for maintainers, and testability for everyone.
 
-**Announce on start (when triggered explicitly)**, in the conversation's language: that you are using the PelizzAI Module Design skill to design deep modules.
+**Announce on start (only when the user asks for module design directly; when another skill consults this vocabulary, stay silent)**, in the conversation's language: that you are using the PelizzAI Module Design skill to design deep modules.
 
 ## Glossary
 
@@ -18,13 +18,13 @@ Use these terms **exactly** — do not swap in "component", "service", "API", or
 - Interface: everything a caller must know to use it correctly — the type signature, but also
   invariants, ordering, error modes, required config, performance characteristics. (Broader than "signature".)
 - Implementation: what is inside the module. Distinct from Adapter.
-- Depth: leverage at the interface — how much behavior you exercise per unit of interface
-  you must learn. DEEP = lots of behavior behind a small interface; SHALLOW = an interface almost
-  as complex as the implementation (avoid).
+- Depth: the ratio of behavior behind an interface to the size of that interface. DEEP = lots of
+  behavior behind a small interface; SHALLOW = an interface almost as complex as the implementation
+  (avoid).
 - Seam (Michael Feathers): a place where you can change behavior without editing there; the LOCATION of the interface.
   Where to put the seam is a design decision distinct from what goes behind it. (Say "seam", not "boundary".)
 - Adapter: a concrete thing that satisfies an interface at a seam (a role, not a substance).
-- Leverage: what callers gain from depth — one implementation pays off across N call sites and M tests.
+- Leverage: what callers gain from a deep module — one implementation serves N call sites and M tests, so each caller learns little and gets a lot.
 - Locality: what maintainers gain — change, bugs, knowledge, and verification concentrate in one place.
 ```
 
@@ -54,19 +54,25 @@ When designing the interface, ask:
 
 ## Designing for testability
 
-```typescript
-// Testable: receives the dependency          // Hard: creates the dependency
-function processOrder(order, gateway) {}    function processOrder(order) { const g = new StripeGateway() }
+Testable: the dependency is passed in, and the function returns a result.
 
-// Testable: returns a result                // Hard: side effect
-function computeDiscount(cart): Discount {}  function applyDiscount(cart): void { cart.total -= d }
+```typescript
+function processOrder(order, gateway) { /* uses gateway */ }
+function computeDiscount(cart): Discount { /* returns the discount */ }
+```
+
+Hard to test: the dependency is created inside, and the function mutates its input.
+
+```typescript
+function processOrder(order) { const gateway = new StripeGateway() /* ... */ }
+function applyDiscount(cart, discount): void { cart.total -= discount.amount }
 ```
 
 Small surface: fewer methods = fewer tests; fewer params = simpler test setup.
 
 ## Design the interface twice
 
-When the interface's shape is uncertain and the impact is high, **design it in several radically different ways** and compare them by depth, locality, and seam position. Use `pelizzai-team`/`pelizzai-subagents` to generate the alternatives — in parallel only when the exploration is read/analysis or when each alternative writes to disjoint paths under the ratified isolation; prototypes that share paths are generated serially — and *decision making* — search with pruning for the interdependent paths — to compare and **recommend** — choosing among the alternatives is architecture, and architecture is the user's decision: present the recommended one for ratification and take any material gap to `pelizzai-interview`.
+When the interface's shape is uncertain and the impact is high, **design it in several radically different ways** and compare them by depth, locality, and seam position. Use `pelizzai-team` or `pelizzai-subagents` to generate the alternatives: in parallel only when the exploration is read-only analysis or each alternative writes to disjoint paths under the ratified isolation, and serially when prototypes share paths. Then compare the alternatives (a search with pruning works when their trade-offs interact) and recommend one. Choosing among them is architecture, which is the user's decision: present the recommended one for ratification, in the conversation's language, and take any material gap to `pelizzai-interview`.
 
 ## Integration
 

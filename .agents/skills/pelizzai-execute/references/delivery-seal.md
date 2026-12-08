@@ -17,12 +17,16 @@ Order of operations (lossless → verifiable):
 
 ```text
 1. Copy the intact block to pelizzai/data/history/<YYYY-MM-DD>-<slug>.md — a faithful copy, nothing rewritten.
-2. Split `## Active task` in two disjoint sets. KEEP the real values of the nine fields the
+   If that path already exists in the base (`origin/<base>` after a fetch, or `refs/heads/<base>`
+   when there is no remote) or on the branch (an earlier delivery with the same slug
+   and date), write `<YYYY-MM-DD>-<slug>-2.md`, then `-3`, and so on. "This delivery's history
+   file" everywhere means the path the seal actually wrote (the index line records it).
+2. Split `## Active task` in two disjoint sets. KEEP the real values of the ten fields the
    destination and the later observation still read — slug, phase: delivered, branch, base-ref,
-   base-sha, validated-head, commit-strategy, worktree-path, and confirm — they hold the
+   base-sha, validated-head, commit-strategy, worktree-path, confirm, and destination — they hold the
    delivery's identity until the `delivered → done` observation frees them (see below). EVERY
    other `## Active task` field returns to its template placeholder. Writing placeholders over
-   any of the nine is destructive: reconciliation loses the delivery.
+   any of the ten is destructive: reconciliation loses the delivery.
 3. Remove the migrated T<n>/next/pending lines from `## Progress` (they return to placeholders).
 4. Insert under `## History`: `- <date> <slug> — delivered — <result ≤10 words> →
    pelizzai/data/history/<file>`.
@@ -50,10 +54,43 @@ reconciliation only stamps the outcome:
   seal, and the index line gets `— abandoned <YYYY-MM-DD> — <reason ≤10 words>`.
 ```
 
-Metadata writes in `pelizzai/` are allowed on any branch; the commit still requires a task
-branch. That is why the reconciliation **reads** on the current branch (even a protected one) and
-**writes** the reconciled metadata, but it is only **committed in the first commit of the NEW
-task branch** — never a commit on a protected branch. Source mode: the same observation applies
+Metadata writes in `pelizzai/` are allowed on any branch; a commit still requires a task branch.
+That is why the reconciliation **reads** on the current branch (even a protected one) and
+**writes** the reconciled metadata. The cursor is local and git-ignored, so its `done` stamp is
+never committed; the observation appended to the versioned history file is **committed in the
+first commit of the NEW task branch** — never a commit on a protected branch. A stamp that a spike
+parked under `pelizzai/data/handoffs/` (`pelizzai-experiment`, close out) is copied back to its
+tracked path first, in every path that opens that commit (quick-fix, diagnose, branch, worktree). The history file
+this reconciliation appends to lives on the delivered branch until it is integrated; worktree
+removal is gated on that in `pelizzai-finish` §4. The next task's branch is created from the
+fetched base (`pelizzai-isolate` §3), so it carries the integrated history file. When
+reconciliation runs on a checkout that lacks it (a fetch does not update the main checkout), it
+reads the file from the remote-tracking base (`git show origin/<base>:<path>`) and appends the
+observation in that task's own first commit, never writing to the base. A file at the same path
+in the base is used only if it passes the identity test: the `branch` and `base-sha` recorded inside
+it match this delivery's, or it names this delivery's `validated-head`. Then the observation goes on
+top of the base's version, keeping the entries already integrated there; a stale checkout copy is
+never committed over it. If the path holds ANOTHER delivery's record (two deliveries sealed the same
+`<date>-<slug>` before either was integrated), keep both: in that task's first commit this
+delivery's record moves to the next free suffix and gets the observation there, and the observation
+is never appended to the other record; alongside that commit, point this delivery's `## History` index
+line (in the git-ignored cursor, edited locally and never staged) to the suffixed path. With NO remote for the
+base, the next branch is created from the local base and the file is read with
+`git show <base>:<path>`. With a remote and a delivery merged only locally (not pushed), the next
+branch starts from `origin/<base>` (`pelizzai-isolate` §3), which lacks the file: report "waiting
+for push" and do not stamp `done` until the merge reaches `origin/<base>`. A keep-local delivery
+(`confirm: local delivery accepted by the user`) is never integrated, so its file exists only on the
+delivered branch: reconciliation reads it with `git show <delivered-branch>:<path>` (the cursor's `delivered-ref`, when
+resume recorded one after a rename; reconciliation removes `delivered-ref` once it finishes, so it
+serves only the delivery that created it), appends the
+observation in the next task's first commit, and stamps `done` once the user confirms acceptance,
+with no base integration required (an archive or discard is stamped `abandoned` under the index-line
+rule above, which needs no file read). If that kept-local branch is merged after the next task
+integrated the observation, the history file conflicts (add/add): resolve it by the same identity
+test, keeping this delivery's copy WITH the observation, and keep any other delivery's record too,
+never dropping one. If the kept-local branch is integrated first, keep the observation when
+integrating the next task. If the file is absent for any other reason (a failed fetch is
+allowed; with no remote, not in the local base), report it and do not stamp `done`. Source mode: the same observation applies
 in the native execution record, without creating `pelizzai/` or `history/` runtime.
 
 **Stale cursor — the delivery bypassed the closeout.** A cursor whose phase is EARLIER than
@@ -71,12 +108,13 @@ recovery as ONE atomic movement, in this order:
    A declined proposal is recorded in the history file; no knowledge file is touched for it.
 3. Stamp the `## History` index line and `phase: done` with the git evidence, and append the
    same observation — date + one-line git evidence — to the migrated
-   `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` file, exactly as the normal reconciliation
+   `pelizzai/data/history/<file>` file, exactly as the normal reconciliation
    does: the versioned record carries the integration evidence, not only the cursor. The
    integration is already observed, so this is the reconciliation's stamp — not a seal, and not
    a `delivered` this recovery would invent: `pelizzai-finish` never ran for this delivery.
-4. Commit cursor, history file, and the knowledge files the user ratified in the SAME metadata
-   commit — on the new task branch, as always (never a commit on a protected branch). Only then
+4. Commit the history file and the knowledge files the user ratified in the SAME metadata
+   commit — on the new task branch, as always (never a commit on a protected branch); the cursor
+   is local and never part of it. Only then
    free slug/branch/base-*/validated-head/confirm for the new task.
 ```
 

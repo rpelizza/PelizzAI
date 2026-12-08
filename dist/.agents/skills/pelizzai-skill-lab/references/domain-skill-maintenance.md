@@ -4,7 +4,7 @@ How PelizzAI keeps domain skills alive as the project evolves, with an opt-in ho
 project has authorized it. This document describes **proactive** maintenance: detection and
 proposal. An edit explicitly requested by the user skips the cadence proposal but does **not**
 skip the anti-overwrite lock — reading the current skill, changing only what is needed, and
-showing the diff before writing applies in both cases.
+showing the diff before the change becomes final (see the Lifecycle) applies in both cases.
 
 ## The three maintenance axes
 
@@ -18,6 +18,62 @@ Two axes **update** skills that already exist; one axis **creates** the first sk
 
 Detection is automatic within an authorized task; adoption follows the project's recorded
 maintenance authorization. Without that authorization, the harness proposes and the user decides.
+
+Three more triggers feed the update axes. They are events inside a task, not scheduled scans, and
+each still ends in a proposal the user decides:
+
+| Trigger | What happened | Where it goes |
+| ------- | ------------- | ------------- |
+| **Task changes an asserted pattern** | The per-task reviewer finds that the diff contradicts a rule of a domain skill | Update path in `pelizzai-execute` → `references/task-cycle.md` §3 ("A diff that contradicts a domain skill"); a declined change is recorded under `## Pending divergences` |
+| **User decision recorded in a task** | A decision ratified during the task adds or changes a rule | A rule born `decision: <ref>` through the Lifecycle below |
+| **Recurring finding** | The same review or verification finding keeps returning | `pelizzai-evolve` decides whether it becomes a rule; the skill edit then follows the Lifecycle |
+
+## Lifecycle
+
+Body standard and origin markers: [domain-skill-body.md](domain-skill-body.md). A domain skill
+moves through these stages, and no stage is skipped, because each one catches a different failure:
+the author's memory, the assertion's truth, and the user's authority (the user's explicit
+approval, or the bounded standing authorization under "Bounded automatic adoption").
+
+```text
+proposed → written in the working tree → independent fact check → user approval → commit → (retired)
+```
+
+1. **Proposed.** A creation, an edit or a retirement is proposed to the user (bootstrap gate 2.5,
+   a maintenance axis, or a task trigger above). Nothing is written yet.
+2. **Written in the working tree.** The skill is written in the loaded canonical root, uncommitted.
+   Nothing is committed yet. The catalog and ledger entries written in the working tree (bootstrap
+   steps 4–5) stay uncommitted too, and are reverted together with a rejected skill, including any
+   mirrored copies a sync created in the other roots. There is no drafts folder.
+3. **Independent fact check.** Runs on every creation and on every edit that changes a rule,
+   scoped to the **edited blocks** (`pelizzai-verify` → "re-verification scope is the block").
+   A typo, link or format edit does not need it. Dispatch a subagent in clean context with the
+   `task reviewer` model and effort from the `role-models` map (`pelizzai-execute` →
+   `references/task-cycle.md` §8); it adds no new role or field. When delegation is unavailable
+   (`pelizzai-execute` → `references/capabilities.md`), run the check inline as a separate pass over
+   the edited blocks and label it "not independent" at the approval gate, so the user weighs it
+   knowing no clean-context reader looked.
+   - **Brief:** only the skill (or the edited blocks) and read access to the repository — not the
+     session history and not the author's reasoning. For each rule: open the target named by its
+     origin marker and compare.
+   - **Output**, one line per rule: `<rule id or first words> | supports | does not support | no
+     marker | <one-line evidence: file:line or doc section>`. `does not support` and `no marker`
+     are findings, never softened.
+   - A rule whose source is a user decision still needs the check to confirm that the decision
+     reference exists.
+   - A failing rule goes back to the author to correct against the source, or to be dropped; it is
+     never published. Re-run on the corrected blocks.
+4. **User approval.** The existing HARD-GATE of `pelizzai-skill-lab` applies: show the checked diff
+   and get explicit approval, or rely on the bounded standing authorization, before the change is
+   final. Without approval the edit is reverted from the working tree, together with any mirrored
+   copies a sync created in the other roots.
+5. **Commit.** Only now do the skill, the catalog entry and the ledger row travel in the commit.
+   In the source repo the same facts go to the native execution record.
+6. **Retirement.** A skill whose territory no longer exists, or whose rules no longer hold, is
+   proposed for retirement, never retired on detection alone. Only with the user's approval:
+   remove the skill folder from every mirrored root, remove its catalog entry, and record the
+   date, the reason and the last commit SHA where the skill existed in the ledger's `## Retired`
+   table. Git keeps the content, so a retired skill is recoverable from that SHA.
 
 ## Select by evidence before opening skills
 
@@ -101,26 +157,13 @@ Git history is evidence of what the harness did well and of what required manual
 
 ## Refresh never overwrites blindly
 
-Non-negotiable rule when updating an **existing** skill:
-
-```text
-- READ the current skill before any change.
-- Change ONLY what the new version/pattern requires.
-- PRESERVE the customizations the project added (do not recreate from scratch on top).
-- SHOW the diff to the user BEFORE writing.
-- RECONCILE the catalog entry (`pelizzai/domain-skills.md`) in the same step as any body edit:
-  the router reads the catalog, not the skill, so a stale entry outlives and outreaches the
-  corrected body. Consumer only — in the source repo the catalog does not exist; the native
-  execution record takes its place and no `pelizzai/` file is created.
-- Each skill must be covered by explicit approval or the bounded standing authorization above.
-  Approval of a different skill or a generic delivery does not authorize maintenance.
-```
-
-Recreating a skill from scratch on top of an existing one erases customizations and is forbidden.
-The flow is **detect → concrete diff → validate → check authorization → apply → record**.
-Unbounded hands-free rewriting is unsupported. In an edit the user already requested, the
-proposal IS the diff: show it before writing, within the requested scope, without reopening the
-authorization they just gave.
+The rule is the HARD-GATE in `pelizzai-skill-lab` §Maintenance mode — read the current
+skill, change only what the new version/pattern requires, preserve the project's customizations,
+show the diff BEFORE it becomes final (committed; the edit may sit in the working tree for the
+fact check meanwhile), reconcile the catalog entry in the same step (consumer only) — and
+each skill needs its own approval or the bounded standing authorization described above. Recreating
+a skill from scratch on top of an existing one is forbidden. The flow is **detect → concrete diff →
+validate → check authorization → apply → record**.
 
 ## Cadence (triggers)
 
@@ -221,3 +264,5 @@ trust and observed dispatch; never copy Claude's environment-variable command in
 ```
 
 Ledger and catalog format: see `templates/review-domain-skills.md` and `templates/domain-skills.md`.
+The ledger carries `## Retired` and
+`## Pending divergences` sections.

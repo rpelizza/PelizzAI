@@ -1,21 +1,15 @@
 ---
 name: pelizzai-core
-description: "Use in every conversation. Sweeps the skill catalog before any response, understands the goal, classifies the effect, and hands project work to pelizzai-router before any mutation."
+description: "Use in every conversation, before any response or action — even a one-line question or a trivial tweak. Entry point of the harness: if a skill might apply, check it first. Any request that inspects or changes a project goes to pelizzai-router before any mutation — each new request in the same session too, even after a finished task."
 ---
 
 # PelizzAI Core
 
 <SUBAGENT-STOP>
-If you received a closed briefing as a subagent/teammate, do not reopen the lifecycle. Apply only the skills and contracts in the briefing.
+If you received a closed briefing as a subagent/teammate, do not reopen the lifecycle: produce no route analyses and open no gates. Apply only the skills and contracts in the briefing and escalate to the coordinator whatever requires a decision. `<TEAM-MEMBER-STOP>` (used by the team-member skills) is this same closed-briefing rule for team members, under its own marker. This block owns the rule; other skills point here and keep only their local consequence.
 </SUBAGENT-STOP>
 
-<EXTREMELY-IMPORTANT>
-If you think there is at least a 1% chance that a SKILL applies to the task you are doing, you ABSOLUTELY MUST trigger that SKILL.
-
-IF A SKILL APPLIES TO YOUR TASK, YOU HAVE NO CHOICE. YOU MUST USE IT.
-
-This is not negotiable. This is not optional. You cannot rationalize your way out of it.
-</EXTREMELY-IMPORTANT>
+Before acting, check the catalog: if there is even a 1% chance that a skill applies, load it and evaluate it. Skipping the check is how a skill that applied gets missed, and the check costs one read. Once a loaded skill applies, use it; a candidate that turns out not to apply is dropped with the reason stated (see Activation rule).
 
 ## Purpose
 
@@ -51,11 +45,13 @@ Two different questions, never conflated.
    → pelizzai-router with effect: external.
 ```
 
-**Routing is an invocation, not an announcement.** For branches 2–4, **Call the Skill tool with
-"pelizzai-router"** — actually invoke it. Narrating the route and jumping to a head skill is the measured
+**Routing is an invocation, not an announcement.** For branches 2–4, **invoke the skill
+`pelizzai-router`** (the Skill tool in Claude Code; the platform's equivalent elsewhere) — actually invoke it. Narrating the route and jumping to a head skill is the measured
 failure mode (trigger tests: 3 runs out of 4). Knowing the answer does not skip the hop: the router is
 where the classification becomes a recommendation the user can see and adjust at the kickoff gate, and
 where exactly one head skill and the overlays are chosen.
+
+**Every new request that falls in branches 2–4 goes through the router again, in any turn** (a conceptual question with no project context still gets a direct answer, branch 1) — even after a finished task in this session, a read-only answer, or an unrelated earlier route: each request needs its own route, and skipping the hop is how later turns mutate the product without one. What counts as a new request, and what stays the same task, is defined in `pelizzai-router`.
 
 ## Understand the goal
 
@@ -73,8 +69,7 @@ Ambiguity:   is something missing that would materially change the outcome?
 Use context, code, and documentation before asking, to eliminate **factual** doubt — Context7 first for
 libraries, versions, and APIs. Never use that evidence to decide product intent: requirements, scope,
 UX, architecture, data, security, cost, acceptance, and accepted risk belong to the user and are closed
-with `pelizzai-interview`, one question at a time, with a recommendation (`CLAUDE.md` §The LLM never
-decides alone). Flag a non-technical audience or two material readings to the router; it re-presents
+with `pelizzai-interview`, which owns the rule. Flag a non-technical audience or two material readings to the router; it re-presents
 the understanding at the kickoff gate.
 
 ## Global preferences layer
@@ -100,27 +95,14 @@ at any point, material gap → pelizzai-interview (one question at a time) → r
 
 ### Head skills
 
-What exists — never a license to route from here; the choice belongs to `pelizzai-router`, invoked first.
-
-| Intent | Head skill |
-| --- | --- |
-| Authorized bootstrap/remap | `pelizzai-onboard` |
-| Greenfield product/project, or feature/refactor/infra with a design decision | `pelizzai-discovery` |
-| Plan/design already clear | `pelizzai-plan` or `pelizzai-execute` |
-| Bug/unexpected behavior | `pelizzai-diagnose` |
-| Local tweak without a new rule/contract | `pelizzai-quick-fix` |
-| Feasibility question answered by a throwaway experiment | `pelizzai-experiment` |
-| Review of a diff/branch/PR | `pelizzai-review` |
-| Codebase-wide architectural review | `pelizzai-architecture` |
-| Git conflict | `pelizzai-merge-recovery` |
-| State × Git divergence | `pelizzai-resume` |
+The head skills and the table that maps each intent to exactly one of them live in `pelizzai-router`; the core never routes from here — invoke the router first.
 
 ### Overlays
 
 Overlays do not replace the head skill:
 
 - UI/UX/CSS/component/screen → `pelizzai-interface`;
-- auth/input/SQL/upload/secret/dependency/sensitive surface → `pelizzai-security` at review;
+- any sensitive surface in `pelizzai-security` §When (auth, input, queries, secrets, uploads, dependencies, …) → `pelizzai-security` before final validation (review can also promote it);
 - project patterns → domain skills from the catalog (when in doubt whether a domain skill applies to the task, include it: the cost of including is lower than the cost of ignoring a project rule);
 - new human documentation → `pelizzai-docs` when it is part of the scope.
 
@@ -138,7 +120,7 @@ flowchart TD
     CONC -- "Yes" --> ANSC["Answer directly<br/>without bootstrap"]
     CONC -- "No" --> RT["pelizzai-router: effect,<br/>one row of the table, lane, overlays"]
     RT --> BOOT{"Consumer harness initialized?<br/>pelizzai/domain-skills.md exists?<br/>(source repo, by sentinel: skip)"}
-    BOOT -- "No, in a consumer / 1st interaction / 'bootstrap'" --> AUD["pelizzai-onboard: maps project/workspace,<br/>MCPs, git/host, creates domain skills + docs"]
+    BOOT -- "No, in a consumer / 1st interaction / 'bootstrap'" --> AUD["pelizzai-onboard: maps project/workspace,<br/>MCPs, git/host, proposes domain skills + docs"]
     AUD --> CLS
     BOOT -- "Yes / source mode" --> CLS{"Classify the intent and the lane"}
     CLS --> KICK["Kickoff gate: route as a recommendation to ratify"]
@@ -171,6 +153,6 @@ are `pelizzai-continuity`'s decision; never compact mid-mutation or before recor
 ## Final instruction
 
 Trigger the applicable skills, understand the goal, classify the effect, and — for anything that inspects
-or changes a project — **Call the Skill tool with "pelizzai-router"** before any head skill. Use the
+or changes a project — **invoke `pelizzai-router`** before any head skill. Use the
 smallest combination of skills that preserves the invariants and produces sufficient evidence; smallest
 never means none.

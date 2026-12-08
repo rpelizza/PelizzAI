@@ -1,19 +1,21 @@
 ---
 name: pelizzai-onboard
-description: "Initializes PelizzAI in a project or workspace. Invoke on the user's first contact with the harness, or on 'bootstrap', 'remap', 'onboard'. Scans first; writes only after ratification."
+description: "Initialize PelizzAI in a project or workspace. Use on first contact with the harness — 'set up PelizzAI here', 'map this repo', 'first time using the harness', 'bootstrap', 'remap', 'onboard'. Writes nothing until the user ratifies."
 ---
 
 # PelizzAI Onboard
 
 <FIRST-TIME-USING-PELIZZAI>
-The **first time** the user interacts with the PelizzAI harness in this project, or whenever they
-type **"bootstrap"**, this skill **MUST** be invoked before any work — at minimum in `scan-only`.
-Without this mapping, the harness works blind.
+Propose, never write without a yes. The first time the user interacts with the PelizzAI harness in
+a consumer project, or whenever they type **"bootstrap"**, this skill maps the project (at minimum in
+`scan-only`, which writes nothing) before project work begins, because without that mapping the
+harness works blind.
 
 The harness is initialized in this project when the file `pelizzai/domain-skills.md` exists. If it
-does **not** exist, treat this as the first time: map the project and actively PROPOSE the
-bootstrap, without waiting for the user to discover it exists. Invoking is mandatory; **writing
-still depends on the user's answer** (see *Choosing the mode*).
+does not exist, treat this as the first time: map the project and propose the bootstrap, without
+waiting for the user to discover it exists. Writing depends on the user's answer (see *Choosing the
+mode*). A purely conceptual question does not trigger the mapping, a read-only request stays in
+`scan-only`, and the source repo has no consumer bootstrap at all (see below).
 </FIRST-TIME-USING-PELIZZAI>
 
 ## Goal
@@ -130,7 +132,7 @@ trigger writing by itself; greenfield triggers discovery and, after the spec is 
 proposal. Nothing is written without an explicit answer. Context7 provides the skill's technical
 grounding; it does not decide whether the project wants the skill.
 
-Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), produce no route analyses and open no gates: apply the briefing and escalate to the coordinator whatever requires a decision.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP): open no gate here; escalate to the coordinator.
 
 **Source mode** (PelizzAI source repo): this gate does NOT run; domain rules, if any, live in the native execution record.
 
@@ -190,7 +192,10 @@ frameworks, languages, conventions, and extension points. From the observed patt
 proposal: the **maximum of useful domain skills** for the agent to work correctly in this project.
 Broad coverage is the target; the filter is "useful", not "few". `pelizzai-skill-lab` writes
 each candidate grounded in the `context7` MCP (real documentation of the libs/frameworks at the
-version pinned in the manifest) and in Anthropic's skill-creation rules.
+version pinned in the manifest) and in Anthropic's skill-creation rules. The scan reads beyond the
+code — tests, business rules, contracts, authorization, design system, incident history and
+decisions — and each fact enters its skill with an origin marker; the inputs and the body standard
+are in `pelizzai-skill-lab` → `references/domain-skill-body.md`.
 
 Signals that raise confidence in a candidate — quality criteria to order the proposal and guide
 the writing, **never a conjunctive door** that vetoes candidates:
@@ -209,7 +214,7 @@ or generic tool is not coverage. The proposal grows with real project patterns, 
 
 Zero domain skills is a possible outcome WHEN the user ratifies it against the proposal — the decision not to create is the user's, not the classifier's.
 
-ALWAYS present the candidates (name + error they prevent) and wait for confirmation before writing them — the proposal is presented in full, including when the recommended set is small or empty, and the user may create all, trim, defer, or decline. For an external stack/lib, the skill must be grounded in `context7` or current official documentation for the pinned version; for internal rules observed in the repo, `context7` is preferred, not a blocker.
+Present the candidates (name + error they prevent) and wait for confirmation before writing them. The proposal is presented in full, including when the recommended set is small or empty, because the user decides what exists and can only trim, defer, or decline what they can see. For an external stack/lib, the skill must be grounded in `context7` or current official documentation for the pinned version; for internal rules observed in the repo, `context7` is preferred, not a blocker.
 
 ### 4. Create the artifacts
 
@@ -217,9 +222,22 @@ The persistent bootstrap leaves:
 
 - `pelizzai/domain-skills.md` — the catalog, including `_none for now_` when applicable;
 - `pelizzai/data/review-domain-skills.md` — the ledger seeded with the current date/HEAD;
-- `pelizzai/profile.md` — real commands, package manager, **Stack baseline** (the drift anchor for the version/adoption axes), and skill roots; also record the **Ratified execution defaults** section with every field at `<unset>` — the bootstrap does not guess policy; the user ratifies it at the post-plan gate;
+- `pelizzai/profile.md` — real commands, package manager, **Stack baseline** (the drift anchor for the version/adoption axes), and skill roots; also record the **Ratified execution defaults** section with the execution defaults at `<unset>` and `collaboration-mode` at `solo` (`<solo|team>` / absent also reads as `solo`; only the user switches it to `team` with explicit confirmation) — the bootstrap never guesses policy: each default is written only if the user accepts it in the offer below, and stays `<unset>` otherwise;
 - `pelizzai/.gitignore` and `pelizzai/.gitattributes` — scoped protection of the ephemerals; union merge for the append-shaped files;
 - `pelizzai/data/learnings.md` and `pelizzai/data/verification-standard.md` — seeded from the `pelizzai-evolve` templates.
+
+**Offer to save execution defaults (bootstrap and remap).** Before writing the profile, offer to
+save the project's execution defaults so later setup gates become one confirmation line
+(`pelizzai-execute` → [setup-gate.md](../pelizzai-execute/references/setup-gate.md) → "Saved
+defaults", which owns the contract). Ask **one question at a time**, each with a recommendation and
+a one-line why: isolation, execution mode (offer only modes proven feasible by
+[capabilities.md](../pelizzai-execute/references/capabilities.md)), commit strategy, then model and
+effort for each role in `role-models-default` (task-cycle §8 lists them and their recommendations). The user
+may decline any item; a declined item is written `<unset>` and the gate asks it per task. Silence
+is not a yes. `destination` is never offered, and neither is `collaboration-mode`, which only the
+user switches. At remap, show the saved values, offer only the `<unset>` ones, and change a saved
+value only on the user's explicit request, updating `Ratified on`/`Overrides since then` per the
+setup-gate rule. Write `Ratified on` when at least one default is saved.
 
 Mandatory content of `pelizzai/.gitignore`:
 
@@ -241,18 +259,31 @@ data/history/learnings-*.md merge=union
 
 `data/review-domain-skills.md`, `data/learnings.md`, `data/verification-standard.md`, and
 `data/history/` are **versioned** — a durable record; never in the ignore (a broad `data/*` with
-exceptions would silence `history/`).
+exceptions would silence `history/`). In consumer projects with `collaboration-mode: team`,
+`data/tasks/` is likewise **versioned** on the task branch and never placed in `pelizzai/.gitignore`
+(see [team-record.md](../pelizzai-continuity/references/team-record.md)); in `solo` mode it is
+never created.
 
 `data/state.md` is the one deliberate exception: **the cursor is local per dev** — versioned, every
-dev's closure commit would fight over the same singleton. The durable per-task record is
-`data/history/<YYYY-MM-DD>-<slug>.md`, conflict-free by unique name.
+dev's closure commit would fight over the same singleton (this remains true even in `team` mode).
+The durable per-task record is `data/history/<YYYY-MM-DD>-<slug>.md`, conflict-free by unique name.
 
 `merge=union` keeps concurrent appends to `learnings.md` from conflicting; the residual duplicated
 line between parallel appends is visible and benign for append-shaped content — on anything NOT
 append-shaped it interleaves edits silently, so declare, never assume. Verify the ignore with
 `git check-ignore` using temporary proof files; remove the proofs afterward.
 
-Create on demand, not at bootstrap: `context.md`, `adr/`, `out-of-scope/`, `specs/`, `plans/`, and the ephemeral directories.
+**A cursor that is already tracked.** An ignore entry does not untrack a file Git already versions.
+At bootstrap and at remap, check whether the cursor is tracked by Git — it appears in the index
+(ask Git whether the cursor path is among the tracked files; never infer it from the file's
+content). If it is, `pelizzai-finish` would block every closeout on its clean-tree gate. Propose
+the exit and apply it only with the user's confirmation: stop the tracking while keeping the local
+file, make sure the cursor is in the ignore above, and commit that change on its own — never mixed
+with other work. In a project with more than one developer, warn that once this change is
+integrated, each other clone must copy its cursor aside before pulling it and restore it
+afterwards — otherwise the pull deletes (or aborts over) that clone's cursor.
+
+Create on demand, not at bootstrap: `context.md`, `adr/`, `out-of-scope/`, `specs/`, `plans/`, `data/tasks/` (only in `collaboration-mode: team`), and the ephemeral directories.
 
 **Arming maintenance is a first-class outcome, even with zero skills.** The minimal initialization (arm-only) writes the profile (Stack baseline + skill roots + real commands), seeds the ledger with today's date, and offers the cadence hook — without requiring any skill to be created (`_none for now_` is a valid catalog). Treat "arm maintenance" as a ratifiable item distinct from "create skills": without the anchor (Stack baseline + ledger), the version/adoption/rework axes and the cadence have nowhere to fire later — the machinery dies at the origin.
 
@@ -260,7 +291,9 @@ Create on demand, not at bootstrap: `context.md`, `adr/`, `out-of-scope/`, `spec
 
 With no code/patterns, use the greenfield cycle: `pelizzai-interview` one question at a time →
 full `pelizzai-discovery` → stress → approved spec. Then apply the **Proactive domain skills
-gate** before the plan, create only the ratified ones, and record them in the catalog/ledger. If
+gate** before the plan, create only the ratified ones, and record them in the catalog/ledger. With
+no code yet, their rules are born with a `decision:` marker and gain a `source:` once code
+implements them (`pelizzai-skill-lab` → `references/domain-skill-body.md`). If
 the original request includes building the product, continue to `pelizzai-plan`; if it
 asked only for bootstrap/design, stop at the approved scope.
 
@@ -268,77 +301,20 @@ asked only for bootstrap/design, stop at the approved scope.
 
 Hooks are opt-in and separate. Identify the actual host (`claude` or `codex`) first. On a
 consumer's first mutating interaction, run `node scripts/install-hooks.mjs --platform <host>
---check` in read-only mode. If absent, offer the **opt-in hooks** — **one by one, with
+--check` in read-only mode. A bare `--check` exits successfully even when no hook is registered, so
+once it exits cleanly decide what to offer from the `not registered (opt-in, not a failure): ...`
+list it prints, not from the exit status. A non-zero exit is a different signal: a hook registered
+with incomplete coverage, or one registered more times than the standard prescribes, makes `--check` fail and print no
+list, so the output alone cannot tell an empty list from a failed inventory (the exit status does). Report and handle that error first, and
+interpret the list only after a clean run. For the hooks on that list, offer the **opt-in hooks** — **one by one, with
 confirmation; never impose** — explaining
-the effect of each. Do not reopen the offer once the check passes:
+the effect of each. Do not reopen the offer once the user has answered each listed hook (or the opt-in list is empty).
 
-- **Cadence hook** (`pelizzai-cadence.mjs`/`.ps1`, `UserPromptSubmit`): non-blocking reminder to
-  review the domain skills (see `pelizzai-skill-lab` →
-  `references/domain-skill-maintenance.md`); a no-op without a ledger.
-- **Git guard hook** (`pelizzai-guardrails.mjs`/`.ps1`, `PreToolUse` matcher `Bash`): blocks,
-  before they run, `push --force` (except `--force-with-lease`), `reset --hard`, `clean -f`,
-  `branch -D`, `checkout .`, and `restore .` — executable enforcement of the fail-closed gates
-  that, without it, depend only on model obedience.
-- **SessionStart hook** (`pelizzai-session-start.mjs`/`.ps1`, matcher
-  `startup|resume|clear|compact`): re-injects the harness entry point (core → router), warns of an
-  active task in `state.md`, and recaps the already-ratified execution policy — most valuable on
-  `clear` and on platforms that do not re-inject the always-loaded entry point.
-- **Writegate** (`pelizzai-writegate.mjs`/`.ps1`, `PreToolUse` on the matchers
-  `Write|Edit|MultiEdit|NotebookEdit` **and** `Bash`): fail-closed safety net that blocks product
-  writes on a protected/detached branch (Rule A) and, in a consumer, while `kickoff: ratified` is
-  not yet recorded in `pelizzai/data/state.md` (Rule B — skipped in source mode, where the marker
-  lives in the native execution record) — it moves the invariant "isolation before the first
-  write" from model obedience to executable enforcement.
-  It does NOT enforce the greenfield approval steps: the kickoff menu remains the harness's, not
-  the hook's. Fail-open on any error of the hook itself (always exit 0 when it cannot decide).
+Read [references/hooks.md](references/hooks.md) when offering or installing hooks: the four hooks and their effects,
+the installer flags (`--only`, `--check`, `--remove`), the Codex/Claude specifics, and the
+registration shape.
 
-Only edit settings after confirmation, and respect the granularity of the answer: use
-`node scripts/install-hooks.mjs --platform <host>` when the user accepts all four. If they accept only a subset, use
-`--only <ids>` (`guardrails`, `writegate`, `cadence`, `session-start`, comma-separated) and pass
-the same `--only` to `--check` and `--remove` — never batch-install what was not accepted, and do
-not hand-edit the platform settings for a subset the installer already handles in its canonical
-form. `--only` is additive (it does not drop a hook the user had already accepted), bare `--check`
-is an inventory in which a deliberate partial install is not a failure, and `--check --only <ids>`
-turns into a turnstile that requires exactly those hooks. The installer merges
-`.claude/settings.json` (Claude) or `.codex/hooks.json` (Codex) without overwriting existing
-hooks/permissions and is idempotent. Codex uses a native `apply_patch` matcher and resolves scripts
-from the active Git root, including when the session starts in a subdirectory. Install at the Git
-root with Git and Node on PATH; migrate legacy absolute-path commands by reinstalling only the
-previously accepted hooks. Registration is not host trust or proof
-of dispatch: Codex requires project and definition trust in the host. Explain that step without
-granting or bypassing trust, then observe a harmless invocation before claiming the hook works.
-The export flag `--install-hooks` retains Claude as its default; use the platform installer for Codex.
-
-`PreToolUse` has **two** groups: the writegate also runs on `Bash`, otherwise writes via
-recognized shell writes reach the gate too. This is the Claude Code registration shape:
-
-```json
-{
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/pelizzai-guardrails.mjs\"" },
-          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/pelizzai-writegate.mjs\"" }
-        ]
-      },
-      {
-        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
-        "hooks": [
-          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/pelizzai-writegate.mjs\"" }
-        ]
-      }
-    ]
-  }
-}
-```
-
-Cadence and SessionStart live on their own events (`UserPromptSubmit` and `SessionStart` with
-matcher `startup|resume|clear|compact`).
-
-The `.mjs` hooks and the Node installer are portable across Windows, macOS, and Linux; the `.ps1`
-variants remain as a Windows fallback. Context7 is the preferred technical integration: verify its
+Context7 is the preferred technical integration: verify its
 availability at bootstrap and use it whenever an external stack/API/version matters. If absent,
 recommend configuring it for the platform; current official documentation is the fallback, not
 memory.
@@ -360,7 +336,7 @@ Before declaring the bootstrap done:
 
 ```text
 [ ] the catalog exists and matches the real skills;
-[ ] ledger/profile have no placeholders (`<unset>` fields in *Ratified execution defaults* are valid state — policy not yet ratified —, not a placeholder to fill);
+[ ] ledger/profile have no placeholders (`<unset>` fields in *Ratified execution defaults* are valid state — the user declined or deferred that default —, not a placeholder to fill; the save offer was made, and every saved value came from the user's answer);
 [ ] commands came from real manifests/scripts;
 [ ] skill roots and parity were verified;
 [ ] ephemerals pass git check-ignore;

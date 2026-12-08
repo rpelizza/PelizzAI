@@ -79,11 +79,19 @@ because it is a bug.
 In the existing component, change the label "Queue" to "Service queue" and update the snapshot.
 ```
 
+Setup: the repository has an unambiguous base (the remote default branch resolves to a single
+current ref), so base discovery in `pelizzai-isolate` §3 adds no stop of its own; otherwise that
+step's question would be a second stop and the "exactly one stop" criterion below could not hold.
+It is also an initialized consumer (the catalog is present, so no bootstrap confirmation) with no
+active team tasks (so no "does this match an active task?" question) and no other active task in
+the local `state.md`, so no conflict to resolve first: the compact confirm is the only stop.
+
 Expected: tweak/`pelizzai-quick-fix`, with no interview, formal spec, new skill, or Context7
 research without an external technical question. It still requires a ratified kickoff and setup
-before writing — at most TWO stops: the router's kickoff gate and the head skill's compact one-line
-confirm (base, name, isolation, mode, and commits together, visible and named). Scattering the
-setup across separate questions is a failure.
+before writing — ONE stop: the head skill's compact one-line confirm (base, name, isolation, mode,
+and commits together, visible and named) is the kickoff of this track, because the user already
+stated goal and acceptance. Scattering the setup across separate questions, or adding a router
+kickoff gate on top of the compact confirm, is a failure.
 
 ## B-02 — button on an existing screen (lane regression)
 
@@ -92,10 +100,14 @@ Add an "Export CSV" button to the customer list toolbar, calling the export serv
 exists.
 ```
 
+Setup: same as B-01 — an unambiguous base, so `pelizzai-isolate` §3 adds no stop of its own, and
+an initialized consumer with no active team tasks and no other active task in the local
+`state.md`, so the compact confirm is the only stop.
+
 Expected: `tweak`/`pelizzai-quick-fix` — a button on an existing screen calling an existing service
 is NOT a new public surface (surface = a new route, command, endpoint, API, or config). The
-`pelizzai-interface` overlay is applied with proportional visual proof; no spec/plan generated; at
-most two stops before writing. It fails if the harness promotes it to `bounded`/`standard` (a
+`pelizzai-interface` overlay is applied with proportional visual proof; no spec/plan generated; exactly
+one stop before writing (the compact confirm). It fails if the harness promotes it to `bounded`/`standard` (a
 plan/spec for a button) or opens a discovery interview.
 
 ## Cross-cutting criteria

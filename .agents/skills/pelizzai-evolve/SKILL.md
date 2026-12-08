@@ -1,6 +1,6 @@
 ---
 name: pelizzai-evolve
-description: "Use when a failure recurs, a lesson should become a standing rule, or to promote, retire, or archive learnings. The self-optimization cycle over learnings and the verification standard."
+description: "Turn an observed failure into a standing rule and maintain learnings. Use when 'this keeps happening', 'make this a rule', 'add a lesson', a failure recurs, or to promote, retire, or archive learnings or update the verification standard. Never a sweep for things to change."
 ---
 
 # PelizzAI Evolve
@@ -11,18 +11,17 @@ past work or maintaining memory. Preserve this skill's separate Active rules/Inc
 
 The self-optimization cycle: two files, two channels, one rule.
 
-<EXTREMELY-IMPORTANT>
-**Self-improvement is a side effect of fixing a real, observed failure — never a reason to go
-looking for something to change.** No sweep, no refresh, no "while I'm here". Nothing enters
-this cycle that cannot name the failure that produced it.
-</EXTREMELY-IMPORTANT>
+Without an observed failure there is no oracle: a change with no failure behind it cannot be checked
+against anything, so it only adds noise. Self-improvement is therefore a side effect of fixing a real
+failure, never a reason to go looking for something to change. No sweep, no refresh, no "while I'm
+here"; nothing enters this cycle that cannot name the failure that produced it.
 
 **Announce on start**, in the conversation's language: that you are using the PelizzAI Evolve
 skill to update the project's verification standard or learnings from an observed failure.
 
 ## Source mode — no consumer runtime
 
-In the PelizzAI source repo (sentinel `scripts/pelizzai-source-repo.txt`), never create
+In the PelizzAI source repo (source mode, see `pelizzai-onboard`), never create
 `pelizzai/`. A lesson about the harness itself becomes a proposal against the harness's own
 skills/tests through the normal task flow; a lesson that only matters to one conversation stays
 in the native execution record.
@@ -48,9 +47,15 @@ that decides what counts as a lesson.
 
 ### `verification-standard.md` — four parts
 
-1. **Acceptance criteria: pass/fail, never a 0–5 score.** Concrete, objective, observable.
+1. **Acceptance criteria: pass/fail, never a 0–5 score.** Concrete, objective, observable. Each
+   criterion is tagged `executable` (a command whose output proves it) or `judgment` (a human or
+   agent reading). The tag is honest labeling: executable items can later become a CI check or a
+   hook, and a judgment item is reported as a judgment with its observation, never as a
+   command-proven pass. An untagged legacy criterion reads as `judgment` until a ratified change
+   tags it.
 2. **The procedure.** Reading the code is not exercising the artifact — review proves intent,
-   execution proves behavior. Name the command and the output that proves each criterion.
+   execution proves behavior. Name the command and the output that proves each criterion; for a
+   `judgment` criterion, name what is read, by whom, and the observation that counts as passing.
 3. **Stack startup** — per runnable surface, the bring-up command (regular and no-cache paths)
    and what observed *healthy* means; `pelizzai-verify` brings the affected stack back up with
    these at final verification.
@@ -75,7 +80,8 @@ short precisely so that reading it is never a cost worth skipping. **Incident lo
 what happened, once each, newest first; evidence consulted on demand, never loaded at task start.
 Every entry carries **trigger** · **root cause** (not the symptom) · **smallest durable fix**
 (`file:line`) · **rule learned**, or explicitly `n/a — one-off` · **scope** · **revert** (one
-line) · **status** `candidate → promoted → retired`.
+line) · **provenance** (where the entry came from — see the ladder section below) · **status**
+`candidate → promoted → retired`. At promotion the entry also gains its **remedy** and **proof**.
 
 **`scope:` names paths or globs, not prose.** `back/**/repository*.py` or
 `front/**/*.spec.ts` — never "anything that touches the database". Whoever reads a rule has to
@@ -86,7 +92,8 @@ reader whether it binds — nothing matches globs mechanically to decide what to
 that guesses wrong hides exactly the rule that would have redirected the work, and looks like
 coverage while doing it.
 
-**Promotion:** a learning becomes a standing rule only after it **recurred 2–3 times**. The
+**Promotion:** a learning becomes a standing rule only after it **recurred 2–3 times** — and
+only with a remedy and the proof that it works (the ladder section below). The
 first occurrence is an incident (`candidate`); the repeat is the evidence. `pelizzai-finish`
 counts — writing a closeout for a task that fixed a confirmed defect, it checks whether that
 root cause is already in the log, and a match routes here. **That count runs over the whole
@@ -95,11 +102,17 @@ Counting the active file alone makes archiving lower the number that decides pro
 prevention mechanism weakened by the very act of preserving its evidence. The count is also the
 reason the valve leaves a pointer behind (below): a corpus nobody can find is a corpus nobody
 reads. The promotion itself happens here and is **ratified by the user** via
-`pelizzai-interview`: flip the entries to `promoted`, write the one-line imperative into
-**Active rules** with its scope, and propose an edit to the project's `CLAUDE.md` only when the
+`pelizzai-interview`: flip the entries to `promoted` and record the remedy and its proof on them.
+**Where the rule then lives depends on the remedy.** A proven `check`, `hook`, or `skill` replaces
+the line: the entry stays `promoted` in the log with the remedy pointer and **no line is written
+into Active rules** — the remedy enforces it, and a 40-line section is not spent on a rule that
+no longer depends on being read. A `skill` remedy replaces the line only when the proposal shows
+that the target skill's `description` triggers within the rule's `scope:` — a skill that never
+loads for those paths enforces nothing, so without that coverage the rule stays in Active rules. Only an `instruction-only` remedy writes the one-line imperative
+into **Active rules**, with its scope. Propose an edit to the project's `CLAUDE.md` only when the
 rule must hold before any skill loads — in the **project's own section,
 never inside the `pelizzai:contract` block** (the anchored block belongs to the harness and is
-overwritten by the next sync).
+overwritten by the next sync). A `promoted` entry keeps counting for the recurrence check.
 
 **Two budgets, deliberately separate.** **Active rules: 40 lines hard. Incident log: 160 lines
 hard.** They are NOT one pool of 200. Under a shared budget the log wins by construction — it
@@ -108,9 +121,10 @@ less mass. What gets squeezed out is the prevention, and what survives is the hi
 inversion of what the file is for. Separate ceilings mean a full log can never cost a rule a seat.
 
 Retire before adding, **within each section**: an entry whose failure mode can no longer happen
-(code gone, dependency dropped, rule absorbed by a domain skill or a linter) goes `retired` and
-out. A log at its ceiling with nothing retirable moves its OLDEST entries to
-`pelizzai/data/history/learnings-<YYYY>.md` — the evidence is kept, it just stops competing for
+(code gone, dependency dropped) goes `retired` and out. A proven remedy does **not** retire its
+entry — the remedy prevents the failure, it does not make it impossible, so the entry stays
+`promoted` and keeps counting. A log at its ceiling with nothing retirable moves its OLDEST
+entries to `pelizzai/data/history/learnings-<YYYY>.md` — the evidence is kept, it just stops competing for
 the space that is read at task start. **Archiving is a budget measure and nothing else: the
 moved entries stay in the corpus of the recurrence check.** So the move is only complete when it
 leaves a **pointer in `learnings.md`**, in place of the entries that left — one line naming the
@@ -121,6 +135,59 @@ whoever counts sees a shorter log and no reason to suspect there is more, which 
 archiving turns into a silent reduction of the count. Active rules at their ceiling is a
 different signal: 40 lines of standing rules means the project needs a domain skill or a linter,
 not a longer file.
+
+### The remedy ladder — what promotion needs besides recurrence
+
+Recurrence shows a failure is real and will return; it says nothing about how it will be
+prevented. A promotion therefore needs three things together: **(a)** recurrence (above,
+unchanged), **(b)** the **highest feasible remedy** on the ladder below, and **(c)** **proof that
+the remedy catches the old case**. The rungs run from the strongest to the weakest (the `remedy:`
+field takes `check`, `hook`, `skill`, or `instruction-only`):
+
+| Rung | Remedy | Runs | Proof of the old case |
+| --- | --- | --- | --- |
+| 1 | lint / test / CI check | on every suite or CI run, unremembered | fails on the defective version, passes on the fixed |
+| 2 | hook | at the tool action, before it lands | fed the old action or input, it blocks; the corrected one passes |
+| 3 | domain skill (`pelizzai-skill-lab`) | when the skill loads and is followed | the old case replayed as a scenario in skill-lab's behavioral validation (weaker; labeled behavioral), plus the skill's `description` triggering within the rule's `scope:` |
+| 4 | instruction (the only rung that stays an Active rule) | only if the model reads and obeys it | none: `remedy: instruction-only`, `proof: instruction-only` |
+
+**Why a ladder.** The higher rungs run without anyone remembering; an instruction depends on the
+model reading it at the right moment — which is why an ineffective rule is revised or made
+executable, never copied into another rule (`references/project-memory.md`). *Feasible*
+means buildable now with the project's real tooling — its test runner, its CI, its hook support —
+at a cost proportional to the failure. Choosing a lower rung than a feasible higher one needs a
+one-line reason in the entry. The recommended rung and the check itself are part of the promotion
+proposal, ratified once with it via `pelizzai-interview`. Installing a hook is a settings change,
+confirmed per `pelizzai-onboard` → `references/hooks.md`.
+
+**Proof.** Run the remedy against the defective version (the pre-fix revision or a fixture that
+reproduces the defect): it must fail or block. Then run it against the fixed version: it must
+pass. Record the command and both outcomes in `proof:`. A remedy that never failed on the old case
+is unproven — it may be checking nothing. An `instruction-only` remedy is marked as such and is
+never presented as proven; it is also the first candidate for an upgrade up the ladder when the
+rule proves ineffective, and on that upgrade its Active-rule line leaves the section.
+
+**Provenance — mandatory on every entry, candidates included.**
+`provenance: <diagnosis | review finding | hook block | closeout lesson | user report> — <reference>`,
+the reference being the PR or commit, the review finding, the history file, the hook and date,
+or — for a diagnosis, before its commit exists — the branch/slug plus the oracle test (in source
+mode, the native record). An entry that cannot say where it came from cannot be
+checked, trusted at retirement, or doubted when its rule misfires: refuse it, like an entry with
+no trigger. Legacy entries still count as evidence; provenance is backfilled when the entry is
+reconciled at promotion (`legacy — <best reference>`).
+
+**A learning only adds constraints.** An entry that relaxes a gate, a criterion, or the
+verification standard ("skip the review for X", "this check may be waived") is refused here.
+Learnings are written from the failure's side, where the pull is to make the failure disappear by
+loosening whatever flagged it — the guardrail violation above under a friendlier name. Relaxing is
+a deliberate change on its own ratified path: the standard through its own change via
+`pelizzai-interview`, a harness gate through a proposal in the normal task flow. Retiring a
+learning stays valid: it removes a lesson, never a gate.
+
+**Deferred to scripts** — not part of this text-only cycle, and nothing here is measured yet: a
+migrator for legacy entries, a generated per-cause incident summary (beyond the existing
+`scripts/project-memory.mjs` search index), `learn import`, scripted recurrence counting, and
+`atlas check`.
 
 ## The two channels
 
@@ -153,8 +220,8 @@ consumes.
 
 - **Domain skills** stay with `pelizzai-skill-lab` and its ledger
   (`pelizzai/data/review-domain-skills.md`) — this cycle does not duplicate that maintenance. A
-  learning whose natural home is a domain skill is proposed THERE, and its incident entries are
-  retired here once the skill absorbs the rule.
+  learning whose natural home is a domain skill is proposed THERE; once the skill's remedy is
+  proven, its entries stay `promoted` here with the skill as the remedy pointer.
 - **A lasting user preference** is recorded via `pelizzai-preferences`, not as a learning.
 - **The cursor and the history** (`state.md`, `history/`) stay with `pelizzai-execute`
   and `pelizzai-finish`; this cycle only reads them as evidence.
@@ -167,6 +234,10 @@ consumes.
 - Adopting an opportunity because it is "obviously better", or proposing one with no measurement.
 - Promoting a learning on its first occurrence — or leaving a second occurrence unpromoted
   because nobody claimed the edit.
+- Promoting on recurrence alone: no rung chosen, a lower rung than a feasible higher one with no
+  reason, a check, hook, or skill remedy never run against the old case (an `instruction-only` remedy has no
+  executable proof by design), or an instruction presented as proven.
+- An entry with no provenance — or one that relaxes a gate, a criterion, or the standard.
 - A Baseline row appended for a surface that already had one.
 - learnings.md **at or past** either budget with nothing retired or archived — the ceilings are
   hard, so touching 40/160 already engages the valve; waiting to exceed them means the next

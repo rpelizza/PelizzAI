@@ -204,9 +204,10 @@ The two gates that share the word "kickoff" are distinct on purpose. **GATE 1** 
 written later, at **GATE 3** — the post-plan setup gate — after the structural decisions are
 answered one question at a time: isolation (branch or worktree), execution mode (inline ·
 subagents · `team`, filtered by demonstrated capabilities), commit strategy (granular by default;
-`squash-final` only on explicit request), and the executor's model tier. On the short routes
-(tweak, bug) the same decisions collapse into a compact one-line confirm — still answered, never
-defaulted.
+`squash-final` only on explicit request), and the model and effort of each role the task
+dispatches (implementer, reviewers, research, diagnosis — one question per role, with a
+recommendation). On the short routes (tweak, bug, spike) the same decisions collapse into a
+compact one-line confirm — still answered, never defaulted.
 
 In **Codex**, required decisions use numbered options in the chat and end the turn. The harness
 waits for the user's answer; a dismissed selector, silence, elapsed time, or an unrelated reply
@@ -239,11 +240,18 @@ flowchart TD
     OK -- "yes" --> NEXT["next task"]
 ```
 
-Three things deserve highlighting here:
+Four things deserve highlighting here:
 
 **The blind lens.** The spec reviewer never reads the implementer's report — only the diff and the
 spec. That way it does not inherit the framing of whoever wrote the code. The report is read by the
 other lens, whose duty is precisely to **audit the claims**, not trust them.
+
+**Review depth follows signals.** Boundaries/concurrency and data/migration checklists are pasted into
+the reviewer prompt only when the diff shows their signal (interface and security point to their
+overlays). After a fix round the same reviewer re-reviews the fix delta as new code and hunts the
+same defect in sibling code; a Critical leaves the list only by a confirmed fix or your answer. The
+final review also reads the spec, plan, and docs changed in the range and checks their pointers.
+The fix-round count is written to the cursor, so it survives compaction.
 
 **The briefing is self-sufficient.** The member never reads the plan file: it receives the task
 text pasted, the area's domain skills, the overlay gates pasted (registering names in the state is
@@ -358,9 +366,12 @@ investigation and review can still use subagents. Team implementation additional
 actual coordination tools. Context inheritance, agent lifetime and messaging are checked against
 the session's API. A review with inherited author context is not described as blind.
 
-Ratified structural decisions can become **project policy** in `pelizzai/profile.md` and
-pre-select future recommendations. They do not auto-confirm a new task, barring your explicit
-delegation. `destination` is never inherited: push, PR, and publication are confirmed per task.
+Ratified structural decisions can become **project policy** in `pelizzai/profile.md`:
+onboarding offers to save them (isolation, mode, commits, model and effort per role), and the setup
+gate offers again after you answer. With defaults saved, the gate is one line listing them all —
+confirm it or name the item to change; it never auto-confirms a new task unless you explicitly delegate applying the policy, and the plan's technical
+decisions are still re-presented first. `destination` is never inherited: push, PR, and publication
+are confirmed per task. In this source repo there is no profile, so nothing is saved.
 
 ---
 
@@ -402,7 +413,8 @@ gap, not stubbornness.
 - `pelizzai-quick-fix` — a local, reversible change with no new rule, contract, or surface.
 - `pelizzai-review` — read-only review of a diff, working tree, branch, or PR.
 - `pelizzai-architecture` — codebase-wide review by friction and evidence, with no
-  writes.
+  writes; `pelizzai-finish` offers it once, before the destination (the review itself runs after
+  it), when a `standard` or `exploratory` delivery touched three or more top-level modules.
 - `pelizzai-experiment` — a disposable prototype that answers ONE feasibility question; the
   output is the answer, not code you keep.
 - If a tweak reveals new design, contract, or risk, the router reclassifies before continuing.
@@ -422,12 +434,19 @@ where executable behavior exists, and does not become theater for Markdown or co
 | UI, responsiveness, visual interaction | visual + functional | app running, states and viewports, frontend-overlay QA |
 | docs, prompts, policies, static artifact | static / scenario | lint, render, link/schema/grep, or a consumption scenario |
 
+A task that changes behavior carries Given/When/Then scenarios in the plan; each one becomes a line of the reviewer's checklist. Each task also has a Definition of Ready (checked
+before it is dispatched) and a Definition of Done (checked by the review): a behavioral scenario has
+the proof its strategy demands (an observed RED and green under TDD, the recorded visual or static proof otherwise), the project's own CI static checks passing on the touched files,
+no new TODO, debug output, or dead code, and both review verdicts approved.
+
 Each task receives a fresh briefing with constraints, domain skills, overlays, and expected
 evidence. The per-task review uses the entire working tree — staged, unstaged, and untracked. The
-final review uses the `base-sha..HEAD` range, with **the model you chose — never a smaller one —
-and the highest effort your platform allows**: the harness elevates the reasoning of any model,
-the math of which model to use is yours, and process depth is proportional to risk — never lowered
-to compensate for a smaller model.
+final review uses the `base-sha..HEAD` range. The harness recommends **the model you chose and the
+highest effort your platform allows** for every role that judges, and says why; the choice per role
+is yours and is honored. The harness elevates the reasoning of any model, and process depth is
+proportional to risk — never lowered to compensate for a smaller model. Each dispatch records what
+it requested (`requested: <model>/<effort>`) and, only when the platform's return identifies the
+model actually used, `confirmed: <model>`; otherwise the record says `requested, unconfirmed`.
 
 ---
 
@@ -439,7 +458,7 @@ flowchart LR
     T --> R["review"]
     R --> V["Verification"]
     V --> S["validated-head<br/>SHA of the approved content"]
-    S --> M["one metadata-only commit<br/>state.md + history/ → delivered"]
+    S --> M["one metadata-only commit<br/>history/ → delivered"]
     M --> X["destination confirmed"]
     X --> DN["done observed later,<br/>against Git"]
 ```
@@ -456,6 +475,12 @@ flowchart LR
    to readiness; a touched `.env` or build input recreates the stack without cache) → the **final
    review** of `base-sha..candidate-head` by an independent reviewer → the **checklist**, plan
    and spec re-read requirement by requirement → **`pelizzai-verify`** with the fresh evidence.
+   The final review returns three verdicts — spec, quality, and **security** — and the security
+   one is always present: it lists the surfaces the range touches, runs only the scanners the
+   project already has (a category with none is declared unverified), and blocks on Critical/High
+   findings. A blocking finding is resolved by a fix, which reopens the cycle, or by a risk you
+   accept explicitly in chat, recorded with an expiry date (`pelizzai/data/risk-register.md`); an
+   expired acceptance blocks again.
 4. Any fix along the way — security, UI, or docs included — **invalidates the candidate**: the
    fix is committed, the flow returns to step 1, and the final review reopens.
 
@@ -465,10 +490,24 @@ validated content commit.
 `pelizzai-finish` requires `HEAD == validated-head` — **what you receive is exactly what was
 reviewed**. Before sealing, it runs one last coverage net: the real diff is crossed against the
 overlays that ran, and an uncovered surface generates a single offer (accepting it drops the seal
-and reruns the validation — never a patch after the seal). It then creates a single metadata-only
-commit to seal the task in `phase: delivered` and record `confirm:`, the observable condition that
-will become `done`. In that seal, the task's intact block migrates to `pelizzai/data/history/` and
-the cursor returns to template size.
+and reruns the validation — never a patch after the seal). It then seals the task in
+`phase: delivered` and records `confirm:` — the observable condition that will become `done` — in
+the local cursor, and creates a single metadata-only commit with the history file (plus any
+knowledge files you ratified at closeout). In that seal, the task's intact block migrates to
+`pelizzai/data/history/` and the cursor returns to template size. The cursor itself is never
+committed: it is local per dev and git-ignored.
+
+Around that seal, three more checks run. An expired risk acceptance sends the task back to final
+validation before the destination is offered. For a `standard` or `exploratory` delivery that
+touched three or more top-level modules, the harness offers once a read-only architecture review,
+which runs after the destination and never reopens the seal. In a worktree, the cursor and the git-ignored `reports/` files its history block links are copied
+back to the main checkout at closeout, before any removal, and the worktree removal is offered only once the delivery
+counts as integrated. In a consumer, the delivery's `history/` file must be present in the fetched
+base and proven to be this delivery's, with the same blob or naming its `validated-head`. Branch
+ancestry and a merged PR are how it usually gets there, not substitutes, and the next task's branch
+carries it, so the later `done` observation keeps it. With no remote for the base, the local base
+branch is the proof for both. With a remote and a local merge not pushed yet, the local base allows
+the removal, but `done` waits until the merge reaches `origin/<base>`. In source mode, `validated-head` contained in the base or the PR merged counts. The harness never deletes the branch.
 
 `done` is never declared at closeout: it is **observed** at the opening of the next task or on
 resumption, by checking `confirm:` against Git. If the observation fails — a PR closed without a
@@ -500,6 +539,7 @@ pelizzai/
     ├── verification-standard.md  acceptance bar, stack startup, baselines      (versioned)
     ├── review-domain-skills.md   maintenance ledger for the domain skills      (versioned)
     ├── history/                  intact block migrated at the delivered seal   (versioned)
+    ├── tasks/                    shared active task records + events           (versioned, team mode only)
     ├── .cadence-state.json       local counter for the cadence hook            (ignored)
     ├── handoffs/                 task briefs and review packages               (ignored)
     ├── mockups/                  visual companion screens                      (ignored)
@@ -507,7 +547,12 @@ pelizzai/
 ```
 
 `state.md` is a **cursor, not a stamp file**: the discovery, spec, domain skills, and plan
-approvals live in the plan header, with dates — not in the cursor. Main fields:
+approvals live in the plan header, with dates — not in the cursor. It is also **never staged or
+committed**: progress, `phase: delivered`, and `confirm:` are plain local writes. When a task runs in
+a worktree, the harness copies the local cursor into the worktree when it creates it, uses that copy
+while the worktree exists, and copies it back to the main checkout before removing the worktree —
+`state.md` stays local per dev even in `team` mode, where cross-clone coordination lives under
+`pelizzai/data/tasks/`. Main fields:
 
 | Field | Use |
 | --- | --- |
@@ -518,12 +563,74 @@ approvals live in the plan header, with dates — not in the cursor. Main fields
 | `confirm` | observable condition that becomes `done` — observed against Git |
 | `kickoff` | `pending` until the post-plan setup gate (or the compact confirm) ratifies it |
 | `isolation` · `execution-mode` · `commit-strategy` | born `pending`; never become a silent default |
+| `role-models` | model/effort per dispatched role, born `pending`; every dispatch reads it |
 | `effect` · `lane` · `overlays` · `audience` | derived by the router; modulate depth and language |
 | `spec` · `plan` · `project` | path of the artifact or a dated explicit waiver |
 
 Below the cursor sit only `## Progress` (one line per task; a long report goes to `data/reports/`
 and the link stays) and `## History` (durable index). On resumption, all of it is checked against
-Git; dangerous divergence goes to `pelizzai-resume`.
+Git; dangerous divergence goes to `pelizzai-resume`. After a compaction, `pelizzai-continuity`
+prints a short resume block (task, phase, last step, next step) read from the cursor and Git
+before any action, and a step the record shows as done is never re-run without fresh evidence. A
+missing cursor is rebuilt by `pelizzai-resume` from Git, the plan/spec header, and
+`data/history/`, and a lagging one is merged, never replaced; a ratification is carried over only when an artifact records it, never inferred.
+
+### Human collaboration (`solo` vs. `team`)
+
+Consumer projects default to `collaboration-mode: solo` in `pelizzai/profile.md` (absent also reads
+as `solo`): zero extra files and zero extra steps. When multiple developers work in separate clones,
+the user can explicitly switch `collaboration-mode` to `team` (distinct from `pelizzai-team`, which
+coordinates **agent teams** on a single task). Source mode never creates `pelizzai/` or task
+records.
+
+In `collaboration-mode: team`:
+
+- **Shared task records (`pelizzai/data/tasks/<slug>/`):** versioned on the task branch alongside
+  the local, git-ignored `state.md`. Each active task has fixed metadata (`task.md`) plus
+  an append-only history of immutable `claim`, `phase`, `blocked`, and `handoff` events. Each new
+  event gets a UUID in its filename. Existing events remain readable under their original names.
+- **Git board lookup and double-claim warnings:** for a request that changes something — and
+  whenever you ask for the board ("who is working on what") — the harness runs a read-only Git
+  lookup over remote branches (`git fetch` + remote refs under `pelizzai/data/tasks/`). Other
+  read-only questions skip the lookup. When opening work, it shows the board and, if there are
+  active tasks, asks once whether your request matches one. Once the branch name is known, it checks
+  whether another remote branch already claims the same `<slug>`. If so, it shows the owner or
+  competing handoffs, the branch, and recent activity, and asks how to proceed. Pushing early after
+  a claim or handoff is recommended and confirmed per task, but only with `commit-strategy:
+  granular`. With `squash-final` and no earlier push the task never appears on the board
+  (closeout removes its record before the final push), so choose `granular` when others need to see
+  it; a handoff that needs a push (another clone) asks you to switch the task to `granular` first,
+  and if you decline, the task stays with the current owner until delivery.
+- **Structured handoffs and teammate resumption:** a `handoff` event records `from`/`to`, SHAs,
+  phase, pointers to ratified decisions, open items marked `decide: human`, secret-free off-Git
+  state, and the first resume command. Git ancestry determines which handoff supersedes an earlier
+  one. When history leaves several candidates — whoever they are addressed to — the board shows
+  them all and nobody takes over until you choose; your choice is recorded as a `claim` naming the
+  chosen handoff so it is not asked again. The settled handoff qualifies for the person resuming
+  only if no later `claim` supersedes it and its `to` is that person or `unassigned`; the
+  `chosen-handoff` claim does not supersede it for its own author, but does for anyone else. An active
+  task owned by someone else without a qualifying handoff is never taken over: the harness
+  reports the owner, branch, and latest event, writes nothing, and waits for the owner to publish
+  a handoff. The current owner is never made to wait: they continue their own task and may
+  rebuild the cursor. In another clone, `pelizzai-resume` uses the selected handoff to reconstruct
+  local `state.md` inheriting task decisions without re-asking (a cursor of the same task that
+  already exists is kept and only proven fields are merged), and confirms only machine/account-local
+  items (`isolation`, `execution-mode`, and `role-models`). It proposes the handoff's
+  `first-resume-command` and pending items only after comparing them with the work done since
+  the handoff's `head-sha`, offering what is not yet done. Taking over a handoff addressed to `unassigned`
+  requires a new `claim` naming the new owner: resume first runs `git fetch` to see whether a
+  claim already exists on the remote, then recommends publishing yours right away (the push stays
+  your per-task decision, and declining gets a single duplicate-work warning). With a named
+  recipient the claim is optional, except after you chose among several handoffs.
+- **Spikes stay off the board:** in `team` mode a spike creates no `task.md` and no `claim`; if it
+  becomes implementation, the new task starts with both in its first commit.
+- **Closeout cleanup:** `pelizzai-finish` consolidates owner and handoff summary into
+  `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` (`-2`, `-3`, … on a name collision) and removes `pelizzai/data/tasks/<slug>/` in the
+  same closure metadata commit, so `tasks/` holds only active work and new branches never inherit
+  delivered task folders.
+
+The full contract lives in
+[`.claude/skills/pelizzai-continuity/references/team-record.md`](.claude/skills/pelizzai-continuity/references/team-record.md).
 
 ### The project's learned memory
 
@@ -532,14 +639,23 @@ Two knowledge files close the loop between what a delivery taught and what the n
 - **`learnings.md`** — Active rules (a hard 40-line budget) and an incident log. The rules are
   read where they change behavior: pasted into every execution briefing, read by the planner
   before choosing approaches, by reviewers when instructed, by `pelizzai-verify` before judging,
-  by quick-fix before the change, and by diagnose on entry. Promotion to an Active rule requires
-  a failure that **recurred 2–3 times** and your ratification — one bad day does not legislate.
+  by quick-fix before the change, and by diagnose on entry. Promotion requires
+  a failure that **recurred 2–3 times**, a remedy on the ladder (check, hook, domain skill, and
+  only then an instruction) with proof that it catches the old case — or an explicit
+  `instruction-only` mark — and your ratification; one bad day does not legislate. A proven
+  remedy replaces the Active-rule line (the entry stays `promoted`, and keeps counting; a domain
+  skill counts only when its description triggers within the rule's `scope:`); only
+  `instruction-only` rules occupy the 40-line section. Every entry
+  records its provenance, and a learning only adds constraints: one that relaxes a gate or the
+  standard is refused.
 - **`verification-standard.md`** — the acceptance bar per surface, the stack startup procedure,
   and baselines. It is **read-only during any fix**: when the output fails the standard, the
-  output is corrected — never the standard.
+  output is corrected — never the standard. Each criterion is tagged `executable` (a command
+  proves it) or `judgment` (a reading), so what could become a CI check or hook stays visible.
 
 `pelizzai-evolve` owns the cycle: promotion, retirement, and archiving, always from observed
-failure, never speculation. At closeout, `pelizzai-finish` proposes the write-back
+failure, never speculation. A bug fix proposes its incident entry in the fix's own commit
+(`pelizzai-diagnose`); at closeout, `pelizzai-finish` proposes the write-back
 (recommend-and-ratify) — baseline lines, incidents, and the lessons flagged during execution.
 
 The memory loop also has a retrieval path:
@@ -591,9 +707,9 @@ flowchart TD
     LED["ledger in<br/>data/review-domain-skills.md"] --> NUD{"10 commits<br/>or 10 days?"}
     NUD -- "yes" --> PROP["proposes a review<br/>warns ONCE, never blocks"]
     PROP --> READ["reads the current skill and changes only<br/>what the version or the pattern requires"]
-    READ --> DIFF["shows the diff BEFORE writing"]
+    READ --> DIFF["shows the checked diff BEFORE it is final"]
     DIFF --> APR{"scoped standing authorization<br/>or explicit approval for this diff?"}
-    APR -- "yes" --> W["writes, preserving<br/>your customizations"]
+    APR -- "yes" --> W["commits, preserving<br/>your customizations"]
     APR -- "no" --> SKIP["keeps it as is"]
 ```
 
@@ -604,6 +720,21 @@ suppression after warning.
 
 Proactive maintenance acts **only** on domain skills. The harness skills (`pelizzai-*`) change
 only on explicit request.
+
+Every domain skill follows one body standard: a gate that says when it applies, a table of current
+pattern against legacy, rules with the reason behind them, anti-patterns and an acceptance check.
+Each rule ends with an **origin marker** — `source: <path>#<symbol>` for code or tests,
+`docs: <lib>@<version>` for an external stack, `decision: <ref>` for something you decided — and a
+rule with no locatable source is not written. Code becomes a rule only with your ratification; in a
+new project, rules start as `decision:` and gain a `source:` once code implements them.
+
+A skill is created or changed in the working tree, then checked by an **independent fact check**: a
+clean-context subagent opens each rule's marker and reports supports, does not support, or no
+marker (when delegation is unavailable it runs inline and is labelled "not independent" at the approval gate). Only after your approval does it travel in the commit with its catalog entry and ledger row.
+During a task, the reviewer flags a diff that contradicts a skill's rule; you decide whether to
+update the skill (checked and committed with the task) or leave a pending divergence in the ledger.
+Retiring a skill is always proposed, needs your approval, and is recorded in the ledger with the
+last commit where it existed.
 
 During authorized work, maintenance compares each skill's reviewed SHA and territory with
 changed paths, WIP and lockfiles. It separates code drift, observed usage and source freshness;
@@ -706,7 +837,6 @@ PelizzAI/
 │   ├── project-memory.mjs        project evidence retrieval and optional derived index
 │   ├── vendor/                  pinned YAML parser, license and provenance
 │   ├── test-harness-contracts.ps1  executed fixtures and structural checks (no prose regexes)
-│   ├── measure-hotpath.mjs       hot-path cost report per route (bytes vs. target; reported, not enforced)
 │   ├── validate-skills.mjs       platform-spec validation of the skills (hard errors, no size rules)
 │   ├── pelizzai-source-repo.txt  source mode sentinel (NEVER copy to consumers)
 │   ├── task-brief.ps1|.sh
@@ -765,7 +895,7 @@ open with at most one warning a day.
 Doctrine that is not measured rots — and a check that proves a sentence exists measures nothing.
 The rule for every instrument here: it tests **behavior** (something executes and its exit code
 or output is judged) or **structure** (files or sets are compared), never the presence of a
-phrase. Size is **reported, never enforced**. The suite used to carry ~900 assertions, 574 of
+phrase. The suite used to carry ~900 assertions, 574 of
 them regexes over prose; they passed by construction (each PR added anchors for the phrases it
 had just written), never caught a regression, and taxed every doctrine rewrite with hundreds of
 stale anchors. They are gone.
@@ -801,22 +931,9 @@ stale anchors. They are gone.
   No size rules, no allowance.
 - **Mutation suite** (`tests/mutation`, Ubuntu): plants a defect in a disposable copy of the
   repo — a description that loses its trigger, a skill renamed in its frontmatter but not on
-  disk, a route declaring a file that moved, a head skill linking an unbudgeted reference, a
-  skill missing from the manifest, a deleted managed-block marker — and asserts the named
+  disk, a skill missing from the manifest, a deleted managed-block marker — and asserts the named
   instrument **catches** it. A checker that no mutation can turn red is theater; a mutation whose
   anchor drifted counts as a miss, never a pass.
-- **Drift** (`scripts/measure-hotpath.mjs`): the one size-adjacent failure. A reference linked by
-  a head skill must be budgeted in its route or declared on-demand; a declared file must exist.
-  That is how the hot path grows without anyone measuring it, so it fails the build.
-
-**Reported in CI** (a number, never a red build):
-
-- **Hot-path report** (`scripts/measure-hotpath.mjs` + `scripts/harness-budget.json`): the number
-  that matters is not the corpus on disk — it is what the doctrine mandates reading before the
-  first line of work, including the frontmatter of every skill, permanently resident. Each route
-  prints bytes, ~tokens, and the gap to its `targetBytes`. There is no ceiling: the previous
-  ratchet was raised 94 times across 23 commits and sat with zero slack, which is to say it
-  enforced nothing and taxed every legitimate change.
 
 **Measured outside CI** (they cost tokens and need a real agent credential):
 
@@ -852,7 +969,6 @@ made there is lost on the next sync.
 node scripts/sync-harness.mjs                    # regenerates mirrors and dist/
 node scripts/sync-harness.mjs --check            # validates the sync
 pwsh scripts/test-harness-contracts.ps1          # executed fixtures + structural checks
-node scripts/measure-hotpath.mjs                 # hot-path bytes per route vs. target (report)
 node scripts/validate-skills.mjs                 # platform spec (hard errors)
 node --test tests/reliability/*.test.mjs           # executable regression fixtures
 node tests/mutation/run.mjs                      # do the checkers still catch defects?
@@ -865,8 +981,8 @@ A behavior that a script or hook implements is locked by an executed fixture; a 
 repository's shape is locked by a structural comparison. Doctrine that lives only in prose is not
 locked by the suite at all — it is measured by the trigger tests and the baseline, which are not
 run in CI. Do not add a regex over a SKILL.md to "cover" a doctrine change: it passes the day it is
-written and never fails again. The CI runs the sync core and the wrappers, the skill validation, the hot-path
-report, and the contract suite on Windows, Ubuntu, and macOS; the mutation suite and the
+written and never fails again. The CI runs the sync core and the wrappers, the skill validation,
+and the contract suite on Windows, Ubuntu, and macOS; the mutation suite and the
 committed-`dist/` check run on Ubuntu.
 
 ---

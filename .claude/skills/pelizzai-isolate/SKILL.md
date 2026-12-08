@@ -1,6 +1,6 @@
 ---
 name: pelizzai-isolate
-description: "Use before the first artifact of any task that may commit. Detects the workspace, discovers the real base, and creates the task branch or worktree before anything is written."
+description: "Create the task branch or worktree before anything is written. Use before the first artifact of any task that may commit, or on 'create a branch for this', 'I want a worktree', 'work in isolation'."
 ---
 
 # PelizzAI Isolate
@@ -129,7 +129,7 @@ Algorithm:
 4. Without an unambiguous candidate, show the existing refs and ask for the base. Never create
    `develop` as a harness convention.
 5. With an unambiguous, current candidate, present ref + SHA with a recommendation and ask one
-   question: "Confirm this base?". Wait. In the light tracks (tweak/bug), do not open a separate
+   question: "Confirm this base?". Wait. In the light tracks (tweak/bug/spike), do not open a separate
    question: hand the recommended base (ref + SHA) and the suggested name to the head skill's
    compact confirm, which ratifies everything in a single line; a base without an unambiguous
    candidate (step 4) still stops here. A materially different base is an explicit restart;
@@ -160,7 +160,7 @@ present the local ref's age/limitation and ask for confirmation; do not pretend 
 
 After ratifying the base, derive `<type>/<kebab-slug>` (ASCII, lowercase, up to 50 characters).
 Present the recommended name with the reason and ask a single question: "Confirm this name?". In
-the light tracks (tweak/bug), the recommended name travels in the head skill's compact confirm
+the light tracks (tweak/bug/spike), the recommended name travels in the head skill's compact confirm
 instead of a separate question — the line's "ok" IS the ratification of base + name. Only create
 the branch after an affirmative answer. Never lock in name/base silently. The type comes from the
 real effect:
@@ -174,6 +174,12 @@ real effect:
 | tests only | `test` |
 | tooling/config/deps | `chore`, `build`, or `ci` |
 | performance | `perf` |
+| spike (throwaway probe) | `spike` |
+
+Only when `collaboration-mode: team` is set in `pelizzai/profile.md`: right after deriving
+`<type>/<slug>` and before `git switch -c`, run the exact-slug double-claim warning in
+[team-record.md](../pelizzai-continuity/references/team-record.md) §Double-claim detection (the
+slug does not exist earlier). Skipped in `solo` and source mode.
 
 ## 5. Open the branch before planning
 
@@ -187,20 +193,43 @@ git switch -c <type>/<slug> --no-track <base-ref>
 
 In a consumer, immediately record `project`, `branch`, `base-ref`, `base-sha`,
 `validated-head: <none>`, `isolation: <pending>`, and `worktree-path: <none>`. In source mode,
-return these values to the execution record without creating state. Persistent specs/plans and the
-consumer state are now born on the branch that will later feed the worktree.
+return these values to the execution record without creating state. Persistent specs/plans are now
+born on the branch that will later feed the worktree; the consumer cursor is a local, git-ignored
+file and does not travel with the branch.
 
-For a direct flow without planning, apply the isolation choice right away:
+For a direct flow without planning, create the branch with the command above first, in the current
+working tree: the stamp the previous delivery's reconciliation writes under `pelizzai/data/history/`
+must land on the new branch, and `git switch -c` carries any stamp already in the working tree
+along. Then apply the isolation choice right away:
 
-- Branch: use the command above and record `isolation: branch`.
-- Worktree: `git worktree add -b <branch> <path-outside-the-repo> <base-ref>` and record the path.
+- Branch: record `isolation: branch`; the stamped history file goes into the task's first commit.
+- Worktree: move the branch through the §6 sequence ("Move the existing branch to a worktree"),
+  which checkpoints the stamped history file and requires a clean tree, then record the path and
+  place the cursor in the worktree as described under "Cursor in a worktree" below. Never create
+  the branch with `git worktree add -b`: it would leave the stamp uncommitted on the base branch.
 
 In a consumer, **write** the `state.md` with your file tools and move on — writing is enough. **Do
-not create a metadata-only commit** (`chore: start task <slug>`): the cursor travels in the task's
-first content commit, alongside the exact paths it describes. It is harness metadata, not delivery
-content — if it shows up in Task 1's review package, it is known noise, never a reason for an
-extra commit. In source mode, there is no state and no setup commit; branch/worktree + execution
-record suffice.
+not create a metadata-only commit** (`chore: start task <slug>`): the cursor is local per dev and
+git-ignored, so it is never staged or committed — not in a setup commit, not in Task 1's commit.
+Only when `collaboration-mode: team` is set in `pelizzai/profile.md`, create
+`pelizzai/data/tasks/<slug>/task.md` (in plan tracks with `kickoff` and `commit-strategy` still `pending`, which the post-plan gate
+fills in; in direct tracks with the ratified values, since the branch's first commit creates it) and the initial `claim` event alongside the
+first write on the branch and include them (by exact path, never `git add -A`) in the branch's first
+commit (which commit that is in a direct track: team-record, "Commit and push discipline") — except for a spike, which creates neither and stays off the board (it commits nothing; if
+it becomes implementation, the new task is born with both in its first commit); recommending an
+early push for visibility still requires confirmation (see
+[team-record.md](../pelizzai-continuity/references/team-record.md)). In `solo` mode (or when
+`collaboration-mode` is absent) and in source mode, skip task records completely — in source mode
+there is no state and no setup commit; branch/worktree + execution record suffice.
+
+**Cursor in a worktree.** The
+git-ignored cursor does not exist in a freshly created worktree, so right after creating one:
+record `isolation: worktree` and `worktree-path` in the cursor of the main checkout, then
+**copy** that file to `pelizzai/data/state.md` inside the worktree (create `pelizzai/data/` there
+if it is absent). From then on the copy inside the worktree is the live cursor — the one the hooks
+and the task cycle read and advance, because they run from the worktree. `pelizzai-finish` §4
+copies it back to the main checkout before removing the worktree. Both copies are plain files:
+nothing here is staged or committed.
 
 ## 6. Apply the chosen isolation after the plan
 
@@ -212,19 +241,30 @@ here.
 
 Confirm that `git branch --show-current` is the recorded branch and, in a consumer, record
 `isolation: branch` plus the gate decisions. Before Task 1, checkpoint the intentional
-planning/state artifacts with exact paths and require a clean working tree. In source mode,
+planning artifacts with exact paths — including the `pelizzai/data/history/` file that the
+reconciliation of the previous delivery stamped, when there is one (a stamp parked by a spike is copied back first — `pelizzai-execute` →
+`references/delivery-seal.md`), and (only when
+`collaboration-mode: team`) `pelizzai/data/tasks/<slug>/task.md` + its initial `claim` event, and
+`pelizzai/profile.md` when the user accepted the gate's offer to save defaults — and
+require a clean working tree. When no checkpoint happens, a saved `profile.md` is the one expected
+pending change and travels in the first content commit by exact path (setup-gate, "Offer to save").
+The post-plan gate's `task.md` update is Task 1's own change (setup-gate, "Record"). In source mode,
 checkpoint only a persistent plan the user explicitly asked for; a native plan generates no file.
 Do not recreate the branch or recompute the base.
 
 ### Move the existing branch to a worktree
 
 1. On the task branch, checkpoint **only when there are** intentional persistent planning
-   artifacts (`plan`, spec/ADR and, in a consumer, `state.md`). Use exact paths; never
-   `git add -A`. A native plan in source mode creates no empty commit.
+   artifacts (`plan`, spec/ADR, the `pelizzai/data/history/` file stamped by the previous
+   delivery's reconciliation when there is one, and — only when `collaboration-mode: team` —
+   `pelizzai/data/tasks/<slug>/task.md` + its initial `claim` event, and `pelizzai/profile.md`
+   when the gate's save offer was accepted). The cursor is not one of them: it is git-ignored
+   and never staged. Use exact paths; never `git add -A`. A native plan in source mode creates no empty commit.
 2. If there are artifacts, inspect `git diff --cached` and create the commit. If the user does not
    authorize that checkpoint, keep `isolation: branch`; uncommitted changes do not cross
    worktrees. With or without a new commit, capture `checkpoint-sha = git rev-parse HEAD`.
-3. Require an empty `git status --porcelain`. A strange or third-party change triggers a
+3. Require an empty `git status --porcelain` (the stamped history file was checkpointed in step 1,
+   so it is not a leftover). A strange or third-party change triggers a
    handoff/human decision; do not auto-stash.
 4. Free the branch in the main working tree:
    - existing local base: `git switch <local-base-name>`;
@@ -239,9 +279,11 @@ git worktree add <path-outside-the-repo> <type>/<slug>
 
 6. Inside it, confirm the branch, `HEAD == checkpoint-sha`, and the presence of the persistent
    artifacts, when they exist.
-7. In a consumer, record `isolation: worktree` and `worktree-path` in the `state.md` inside the
-   worktree — no metadata commit; that touch goes into the first content commit. Before Task 1,
-   require that nothing besides it is dirty. In source mode, update only the native execution
+7. In a consumer, record `isolation: worktree` and `worktree-path` in the cursor of the main
+   checkout — together with the gate decisions (`kickoff: ratified`, `execution-mode`,
+   `commit-strategy`, `role-models`), which are written BEFORE the copy — and then copy it into
+   the worktree (see "Cursor in a worktree" in §5); every later write goes to the worktree's copy.
+   No commit of any kind. Before Task 1, require a clean working tree inside the worktree. In source mode, update only the native execution
    record; do not create state.
 
 The path stays outside the repository tree. If the environment blocks the creation, report it and
@@ -278,7 +320,7 @@ divergence calls `pelizzai-resume`, not heuristics.
 - Imposing/creating develop because "it's the convention".
 - `git pull` without an explicit remote/ref, or pull on a detached HEAD.
 - Writing the spec/plan on the base and only then creating an empty branch/worktree from the base.
-- Creating the post-plan worktree with `-b` from the base, losing the planning branch.
+- Creating a worktree with `-b` from the base — post-plan (losing the planning branch) or in a direct flow (leaving the reconciliation stamp uncommitted on the base).
 - Recomputing base-sha at closeout; it is a snapshot of the start.
 - Skipping workspace detection, or closing the affected project set alone without confirming.
 - Scattering a `pelizzai/` per package instead of keeping it at the workspace root.
@@ -290,7 +332,7 @@ divergence calls `pelizzai-resume`, not heuristics.
 ## Integration
 
 **Called by:** the router before discovery/spec/plan; `pelizzai-execute` at the
-post-plan gate; debugging/quick-fix before writing code.
+post-plan gate; `pelizzai-diagnose` and `pelizzai-quick-fix` before writing code.
 
 **Combines with:** `pelizzai-execute`, `pelizzai-resume`, `pelizzai-finish`, and
 `pelizzai-onboard`.

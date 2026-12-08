@@ -1,6 +1,6 @@
 ---
 name: pelizzai-architecture
-description: "Read-only head skill for a proactive, codebase-wide architecture and debt review. Use periodically (every few days of intense work) or on request. Returns prioritized candidates; writes nothing."
+description: "Review the architecture for observable cost. Use on 'review the architecture', 'where is the tech debt', 'what is worth refactoring', or when `pelizzai-finish` offers it after a concrete signal (a `standard` or `exploratory` delivery whose diff touched three or more top-level modules) — never on a schedule. Read-only: returns prioritized candidates and writes nothing. Not for designing one module — that is pelizzai-module-design."
 ---
 
 # PelizzAI Architecture
@@ -26,18 +26,20 @@ The default mode is `read-only`:
 
 If the user asks for a persistent artifact or chooses to implement a candidate, return to the router,
 reclassify to `write-local`, and go through `pelizzai-isolate` **before** the first write.
-A consumer uses the harness paths; source mode uses the repo's native paths and never creates `pelizzai/`.
+In a consumer, persistent artifacts (ADRs, out-of-scope records) go under `pelizzai/`; in source mode they go to the repo's native documentation, and `pelizzai/` is never created.
 
 ## Scope
 
 Architecture degrades silently: each task looks at its own diff and nobody looks at the whole. That
-is why the trigger is not just the user's request — it is also **cadence**: every few days of
-intense work on the project, the harness offers this review. Offering is proactive; running and implementing
-remain the user's choice.
+is why the trigger is not just the user's request: `pelizzai-finish` also offers this review once,
+at closeout, when the delivery came through lane `standard` or `exploratory` and its closed diff
+touches three or more top-level modules or packages — the one signal the harness can observe, and
+the only one it evaluates (never in tweak, bug, or spike). There is no fixed schedule. Offering is
+proactive; running and implementing remain the user's choice.
 
 Use for:
 
-- broad periodic review of architecture/debt/seams;
+- broad review of architecture/debt/seams;
 - recurring friction backed by real bugs, changes, or navigation;
 - a missing seam that blocked a useful regression test.
 
@@ -46,7 +48,7 @@ Do not use for:
 - an active bug (`pelizzai-diagnose`);
 - review of a diff, working tree, branch, or PR (`pelizzai-review`);
 - implementing an already-decided refactor (router lane/plan);
-- interrupting a task in progress: the periodic offer waits for the task to close.
+- interrupting a task in progress: the offer waits for the task to close.
 
 ## Adaptive process
 

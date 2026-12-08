@@ -1,6 +1,6 @@
 ---
 name: pelizzai-skill-lab
-description: "Creates, edits, validates, and maintains skills, the authoring engine for a project's domain skills. Use at bootstrap via pelizzai-onboard, on maintenance cadence, or when the user asks for a skill."
+description: "Create, edit, validate, and maintain skills — the authoring engine for a project's domain skills. Use for 'create a skill', 'turn this into a skill', 'update skill X', 'review the project's skills', at bootstrap via pelizzai-onboard, or on maintenance cadence."
 ---
 
 # PelizzAI Skill Lab
@@ -18,6 +18,8 @@ This skill is the PelizzAI harness's **skill authoring and maintenance engine**.
 
 <TEAM-MEMBER-STOP>
 If you are a **member** of a team (subagent/teammate) tasked with writing **one** domain skill, write only yours and return the draft to the coordinator — do not orchestrate the whole bootstrap or touch the catalog/ledger.
+
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP; this block is the same rule under its own marker): open no gate; escalate to the coordinator whatever requires a decision.
 </TEAM-MEMBER-STOP>
 
 ---
@@ -77,7 +79,9 @@ Treat skills as versioned behavior. Use the smallest evidence that detects the r
 Domain skills capture **this project's** patterns, stacks, and conventions, making the harness assertive.
 
 ```text
-- NEVER use the `pelizzai-` prefix (reserved for harness skills).
+- Do not use the `pelizzai-` prefix: harness updates treat every `pelizzai-*` skill directory as
+  harness-owned and replace it, so a project skill under that prefix would be overwritten, removed as
+  an orphan, or flagged as a conflict.
 - Name with the project prefix + a descriptive verb: e.g. `<project>-generate-report`,
   `<project>-migrate-schema`.
 - A skill for an external stack/lib must be **grounded in context7 or current official documentation**
@@ -89,9 +93,15 @@ Domain skills capture **this project's** patterns, stacks, and conventions, maki
   the original (context7/current official docs for an external stack; reading the cited code for
   an internal convention). "Minor edit" does not waive the source — the field failure was exactly
   a correction rewritten from memory that the pinned version's documentation contradicted.
+- The BODY follows the standard in **[references/domain-skill-body.md](references/domain-skill-body.md)**
+  (skeleton: [templates/domain-skill.md](templates/domain-skill.md)): a gate at the top, a table of
+  current pattern x legacy x status, rules with the why, and acceptance. Every rule ends with an
+  origin marker — `source: <path>#<symbol>`, `docs: <lib>@<version>`, or `decision: <ref>` — so a
+  rule with no locatable source is not written, and existing code becomes a rule only when the
+  user ratifies it.
 - In a CONSUMER, every domain skill created/updated enters the catalog `pelizzai/domain-skills.md`
   and the ledger `pelizzai/data/review-domain-skills.md` (see Templates). In the PelizzAI source
-  repo (sentinel `scripts/pelizzai-source-repo.txt`) that runtime does not exist: record the same
+  repo (source mode, see `pelizzai-onboard`) that runtime does not exist: record the same
   facts in the native execution record and create no `pelizzai/` file.
 ```
 
@@ -161,9 +171,10 @@ Triggered in `bootstrap-write`, after `pelizzai-onboard` has mapped the context 
    be unnecessary), delegate via `pelizzai-subagents`. Members who WRITE skills need WRITE
    capability (general-purpose or a subagent with write tools) and access to context7/official
    docs — read-only agents serve only for grounding research/reading, not for writing the skill.
+   Members follow the body standard and the template (`references/domain-skill-body.md`).
    DISJOINT PATHS: each member writes ONLY its own candidate's file, one writer per file. No
    member touches the catalog, the ledger, the generated mirrors, or the manifest — those are the
-   coordinator's, serially, in 5.5.
+   coordinator's, serially, in 5.7.
 4. For each skill: follow the authoring rules and validate the frontmatter. CONSUMER ONLY: record
    it in the catalog and the ledger (including the origin: repo-scan or interview). In source mode
    the same facts go to the native execution record — no file under `pelizzai/`.
@@ -173,10 +184,16 @@ Triggered in `bootstrap-write`, after `pelizzai-onboard` has mapped the context 
    task. Write the catalog `pelizzai/domain-skills.md` — its existence marks the bootstrap as
    complete. See Templates. In source mode this step does not run: there is no catalog, no ledger,
    and nothing marks a consumer bootstrap.
-5.5. SERIAL, COORDINATOR ONLY, after every member has returned: run the sync ONCE for the whole
-   batch (§Mandatory sync as part of the edit), plus `--update-manifest` before `--check` when a
-   core skill was created in the source repo. Never let members sync in parallel — concurrent runs
-   regenerate the same mirrors and leave divergent hashes.
+5.5. FACT CHECK, per skill, before the sync and before presenting: dispatch the independent fact
+   check (Lifecycle in `references/domain-skill-maintenance.md`) — a clean-context subagent that
+   opens each rule's origin marker. A rule that is not supported goes back to its author; nothing
+   unverified is presented as final. It runs first so corrections land before the single sync
+   instead of forcing a second one. Without delegation, run the inline check defined in the
+   Lifecycle, labeled "not independent".
+5.7. SERIAL, COORDINATOR ONLY, after every member has returned and the fact check passed: run the
+   sync ONCE for the whole batch (§Mandatory sync as part of the edit), plus `--update-manifest`
+   before `--check` when a core skill was created in the source repo. Never let members sync in
+   parallel — concurrent runs regenerate the same mirrors and leave divergent hashes.
 6. Offer to install the cadence hook (opt-in; see `references/domain-skill-maintenance.md`).
 7. Present the user the catalog of created skills, with diff and validation — nothing is final
    without their sign-off. Ask for a new decision only for scope/content not covered by the
@@ -194,7 +211,7 @@ Triggered in `bootstrap-write`, after `pelizzai-onboard` has mapped the context 
 
 Keeps the **domain** skills alive as the project evolves. Full detail in **[references/domain-skill-maintenance.md](references/domain-skill-maintenance.md)**. Three axes — two **update** what already exists, one **creates** the first skill for a new stack:
 
-> **Scope (non-negotiable):** proactive detection across the three axes and the cadence acts only
+> **Scope (non-negotiable: detection runs unprompted, so it may only propose):** proactive detection across the three axes and the cadence acts only
 > on domain skills and only proposes changes. Harness skills (`pelizzai-*`) are never changed
 > without the user's explicit request.
 
@@ -202,17 +219,25 @@ Keeps the **domain** skills alive as the project evolves. Full detail in **[refe
 - **Rework-driven (history — UPDATES):** the same fix was made by hand several times in git → the pattern becomes a rule in the existing skill.
 - **Adoption-driven (new stack — CREATES):** the task adopted a significant dependency/service **not yet covered** by a catalog skill (new top-level in the manifests, absent from the **Stack baseline** and the catalog) → **propose CREATING** the first skill for that stack, **grounded in context7 or current official documentation** for the pinned version — not just updating. The proposal is ALWAYS presented at closeout, grouped; create/defer/don't-create is the user's decision. It is the only axis that CREATES outside bootstrap: it tracks the stack's evolution between bootstraps instead of letting coverage age until the next repo-scan.
 
+Every creation and every edit that changes a rule follows the Lifecycle in
+`references/domain-skill-maintenance.md`: written in the working tree, independent fact check
+scoped to the edited blocks, user approval, then commit with catalog and ledger. Retiring a skill is
+always proposed, needs approval, and is recorded in the ledger's `## Retired` table (the same
+reference). Besides the three axes, a task that contradicts a skill's rule, a user decision recorded
+in a task, and a recurring finding also trigger an update proposal.
+
 <HARD-GATE>
-**Refresh never overwrites blindly.** When updating an existing skill: read the current skill,
+**Refresh never overwrites blindly**, because the project's customizations in a skill are the part no re-read of the docs can recover. When updating an existing skill: read the current skill,
 change **only** what the new version/pattern requires, **preserve the customizations** the project
-added, and **show the diff to the user BEFORE writing**. Each skill must be covered by explicit approval or the bounded standing authorization in
+added, and **show the diff to the user BEFORE it becomes final**. Each skill must be covered by explicit approval or the bounded standing authorization in
 `references/domain-skill-maintenance.md`; never infer it from approval of another skill. Recreating a skill from scratch on top of another is
-forbidden.
+forbidden. In the domain-skill lifecycle, "before it becomes final" means committed: the edit may sit in the working tree for the independent fact check, the user sees the
+checked diff, and without approval the edit is reverted.
 </HARD-GATE>
 
 An update follows **detect → diff → validate → check authorization → apply → record**.
 Unbounded hands-free rewriting is unsupported. In an
-edit the user already requested, the proposal is the diff itself: show it before writing, within
+edit the user already requested, the proposal is the diff itself: show it before it is committed, within
 the requested scope, without reopening the authorization they just gave.
 
 In a CONSUMER, editing the BODY of a domain skill opens the review of its catalog entry in the
@@ -231,17 +256,15 @@ Self-maintenance combines **portable logic in the skill** (core) with a **reinfo
 
 ```text
 - When CLOSING a task (core, portable — valid in .claude/.agents/.cursor; PRIMARY TRIGGER):
-  read the ledger, count commits since `last-review` (git rev-list --since) and the elapsed days.
-  If >= 10 commits OR > 10 days → propose the review ONCE ("warn once, never block").
-  The DAYS axis is the anchor (short cadence); commits only bring it forward in a real burst.
-- Full repo-scan: if > 15 days since `last-full-scan` → propose a re-scan and a broad update.
-- Every 10 interactions (reinforcement hook, Claude Code only): a safety net that checks the git
-  delta and injects a reminder when the threshold is crossed, with 7-day suppression after
-  warning. See `references/domain-skill-maintenance.md` and the script
+  read the ledger, count the commits since `last-review` and the elapsed days; when a threshold is
+  crossed → propose the review ONCE ("warn once, never block"). The days axis is the anchor.
+- Full repo-scan: when its threshold is crossed → propose a re-scan and a broad update.
+- Reinforcement hook (Claude Code only, every N interactions): a safety net that injects a
+  reminder when a threshold is crossed, with a suppression window after warning. See
   `.claude/hooks/pelizzai-cadence.mjs`. Opt-in: installed at bootstrap with confirmation.
 ```
 
-The thresholds (10 commits / 10 review days / 15 full-scan days / 10 interactions / 7 suppression days) are deliberately short to keep maintenance close to the real work; tune them to the project's rhythm. Nothing in the cadence **blocks** the user's work — it only suggests.
+The thresholds (commits, review days, full-scan days, interactions, suppression days) are deliberately short and live only in `references/domain-skill-maintenance.md`, which is where to tune them to the project's rhythm. Nothing in the cadence **blocks** the user's work — it only suggests.
 
 ---
 
@@ -295,8 +318,8 @@ Once a skill is ready, you can **optimize the `description`** to improve trigger
 2. AUTHORING: capture the intent → gather evidence → proportional baseline → write the minimal
    skill → validate/forward-test → record in catalog and ledger when it is a domain skill.
 3. BOOTSTRAP: generously enumerate the true candidates → CONFIRM the list with the user
-   (gate 2.5) → write in parallel (team; a subagent when there is just one) → sync roots →
-   catalog → seed the ledger → final user acceptance.
+   (gate 2.5) → write in parallel (team; a subagent when there is just one) → catalog and ledger entries
+   (seed the ledger) → fact check → sync roots → final user acceptance.
 4. MAINTENANCE: detect the axis (version/history/adoption) → version/rework read the existing
    skill and change only what is needed; adoption PROPOSES creating the new stack's skill
    (context7/current official docs) → confirm when the proposal is proactive → validate
@@ -333,9 +356,7 @@ Prefer:
 - references/ over a giant SKILL.md;
 - cataloging and recording over letting maintenance depend on human memory.
 
-Every domain skill enters the catalog and the ledger.
-No skill update is applied without a validated diff and explicit authorization covering that
-skill, either the current answer or a bounded standing policy, with evidence recorded.
+Every domain skill enters the catalog and the ledger; updates follow the HARD-GATE above.
 Incremental creation (the adoption axis) follows the same propose→confirm and never writes a
 stack skill without grounding in context7 or current official documentation.
 The cadence suggests; it never blocks.

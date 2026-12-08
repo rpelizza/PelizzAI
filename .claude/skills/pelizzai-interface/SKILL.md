@@ -1,6 +1,6 @@
 ---
 name: pelizzai-interface
-description: "Use when building or changing UI — pages, components, dashboards, forms, empty states — or when the user asks for design, redesign, polish, or critique. Direction is decided before pixels."
+description: "Design and build UI with the direction decided before pixels. Overlay for any UI work: pages, components, dashboards, forms, empty states, 'landing page', 'CSS/layout', 'styling', 'responsive', or when the user asks for design, redesign, polish, or critique."
 ---
 
 # PelizzAI Interface
@@ -23,7 +23,7 @@ Five blocks, each a **concrete choice**, written before building:
 
 **The test: if a block reads as vibe, the direction was not decided — rewrite it as a choice.** Synthesis ≤150 words, ratified by the user (direction is a product decision; a contested block goes to `pelizzai-interview`). Once ratified, execute with commitment: mid-build aesthetic drift is a gap, not iteration.
 
-An existing brand or design system **is** the direction — no sortition; record it in the contract and follow it.
+An existing brand or design system **is** the direction — no sortition; record it in the contract and follow it. The one thing it does not waive is the Refuse list: if the existing design system itself uses the kicker/eyebrow, that is allowed only as an exception recorded in the direction contract and ratified by the user, never by inheritance.
 
 **Visual questions get visual answers.** During direction and build, a genuinely visual question is answered with disposable mockups: quick HTML rendered in the browser or preview — the `pelizzai-discovery` visual companion serves exactly this — showing 2–3 **structurally different** variants; slightly adjusted grids are wallpaper, not variants. Mockups are scratch (temp dir or the visual companion's workspace), never committed as product code.
 
@@ -58,7 +58,7 @@ When the direction is open (no brand imposed):
   `pelizzai-prose`; interface vocabulary lives here.
 - Real content over lorem whenever it exists — lorem hides layout failures that real strings expose.
 - **Every state is designed**: loading, empty, error, disabled. Empty states are design, not leftovers.
-- Accessibility floors are the exception to "defaults, not bans": those are Refuse lines, non-negotiable.
+- Accessibility floors and the kicker/eyebrow ban are the exceptions to "defaults, not bans": those are Refuse lines. The eyebrow stays banned by default; the only way past it is the recorded, ratified exception for an existing design system described under the direction contract. Accessibility floors have no such exception.
 
 ## Verification — the design oracle
 
@@ -92,7 +92,7 @@ floor violations with **measured values**.
 
 ## Harness integration
 
-This skill is a **mandatory overlay** for any task whose diff touches pages, components, styles, layout, visual states, or UX — whatever the head skill. The router records the overlay; `pelizzai-plan` lists it among the plan's cross-cutting harness skills; the executor loads it before implementing and before reviewing. Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), do not open gates or produce route analyses: apply the briefing and escalate to the coordinator anything that requires a decision. Direction ratification and durable visual decisions (dark mode, density, charts/metrics) are recommendations the user ratifies — never silent defaults.
+This skill is a **mandatory overlay** for any task whose diff touches pages, components, styles, layout, visual states, or UX — whatever the head skill. The router records the overlay; `pelizzai-plan` lists it among the plan's cross-cutting harness skills; the executor loads it before implementing and before reviewing. Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP): open no gate here; escalate to the coordinator. Direction ratification and durable visual decisions (dark mode, density, charts/metrics) are recommendations the user ratifies — never silent defaults.
 
 - `pelizzai-discovery` — UI-bearing specs produce the direction contract in their design phase; its visual companion renders the disposable mockups.
 - `pelizzai-plan` — UI tasks carry floor checks in their proof lines.

@@ -1,6 +1,6 @@
 ---
 name: pelizzai-docs
-description: "Overlay for human documentation of a feature's stable contract — routes, commands, APIs, screens. Use when docs are in scope or the diff creates a surface that needs explaining."
+description: "Document a feature's stable contract for humans — routes, commands, APIs, screens. Overlay for 'document this feature', 'update the README', 'write the docs', or when the diff creates a surface that needs explaining. Not for wording (pelizzai-prose) or ADRs (pelizzai-domain-modeling)."
 ---
 
 # PelizzAI Docs
@@ -49,12 +49,13 @@ Validate applicable links, examples, snippets, and build/render. The doc is deli
 consolidate it via the head skill's commit-strategy **before** the final review and
 `validated-head`. Any fix reopens the affected proofs.
 
-The doc goes in **its own commit** — `docs(<feature>): <description>` —, never mixed into the code
-commit: separating doc from code is history hygiene, not preference. In `commit-strategy:
-granular` it is the definitive commit of the doc; in `squash-final` it is the WIP `docs(...)` the
-head skill consolidates with the others **before** the final review. The protected-branch gate of
-`pelizzai-isolate` applies: never commit to `main`/`master`/`develop`/`dev` or to the
-actual discovered default.
+Under `commit-strategy: granular` the doc goes in **its own commit**, following the project's commit convention (default: `docs(<feature>): <description>`)
+— never mixed into a code commit: separating doc from code is history hygiene, not preference, and
+that commit is definitive; in `squash-final` it is the WIP `docs(...)` commit,
+which the head skill consolidates with the others into the single final commit **before** the final
+review — the separation then lives only in the WIP history. The protected-branch gate of
+`pelizzai-isolate` applies: never commit to a protected branch (its list, including the
+discovered default).
 
 `pelizzai-finish` never generates or fixes documentation: after the seal it is too late to write there.
 What it does is the safety-net check — if a documentable surface got through without this skill, it

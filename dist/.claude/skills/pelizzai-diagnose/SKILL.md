@@ -1,6 +1,6 @@
 ---
 name: pelizzai-diagnose
-description: "Head skill for anything broken — a bug, an incident, a test breaks in the middle of another task, 'it doesn't work', 'it broke', 'stop guessing'. Contain damage reversibly first."
+description: "Diagnose anything broken — an exception, crash, failing test, regression, flaky test, 500, or 'it broke again'. Use for 'it doesn't work', 'it broke', 'stop guessing', or a test that breaks in the middle of another task. Root cause before fix."
 ---
 
 # PelizzAI Diagnose
@@ -134,21 +134,18 @@ base with no unambiguous candidate still stops there); the head skill is the sol
 router does not duplicate it, and reversible containment/read-only investigation do not wait for
 it:
 
-`Kickoff: fix on branch fix/<slug> @ <base-ref> (<short-sha>) — isolation: branch · mode: inline · commits: granular. Ok? (overrides: worktree · subagents/team · squash-final · different name/base)`
+`Kickoff: fix on branch fix/<slug> @ <base-ref> (<short-sha>) — isolation: branch · mode: inline · commits: granular · reviewer: <model>/<effort>. Ok? (overrides: worktree · subagents/team · squash-final · different name/base)`
 
-A single "ok" ratifies base, name, and the three decisions at once — all named on the line, nothing
-was silent; a named override adjusts only that item and keeps the rest. Only then is the branch
-created. Do not scatter this line into separate questions. After the "ok" (or the overrides), record
-the marker
-`kickoff: ratified <YYYY-MM-DD>` (with isolation/mode/commit) — in a consumer in
-`pelizzai/data/state.md`, in source mode in the native execution record with the same keyword —
-BEFORE the first product write to the repository. The head skill is the sole owner of this marker in
-track `bug`; without it the writegate (Rule B) blocks product writes and resumption does not
-recognize the gate. Reversible containment (Step 0) and read-only investigation do not wait for it;
-temporary instrumentation, the regression test, and the fix do — if the Step 2 instrumentation is
-the first product mutation, run the confirm and record the marker before it. Under a closed
-briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), produce no route analyses and open no gates: apply the briefing and
-escalate to the coordinator whatever requires a decision.
+The fix is always reviewed by an independent reviewer (step 3 of the closeout), so this line always carries `reviewer: <model>/<effort>` (recommended one first, no extra stop); any other subagent the route dispatches adds `subagent <role>: <model>/<effort>` to it. Both are recorded per `pelizzai-execute` → `references/task-cycle.md` §8; an inline implementation needs nothing more.
+
+A single "ok" ratifies base, name, and the three decisions at once; a named override adjusts only
+that item. Only then is the branch created — do not scatter this line into separate questions. The
+head skill records the `kickoff: ratified <YYYY-MM-DD>` marker (with isolation/mode/commit) — in a
+consumer in `pelizzai/data/state.md`, in source mode in the native execution record — before the
+first product write (`pelizzai-router` §5 owns the rule). Reversible containment (Step 0) and read-only investigation
+do not wait for it; temporary instrumentation, the regression test, and the fix do — if the Step 2
+instrumentation is the first product mutation, run the confirm and record the marker before it.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP): open no gate here; escalate to the coordinator.
 
 Choose the strategy by the nature of the change:
 
@@ -175,8 +172,13 @@ Then:
 ```text
 1. Re-run the original oracle — now green.
 2. Run the relevant validation and confirm no regressions.
-3. Review the working tree with `pelizzai-review`; apply findings and re-run the affected proofs.
-4. Consolidate the content into a definitive commit. If an explicitly authorized squash-final
+3. Propose the incident entry (consumer; see Proportional closeout) so it is reviewed with the
+   fix, then review the working tree with `pelizzai-review`; apply findings and re-run the
+   affected proofs.
+4. Consolidate the content into a definitive commit — exact paths, plus the ratified incident
+   entry, plus the `pelizzai/data/history/`
+   file stamped by the previous delivery's reconciliation, if one is still uncommitted (as in
+   `pelizzai-quick-fix`). If an explicitly authorized squash-final
    strategy produced WIPs, consolidate it now, before the seal; `pelizzai-finish` does not rewrite history.
 5. Run `pelizzai-verify` against the consolidated HEAD, record
    `validated-head`, and only then call `pelizzai-finish`: metadata-only closure in a consumer;
@@ -193,11 +195,28 @@ Always:
 
 ```text
 [ ] Original oracle re-run and green.
-[ ] `rg "\[DEBUG-"` finds no instrumentation from this session.
+[ ] `grep`/`rg "\[DEBUG-"` finds no instrumentation from this session.
 [ ] Prototypes and experimental changes removed.
-[ ] Diff contains only the fix and its proof.
+[ ] Diff contains only the fix, its proof, and the incident entry when ratified (a decline is the `incident: declined <cause>` line in the commit message, not a file).
 [ ] Confirmed cause — the winning hypothesis — recorded in the COMMIT MESSAGE of the fix.
+[ ] Incident candidate proposed before the review (consumer) — a ratified entry rides in the fix's commit; a decline is recorded.
 ```
+
+**Incident candidate (consumer).** Before the review (step 3), so it is reviewed with the fix,
+propose the `candidate` entry for `pelizzai/data/learnings.md` in the shape of
+`pelizzai-evolve` → [templates/learnings.md](../pelizzai-evolve/templates/learnings.md), which owns
+the fields (including `cause:` and `incident:`). Its provenance is
+`diagnosis — <branch/slug> + <oracle test>`, because the commit SHA does not exist yet. It is
+recommend-and-ratify: one proposal, the user's yes. A ratified entry travels in the fix's own commit by exact path; a decline is stated in the
+closeout, never silent, and is recorded as the line `incident: declined <cause>` in the fix's commit
+message, naming the defect so that several confirmed defects stay distinguishable — `pelizzai-finish`
+reads the delivery's commits and does not re-offer a declined entry. Under `squash-final` the
+consolidation keeps the line (`pelizzai-execute` → `references/final-validation.md` §2). A one-off direct cause gets the short entry, not a post-mortem. Counting
+recurrences and promoting are not done here — `pelizzai-finish` §1.6 counts and `pelizzai-evolve`
+promotes — and §1.6 stays the safety net: it flags an entry expected from this commit that is
+missing. In source mode never create `pelizzai/`: a lesson about the harness becomes a proposal
+through the normal task flow, and one that matters only to this conversation stays in the native
+execution record.
 
 For a recurring, distributed, or security failure, or an incident, also record: confirmed cause, contributing factors, containment, prevention/detection, and "what would have prevented this?". For an obviously wrong import, do not invent a post-mortem.
 
@@ -218,11 +237,9 @@ User phrases that carry a diagnosis — decode and act, do not argue:
 - Investigating at length while the damage continues and reversible containment is available.
 - Declaring root cause from temporal correlation.
 - Demanding 3–5 hypotheses for a direct error, or accepting a single one in a distributed system without evidence.
-- Using OODA as a name for every command/test.
-- Fixing duplication with nothing but frontend debounce/delay.
-- Raising a timeout, disabling security, or hiding the symptom as the definitive solution.
-- Stacking changes and then asking which one worked.
-- Attempting fix #4 after three failures without returning the decision to the user.
+- Treating the symptom with a delay, retry, or longer timeout instead of the cause (e.g. a frontend
+  debounce for a duplicated request), disabling security, or hiding the symptom, and calling it the
+  definitive fix.
 - Writing an artificial test just to claim TDD was used.
 ```
 

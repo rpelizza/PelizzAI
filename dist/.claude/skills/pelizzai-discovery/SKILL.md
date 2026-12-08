@@ -1,6 +1,6 @@
 ---
 name: pelizzai-discovery
-description: "Use before implementing a greenfield product or any change with open trade-offs in requirements, architecture, UX, data, or risk. Turns intent into a design the user decides and ratifies."
+description: "Turn an idea into a design the user decides. Use before building a greenfield product or any change with open trade-offs in requirements, architecture, UX, data, or risk: 'I want to build', 'let's think through the solution', 'how should we approach this'. Not for closing a single gap mid-task — that is pelizzai-interview."
 ---
 
 # PelizzAI Discovery
@@ -67,7 +67,7 @@ Read only what you need to answer:
 - Which domain skills and overlays apply?
 ```
 
-Use a read-only subagent only when the search has independent fronts. Do not run a full repo scan by reflex.
+Use a read-only subagent only when the search has independent fronts. Do not run a full repo scan by reflex. Before dispatching, ask model and effort in one line with a recommendation, and record the answer per `pelizzai-execute` → `references/task-cycle.md` §8.
 
 When external technology affects feasibility or options, identify the version in manifests/lockfiles
 and consult Context7 before formulating the question. In greenfield with no dependencies
@@ -112,7 +112,7 @@ decisions as limitations and confirm an implementable spec still exists.
 
 Do not reopen what the router's kickoff gate has already ratified: group only the material gaps still open. In `bounded` with no material gap, the gate does not appear.
 
-Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), do not produce route analyses or open gates: apply the briefing and escalate to the coordinator whatever requires a decision.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP): open no gate here; escalate to the coordinator.
 
 ### 4. Explore alternatives when they exist
 
@@ -159,15 +159,15 @@ accepted, or converted into an investigation task before leaving the design edge
 
 Compact mode: do a short counterexample pass. Escalate to an interview only if you find material ambiguity.
 
-Do not require stress twice on the same decisions. Writing Plans tests the plan's executability
+Do not require stress twice on the same decisions. `pelizzai-plan` tests the plan's executability
 without reopening the approved design absent new evidence.
 
 ### 7. Approve at the right edge
 
 Present the whole design at proportional size and ask **one approval question** at the edge.
 In greenfield/`standard`/`exploratory`, the spec is the artifact presented before any plan or
-implementation. The user approves, requests an adjustment, or — in `standard`/`exploratory` only,
-never greenfield — explicitly waives; the waiver is recorded (`spec: explicitly waived <date>`).
+implementation. The user approves, requests an adjustment, or — in `standard`/`exploratory` only —
+explicitly waives (the HARD-GATE's waiver, recorded as `spec: explicitly waived <date>`).
 
 The user does not need to approve every paragraph, every seam, and then the same content again in the spec.
 
@@ -194,7 +194,7 @@ Hard-to-reverse decisions
 
 Record an ADR only for an approved decision that is hard to reverse, surprising without context, and carries a real trade-off. The spec may point to the ADR; do not duplicate the whole explanation.
 
-Self-review inline: placeholders, contradictions, ambiguity, scope creep, and unverifiable requirements. Fix the document; do not create a separate ritual.
+Self-review inline: placeholders, contradictions, ambiguity, scope creep, and unverifiable requirements. Fix the document; do not create a separate ritual. When the spec is large or high-risk and an independent read is worth the cost, [spec-document-reviewer-prompt.md](spec-document-reviewer-prompt.md) is the optional prompt for a reviewer subagent or teammate. Before dispatching, ask model and effort in one line with a recommendation, and record the answer per `pelizzai-execute` → `references/task-cycle.md` §8.
 
 ### 9. Transition
 

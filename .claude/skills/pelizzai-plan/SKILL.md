@@ -1,6 +1,6 @@
 ---
 name: pelizzai-plan
-description: "Use when a ratified spec, PRD, or design needs an implementation plan. Produces a durable, stress-tested plan executable with zero repo context, approved before any code."
+description: "Write the implementation plan for a ratified spec, PRD, or design. Use for 'make the plan', 'break it into tasks', 'plan the implementation'. The plan must be executable with zero repo context and approved before any code. Not for implementing it — that is pelizzai-execute."
 ---
 
 # PelizzAI Plan
@@ -91,7 +91,7 @@ trade-off. Each item states, in one line: **what** was decided, **where it was r
   must be locatable in the cited artifact, not a label of convenience. At the gate it is only a
   recap — what the user already decided is not re-asked.
 - **Still open** (emerged now, while decomposing): **do not write the choice as decided.** Before
-  closing the plan, take it to the user via `pelizzai-interview`, one question at a time, with
+  closing the plan, take it to the user via `pelizzai-interview`, with
   **2–3 real options + the recommended one marked and a one-line why** (the intelligence lies in
   building the good options and grounding them in repo/Context7 evidence; the decision is the
   user's). Only once ratified does it enter the list, with origin `ratified in the plan interview`.
@@ -105,7 +105,7 @@ Task 1, so the artifact and the record agree.
 
 **A ratified decision with architectural weight also becomes an ADR** — chosen pattern or library
 with a rejected alternative, a boundary/contract that future work must honor, a durable rejection.
-Trigger `pelizzai-domain-modeling` (its §recording gate and `templates/adr.md`) right after the
+Trigger `pelizzai-domain-modeling` (its §Effect and persistence gate and `templates/adr.md`) right after the
 ratification, while the why is fresh; a decision that only lives in a plan file stops being
 findable the day the plan is archived.
 
@@ -165,6 +165,23 @@ Fill in **Implementation and validation strategy**:
 Mixed tasks combine strategies. Do not fabricate RED for CSS, Markdown, or configuration just to
 make the plan uniform.
 
+**Behavioral tasks carry Given/When/Then scenarios.** A task that changes observable behavior
+lists one scenario per behavior the user can observe, plus one per condition or failure path that
+changes the result. The scenario is the shared contract of three readers: the plan states it, the
+implementer turns it into a RED test named and structured after it under TDD/regression (`pelizzai-tdd` owns RED and
+`kills:`; otherwise the strategy's proof, per `pelizzai-execute` → `references/task-cycle.md` Definition of Done item 1), and the reviewer checks it as a line of the checklist — so none of them has to guess
+what "works" means. Config, docs, style, and characterization tasks keep their static/validate
+strategy and need no scenarios; do not invent Given/When/Then for them. A scenario that cannot be
+written without deciding behavior the spec does not state is a decision gap: take it to
+`pelizzai-interview`, not into the plan.
+
+```text
+Scenario: <one observable behavior>
+  Given <starting state>
+  When <action or event>
+  Then <observable result>
+```
+
 The review shape is fixed, not planned: per task, ONE independent dispatch with both verdicts
 (spec, then quality/evidence); the truly blind spec lens runs on the final range. What the plan
 records per task is the review DEPTH the risk demands — which checks the reviewer should actually
@@ -182,32 +199,37 @@ result + out of scope
 files/interfaces
 domain skills + overlays
 dependencies/constraints
+scenarios (Given/When/Then) when the task is behavioral
 implementation and validation strategy
-review profile
+review depth
+Ready (DoR) checklist
 sufficient steps and commands
 observable completion criterion — discriminating when the strategy is TDD/regression — and
 rollback when applicable
 ```
 
+The **Ready (DoR) checklist** is the plan's promise that the task can be dispatched without a
+question; the fields are in the template's task block. The coordinator checks it before dispatch
+(`pelizzai-execute` → `references/task-cycle.md` §1); "done" is defined there too (§3, Definition
+of Done), so the plan does not restate it.
+
 **Observable is not discriminating.** "The two tests are green" satisfies observability and
 proves nothing: a test nobody has seen fail against the defect contracts green, the reviewer
 demands discrimination, and the difference returns as a review round. When the task's strategy is
-TDD/regression, the completion criterion must name HOW the test is proven to detect the defect —
-a preserved RED, a controlled mutation the test kills, or a reversion in the editor: the same
-safe means `pelizzai-verify` accepts at the seal. Whichever means is used, the record identifies
-the wrong implementation the test rejects — the `kills:` line the RED step of `pelizzai-tdd`
-records; a preserved RED that only shows an old failure names nothing and does not discriminate.
-This puts the seal's bar in the contract the
-executor reads, instead of leaving it to be discovered at the end.
+TDD/regression, the completion criterion must name HOW the test is proven to detect the defect and
+what it kills (`kills: <wrong implementation rejected>`) — the means and the `kills:` line are
+defined in `pelizzai-tdd` (§1 RED). This puts the seal's bar in the contract the executor reads,
+instead of leaving it to be discovered at the end.
 
 Defects: `TBD`, "handle edge cases" without naming them, nonexistent commands, an API recalled
 without a current source, placeholders, a horizontal task, proof that does not observe the effect,
 a TDD/regression task whose criterion is satisfiable by "tests green" alone,
+a behavioral task with no scenarios or with an incomplete Ready checklist,
 or a requirement created by the LLM without ratification.
 
 ## Verify the plan
 
-Before the handoff:
+Before presenting the plan for approval:
 
 1. Map every requirement to a task and every task to a requirement.
 2. Confirm interfaces/naming between tasks and dependencies.
@@ -219,6 +241,8 @@ Before the handoff:
 7. **Stress-test and expose the material gaps** of the plan: actively hunt for unhandled cases,
    missing validation, undefined state/error, missing authorization, and spec↔plan↔task
    contradictions.
+8. Check the Ready (DoR) checklist of **every** task: behavioral tasks have scenarios, each
+   scenario traces to a spec requirement, and no task carries an open decision.
 
 List residual assumptions **new to the plan**, without re-litigating the approved design. Every
 material gap leaves the edge resolved, accepted by the user, or converted into an investigation.
@@ -233,8 +257,7 @@ Present the plan and the stress result at the edge — `bounded`: a summary of t
 content** and wait. Only then move on to setup; approval of the WHAT and decisions about the HOW
 are not compressed into a single answer.
 
-Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), do not produce route analyses or open gates: apply the
-briefing and escalate to the coordinator whatever requires a decision.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP): open no gate here; escalate to the coordinator.
 
 ## Handoff
 
@@ -245,7 +268,7 @@ the set for the decided stack (grounded in Context7); the decision is the user's
 **BEFORE Task 1**. This catches flows that reached the plan without passing through
 `pelizzai-discovery`. In source mode there is no consumer catalog: the check falls to the
 source repo's domain skills and never creates `pelizzai/` runtime. Under a closed briefing
-(SUBAGENT-STOP / TEAM-MEMBER-STOP), do not open this gate: flag the coverage gap to the coordinator.
+(see `pelizzai-core` SUBAGENT-STOP), do not open this gate: flag the coverage gap to the coordinator.
 
 In the consumer, update the `plan:` field in state and confirm the materialized path
 (`pelizzai/plans/YYYY-MM-DD-<topic>.md`); content approval is recorded in the header of the plan
@@ -253,9 +276,9 @@ itself (`Plan: approved on YYYY-MM-DD`), not in state. In source mode, hand the 
 plan/execution record to `pelizzai-execute` in a discoverable way. Branch/base are already
 set; **forward to the post-plan setup gate** of `pelizzai-execute` only after content
 approval. The gate ratifies the **how** in sequential decisions — isolation (keep the branch or
-convert to a feasible worktree), mode (only feasible options), commits, and the executor tier;
+convert to a feasible worktree), mode (only feasible options), commits, and the model and effort of each dispatched role;
 branch base and name were already ratified by `pelizzai-isolate` BEFORE the spec/plan, and the
-task review is never a question. `pelizzai-plan` carries recommendations, not decisions:
+task review itself is never a question. `pelizzai-plan` carries recommendations, not decisions:
 
 ```text
 isolation: branch recommended; worktree only if requested/justified — taken to the gate
@@ -271,7 +294,7 @@ and keep it local unless an external destination is requested.
 **Session boundary.** The approved plan is a phase boundary — it runs on zero repo context, so
 execution rarely needs this session's reasoning. At the closing
 gate, alongside the setup recommendations, offer the choice: **continue executing here, or start a
-fresh session (or handoff) seeded with the plan's path** — recommend the fresh session when the
+fresh session seeded with the plan's path** (a handoff only if the work must travel) — recommend the fresh session when the
 planning conversation is long, and continuing when the remaining room clearly fits the execution.
 The decision tree is `pelizzai-continuity` → `references/phase-boundaries.md`.
 

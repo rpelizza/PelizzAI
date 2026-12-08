@@ -9,8 +9,7 @@
  * but that silently disarm a skill (an unquoted colon in the description, an
  * H1 that names a skill that no longer exists). A skill that breaks one can be
  * rejected by the platform or sit in the catalogue without a trigger, so every
- * violation is an error. There are no size rules here: size is reported by
- * measure-hotpath.mjs and never enforced.
+ * violation is an error. There are no size rules here.
  *
  * Usage:
  *   node scripts/validate-skills.mjs          report and enforce

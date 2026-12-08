@@ -1,6 +1,6 @@
 ---
 name: pelizzai-finish
-description: "Use after final validation seals validated-head: 'finish the task', 'close this out', 'seal the delivery'. Integrates exactly the validated content and resolves the destination."
+description: "Deliver validated work. Use after final validation for 'finish the task', 'close this out', 'open a PR', 'push this branch', 'wrap up the branch', or to keep the work local. Integrates exactly the validated content, with no new changes. Not for validating — that is pelizzai-verify."
 ---
 
 # PelizzAI Finish
@@ -20,7 +20,7 @@ observed, not declared — the observation happens at the next opening/resumptio
 skill:
 
 ```text
-consumer: validated-head → closure `delivered` (state.md + history/ from the migration) → delivery-head
+consumer: validated-head → closure `delivered` (history/ from the migration) → delivery-head
 source:   validated-head ──────────────────────────────────→ delivery-head
                                      (done observed later, outside this skill)
 ```
@@ -32,7 +32,8 @@ source:   validated-head ──────────────────�
 If the source repo sentinel is present, do not look for or create `pelizzai/data/state.md`. Take
 `branch`, `base-ref`, `base-sha`, and `validated-head` from the execution record; require a safe
 branch, `git rev-parse HEAD == validated-head`, and a clean working tree. Set
-`delivery-head=validated-head`, skip the closure commit, and go straight to
+`delivery-head=validated-head`, skip the closure commit, and run §1.5 (the coverage net, with its own source-mode clauses) and §1.7
+(the architecture review offer) — only §1.6, the knowledge write-back, is skipped — and then go to
 **Resolve the destination**. Without an external request, recommend keeping local and wait for the
 choice. When finished, mark the execution record
 `phase: delivered` with `validated-head`, `delivery-head`, `confirm:`, and the destination status;
@@ -46,17 +47,21 @@ The state/closure sections below apply only to consumer projects.
 ```text
 - One task/state represents a single Git repository.
 - On entry, HEAD == validated-head.
-- The only dirt allowed is pelizzai/data/state.md with the seal not yet committed.
-- After the seal, no squash/rebase/reset, overlay, formatter, codegen, snapshot-writing test,
+- The working tree is clean: the cursor is git-ignored, so the seal written to it is not dirt.
+- After the seal, no squash/rebase/reset/amend, overlay, formatter, codegen, snapshot-writing test,
   doc generator, or fix runs.
 - A coverage gap (security, UI, documentation) becomes an explicit offer in §1.5, never silence;
   accepting it returns the task to the validation cycle — it never becomes a post-seal patch.
 - In consumer mode only, the single new commit touches only harness metadata:
-  pelizzai/data/state.md, the
-  pelizzai/data/history/<YYYY-MM-DD>-<slug>.md the seal's migration just generated, and — only
-  when §1.6 ratified them — pelizzai/data/verification-standard.md and pelizzai/data/learnings.md.
-  Source mode (sentinel scripts/pelizzai-source-repo.txt, the sole criterion) creates no
-  pelizzai/ and makes no closure commit: delivery-head = validated-head.
+  the pelizzai/data/history/<file> the seal's migration just generated; only when
+  §1.6 ratified them, pelizzai/data/verification-standard.md and pelizzai/data/learnings.md, and
+  (only when collaboration-mode: team in pelizzai/profile.md) the deletion-only removal of
+  pelizzai/data/tasks/<slug>/ after consolidating owner and handoff summary into the history file
+  (references/consumer-closure.md and ../pelizzai-continuity/references/team-record.md).
+  The cursor is git-ignored (`pelizzai-execute` → `references/state-cursor.md`): it never
+  enters a stage, a commit, or a guard.
+  Source mode (see `pelizzai-onboard`) creates no pelizzai/ and makes no closure commit:
+  delivery-head = validated-head.
 - Every §1.6 write is recommend-and-ratify: nothing lands in verification-standard.md or
   learnings.md without the user's explicit yes, and a decline is recorded, never silent.
 - Keeping local is the default recommendation, but it still requires an answer at the gate.
@@ -82,14 +87,39 @@ git diff --cached --name-only
 
 Stop and go back to the validating flow when any item fails:
 
-- branch empty/protected (`main`, `master`, `develop`, `dev`, or the `base-ref` name) or different from the state;
+- branch empty, a protected branch per `pelizzai-isolate`, plus the `base-ref` name, or different from the state;
 - `validated-head` missing, abbreviated, invalid, or different from `git rev-parse HEAD`;
 - staged change;
-- modified/untracked file other than `pelizzai/data/state.md`;
+- a risk acceptance the delivery relies on whose `expires` date has passed (`pelizzai-security`
+  owns the rule; a seal can sit for days before closeout, and checking here keeps the answer ahead
+  of the destination offer). It goes back to the user: renew it with a new date, or fix the
+  finding. Either way the candidate changes, so record `validated-head: <none>` and return to
+  final validation (`pelizzai-security`, "Writing the entry changes the candidate");
+- any modified or untracked file (the git-ignored cursor does not appear in the status);
 - evidence of review/checklist/verification predating the last fix;
 - an overlay recorded in `overlays:` that never ran — the plan promised and did not deliver; go
   back and run it there. A touched surface nobody ever recorded does **not** stop here: it falls
   into the §1.5 net, which offers instead of blocking.
+
+**A tracked cursor blocks every closeout.** If a consumer's cursor is tracked by Git — it appears in
+the index (ask Git whether the cursor path is among the tracked files) — any write to it
+(`validated-head`, the seal) shows as a modified file and the clean-tree requirement can never
+hold. Do not work around it. The exit: stop the tracking while keeping the local file, add the
+cursor to the git-ignore that `pelizzai-onboard` prescribes, and commit that change on its own,
+with the user's confirmation. That is a metadata commit, outside the `squash-final` "one content
+commit" count below. It moves HEAD, so the seal must be renewed. Say up front: when the ignore
+entry is missing, onboard's exit commit also includes the `.gitignore` edit, so the exemption
+below does not apply and the task returns to final validation (`pelizzai-execute` →
+`references/final-validation.md` §3). When the entry was already there and the commit only
+untracks the cursor, the content did not change and it does not go back through the review:
+capture the new HEAD as the candidate-head and prove, with `git diff --name-status <old-head>..HEAD`,
+that the output is exactly one line, `D` on `pelizzai/data/state.md` (the file leaves the index and
+stays on disk); then run `pelizzai-verify` on it to record a fresh `validated-head` before
+returning here. Any other line in that range is content or configuration nobody reviewed, and the
+same return to final validation applies. In a project with more than one developer, warn that
+once this change is integrated, each other clone must copy its cursor aside before pulling it and
+restore it afterwards — otherwise the pull deletes (or aborts over) that clone's cursor.
+`pelizzai-onboard` catches this earlier, at bootstrap/remap.
 
 If `commit-strategy: squash-final`, confirm the consolidation happened **before** the seal (in
 general, one content commit in the `base-sha..validated-head` range). Do not try to fix history
@@ -123,7 +153,12 @@ Classify each surface as COVERED or UNCOVERED:
 ```
 
 **Covered: do not ask.** An overlay recorded and evidenced in the final validation is settled;
-repeating the question at closeout is noise and undermines the work already done.
+repeating the question at closeout is noise and undermines the work already done. A security
+surface counts as COVERED only when the final review's security verdict lists it as touched, with
+the lenses applied. The verdict is present on every delivery sealed through the final review; the
+bug and tweak tracks have none, and there the classification follows the overlay record. A surface
+the diff shows but the verdict omitted or declared untouched is UNCOVERED — this net exists to
+catch a classification error, so it never trusts the classification it is checking.
 
 **Uncovered: offer ONCE**, one question per surface, in the order security → UI → documentation,
 with the cost on the table:
@@ -141,87 +176,54 @@ Run it now, or proceed to the destination accepting the gap?
 - **Accepted:** do not run the overlay here nor create a corrective commit after the seal. Record
   `validated-head: <none>` (source mode: in the execution record, without creating `pelizzai/`),
   note the surface under `## Progress` → `pending`, and return the task to
-  `pelizzai-execute` → **Final delivery validation**, step 1 (run overlays). The corrected
+  `pelizzai-execute` → **Final delivery validation** (`references/final-validation.md`), step 1 (run overlays). The corrected
   content is reconsolidated, re-reviewed, and sealed again, and only then comes back to this
   skill. "The delivered content is exactly the validated content" is not traded away for speed.
 - **Declined:** proceed to §2a without insisting. Record the accepted gap in one line (`pending`)
   and repeat it in the destination report — an informed refusal is the user's decision; silence
   would be a harness failure.
 
-Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), do not open the offer: report the uncovered surface to
-the coordinator and follow the briefing.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP), do not open the offer: report the
+uncovered surface to the coordinator.
 
 ## 1.6. Closure write-back — the delivery feeds pelizzai/data (recommend-and-ratify)
 
 Consumer only; source mode skips this section (no `pelizzai/` runtime — a lesson about the
-harness itself becomes a proposal through the normal task flow, per `pelizzai-evolve`). Run it
-once, after the §1.5 net and BEFORE the destination offer (§2a): every ratified write below lands
-in the working tree first and travels **inside the §2b closure commit** — never a second commit,
-never after the seal. A delivery produces knowledge in three shapes, each with a versioned home
-the happy path must feed — the migration at the seal erases whatever stays behind in the cursor.
+harness itself becomes a proposal through the normal task flow, per `pelizzai-evolve`). Run it once, after the
+§1.5 net and BEFORE the destination offer (§2a): every ratified write lands in the working tree
+first and travels **inside the §2b closure commit** — never a second commit, never after the seal.
+A delivery produces knowledge in three shapes, each with a versioned home the happy path must
+feed — the migration at the seal erases whatever stays behind in the cursor: (a) approved
+baseline numbers → `verification-standard.md`; (b) defects confirmed during the delivery and their
+recurrence → `learnings.md`; (c) lessons marked `lesson(evolve):` in the cursor, swept before the
+migration. Every proposal is recommend-and-ratify; the ratifications produce an explicit
+**allowlist** — the knowledge files actually ratified this closeout, possibly empty — that the
+§2b guards judge the closure against.
 
-**a) Baseline rows → `pelizzai/data/verification-standard.md`.** Cross the surfaces the final
-validation approved (the same evidence §1.5 reads) against the Baseline table. A surface approved
-with numbers different from its recorded row → propose the row's REPLACEMENT (replace, never
-append; the superseded numbers survive in this task's `pelizzai/data/history/` file). The
-closeout is the moment the new number is proven, and this is the deliberate ratified change the
-standard demands — never during a correction: at this point the delivery is already approved and
-sealed content, so the "fix the output, not the criterion" guard does not apply to it. A ratified
-replacement also records, in the `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` file the §2b
-migration creates, one line with the superseded row, the new numbers, and the evidence — that is
-how "the superseded numbers survive in history/" actually happens: the migration alone copies
-only the task block. Declined →
-the stale row stays; record the gap in the destination report, because a baseline nobody replaces
-judges the next regression against the wrong number.
+Read [references/consumer-closure.md](references/consumer-closure.md) §1.6 when you run the
+write-back in a consumer (baseline replacement, recurrence identity and counting, the marked-lesson
+sweep, file budgets).
 
-**b) Incidents and recurrence → `pelizzai/data/learnings.md`.** Enumerate the defects CONFIRMED
-during this delivery — including those found and fixed in review rounds inside a feature task,
-not only work that entered as a bug: `pelizzai-diagnose` is one confirmation path, not the only
-one. **Recurrence identity is deterministic:** an existing entry MATCHES a confirmed defect only
-when its `root cause` names the same causal mechanism AND its `scope:` covers the defect's path —
-symptom similarity is not identity, and a doubtful match is presented to the user, never resolved
-silently. Entries with `status: candidate` or `promoted` count, in the active file and in every
-archive; a `retired` entry never counts as recurrence — its failure mode was declared impossible,
-so a new occurrence means the retirement was wrong: flag exactly that. For each confirmed defect:
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP), open no ratification gate: report the
+candidates — baseline deltas, incident candidates, marked lessons — to the coordinator.
 
-- **No entry in the Incident log** → offer it ONCE as an incident candidate, with every
-  `pelizzai-evolve` field (trigger, root cause, smallest durable fix, rule learned, scope,
-  revert, `status: candidate`). An entry that was expected from the fix's own commit and is
-  missing gets flagged as such — the offer repairs the omission, it does not normalize it.
-- **Entry already present with `status: candidate` or `promoted`** → it is a **recurrence**.
-  Count it over the WHOLE corpus
-  (`learnings.md` plus every existing `pelizzai/data/history/learnings-<YYYY>.md`) and at 2–3
-  occurrences offer the promotion via `pelizzai-evolve` (ratified, never automatic).
-- **Entry present but `retired`** → no count, no promotion: only the wrong-retirement flag from
-  the identity rule above — the failure mode declared impossible happened again.
-- **Recurrence with the rule ALREADY in Active rules** → not silence either: the standing rule
-  did not prevent the defect, which is the worth-it gate's second condition — flag THAT to
-  `pelizzai-evolve` in place of the promotion.
+## 1.7. Architecture review offer (read-only, once)
 
-While touching the file, check its budgets **per section, never summed** — Active rules at or
-past 40 lines, Incident log at or past 160, `verification-standard.md` at or past 150 — and
-route the valve (retire / archive with pointer / split) to `pelizzai-evolve`: the ceilings are
-hard, so reaching one already engages it.
+Architecture degrades where no single diff looks, so closing a wide delivery is the one moment the
+harness can see the signal. After §1.6 and BEFORE the destination offer (§2a), when the delivery
+came through lane `standard` or `exploratory` AND the closed diff (`<base-sha>..<validated-head>`,
+the same command as §1.5) touches **three or more top-level modules or packages** — the project's
+first-level source directories or workspace packages; root files, documentation, `pelizzai/`
+metadata, and generated or mirrored output (`dist/`, `.agents/`) do not count — offer ONCE a read-only `pelizzai-architecture` review, worded in the conversation's language like
+everything else this skill says to the user. Never in `tweak`,
+`bug`, or `spike` deliveries: their diffs are narrow by contract, and a bug's friction belongs to
+`pelizzai-diagnose`.
 
-**c) Marked lessons — swept from the cursor before the migration buries them.** Scan the block
-the seal is about to migrate — the `## Progress` lines and the `data/reports/` files they link
-(reports are git-ignored: this sweep is their only exit) — for the explicit `lesson(evolve):`
-marker from the state template. The marker is the ONLY form the sweep recognizes; equivalence is
-never inferred. A marker whose value is `none` or a template placeholder (`<...>`) is the
-template's own scaffolding, not a lesson: skip it — never present it for ratification and never
-let it reach `learnings.md`. A line that reads like a lesson but carries no marker is pointed out to the user
-as exactly that — an unmarked candidate — and only the user's answer turns it into one: record
-the absence, do not promote inferred text. Present each marked lesson for promotion or
-registration via `pelizzai-evolve`. The migration keeps the block intact in `history/`, but
-nobody re-reads history looking for rules: a lesson not swept here dies as archaeology.
-
-The ratifications of (a)+(b)+(c) produce an explicit **allowlist** — the knowledge files
-(`verification-standard.md`, `learnings.md`) actually ratified this closeout, possibly empty.
-The §2b guards judge the closure against it.
-
-Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), open no ratification gate: report the
-candidates — baseline deltas, incident candidates, marked lessons — to the coordinator and follow
-the briefing.
+Declining is fine and costs nothing: record it in one line (`pending` in the consumer state; the
+execution record in source mode) and repeat it in the destination report. Accepting does not delay
+anything — the review runs AFTER the destination (§3, after whichever destination runs), read-only, and never reopens the seal. Under a
+closed briefing (see `pelizzai-core` SUBAGENT-STOP), open no offer: report the signal to the
+coordinator.
 
 ## 2. Resolve the destination and seal the closure (`delivered`)
 
@@ -253,92 +255,34 @@ you rather publish/open a PR?". Still, wait for the answer. When external intent
 expressed, confirm only the materially ambiguous target. The destination never comes from a
 profile default.
 
-Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), produce no route analyses and open no
-gates: apply the briefing and escalate to the coordinator whatever requires a decision.
+Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP): open no gate here; escalate to the
+coordinator.
 
 ### 2b. Seal the closure in `delivered` (metadata-only commit)
 
-**Consumer only.** In source mode (sentinel `scripts/pelizzai-source-repo.txt`, the sole
-criterion) there is no cursor, no migration, and no closure commit: skip this whole subsection —
+**Consumer only.** In source mode (see `pelizzai-onboard`) there is no cursor, no migration, and
+no closure commit: skip this whole subsection —
 `delivery-head = validated-head` — and execute the destination (§3) directly.
 
-`delivered` = content sealed + destination executed; it is recorded BEFORE leaving the task branch
-(it rides along in the PR). In the `pelizzai/data/state.md` already modified by the seal:
+In a consumer, `delivered` = content sealed + destination executed, recorded BEFORE leaving the
+task branch. The closure: migrate the intact block to `pelizzai/data/history/` and deflate the
+cursor (a plain file write, never staged), set `phase: delivered` and `confirm:` from the
+destination chosen in 2a, stage **only** the history file, the §1.6 allowlist, and (only in `team`
+mode) the removal of `pelizzai/data/tasks/<slug>/`, pass the pre-commit guard (staged set = history
+file + allowlist + deletion-only `tasks/<slug>/`, judged per hunk), commit
+`chore: seal task as delivered`, then prove the post-commit guards before executing the
+destination. A hook that included another file or left dirt invalidates the closeout; stop, do not
+make another corrective commit.
 
-1. **Migrate the intact block and deflate the cursor** along the boundary defined in
-   `pelizzai-execute` → §State and resumption: copy the task fields + the
-   `T<n>`/`next`/`pending` lines faithfully into `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md`
-   (VERSIONED), return `## Active task` and `## Progress` to the template placeholders, and leave
-   in `## History` **one** index line
-   (`- <date> <slug> — delivered — <result ≤10 words> → data/history/<file>`). The cursor shrinks
-   back to template size HERE, at closeout — it does not stay bloated through the whole
-   `delivered` window. Preserve `slug`, `phase`, `branch`, `base-ref`, `base-sha`,
-   `validated-head`, `commit-strategy`, `worktree-path`, and `confirm:`: the destination (Step 3)
-   and the later observation still read them.
-2. Set `phase: delivered` and record `confirm:` with the observable condition that becomes `done`,
-   derived from the destination chosen in 2a: publish/PR → `base-ref contains validated-head
-   (PR/branch integrated)`; keep local → `local delivery accepted by the user`; discard/archival
-   (option 4) → `archived locally, no merge expected` (it is not a delivery onto a base: §3d
-   decides archive or discard; the observation becomes `done` when the archive is accepted, or
-   `abandoned` if discarded).
-3. Check that the `## History` index line (step 1) is dated as `delivered`, without promising
-   merge/`done` yet — that stamp comes from the later observation.
-4. Update the date.
-
-Stage **only** the harness metadata — the cursor, the history file the migration just generated,
-and the `pelizzai/data/` files §1.6 ratified, when any (all of it travels in this same closure,
-never in an extra commit):
-
-```bash
-git add -- pelizzai/data/state.md pelizzai/data/history/<YYYY-MM-DD>-<slug>.md
-# only when §1.6 ratified writes to them:
-git add -- pelizzai/data/verification-standard.md pelizzai/data/learnings.md
-
-# PRE-COMMIT guard — read and judge BEFORE git commit: the staged set must equal
-# EXACTLY state.md + the history file + the §1.6 allowlist, nothing more. A knowledge
-# file staged but NOT on the allowlist is an unratified write: unstage it and stop —
-# the guard interrupts the action; it does not report it after the fact.
-git diff --cached --name-only
-
-# and judge the PATCH, not only the path: every hunk below must correspond to one
-# §1.6 proposal the user ratified — a hunk no proposal covers is an unratified write
-# even inside an allowlisted file: unstage and stop.
-git diff --cached -- pelizzai/data/verification-standard.md pelizzai/data/learnings.md
-
-git commit -m "chore: seal task as delivered"
-```
-
-Before executing the destination, prove the three guards:
-
-```bash
-# second guard, after the commit: the committed set must repeat the staged set —
-# state.md + the history file + the §1.6 allowlist, nothing more; a knowledge file
-# here that the allowlist does not name is an unratified write that got past the
-# pre-commit guard — the closeout is invalid.
-git diff --name-only <validated-head>..HEAD
-
-# and repeat the per-hunk decision after the commit: every hunk below must correspond
-# to one ratified §1.6 proposal — an extra hunk invalidates the closeout, exactly as
-# it did before the commit.
-git diff <validated-head>..HEAD -- pelizzai/data/verification-standard.md pelizzai/data/learnings.md
-
-# no product difference outside the harness metadata (the two knowledge files are excluded
-# here because the allowlist check above already judges them — excluded is not exempt)
-git diff --quiet <validated-head>..HEAD -- . ':(exclude)pelizzai/data/state.md' ':(exclude)pelizzai/data/history/*' ':(exclude)pelizzai/data/verification-standard.md' ':(exclude)pelizzai/data/learnings.md'
-
-# must be empty
-git status --porcelain --untracked-files=all
-```
-
-Record `closure-head=$(git rev-parse HEAD)` and `delivery-head=$closure-head` for this run's
-operations only. A hook that included another file or left dirt invalidates the closeout; stop, do
-not make another corrective commit.
+Read [references/consumer-closure.md](references/consumer-closure.md) §2b when you seal the
+closure in a consumer (the migration steps, `confirm:` values, and the guard commands; for `team`
+mode closeout details see [team-record.md](../pelizzai-continuity/references/team-record.md)).
 
 ## 3. Execute the destination
 
 The destination was decided in 2a and the `delivered` closure is already committed (2b). Now
-execute the chosen effect. Under a closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP), apply the
-briefing and escalate to the coordinator whatever requires a decision; do not reopen the gate.
+execute the chosen effect. Under a closed briefing (see `pelizzai-core` SUBAGENT-STOP), do not
+reopen the gate.
 
 Immediately before any external effect, repeat:
 
@@ -347,16 +291,18 @@ test "$(git rev-parse HEAD)" = "<delivery-head>"
 git status --porcelain --untracked-files=all
 ```
 
-In a consumer, also repeat `git diff --name-only <validated-head>..<delivery-head>` and require
-only the closure metadata files: `pelizzai/data/state.md`, the
-`pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` generated by the seal's migration, and the
-knowledge files on the §1.6 allowlist — nothing more. A knowledge file in the diff that the
-allowlist does not name is an unratified write: stop, do not publish. Repeat the per-hunk
-judgment as well: `git diff <validated-head>..<delivery-head> --
+In a consumer, also repeat `git diff --no-renames --name-status <validated-head>..<delivery-head>` and require
+only the closure metadata files — the `pelizzai/data/history/<file>` generated by
+the seal's migration, the knowledge files on the §1.6 allowlist, and (only in `team` mode)
+deletion-only (`D`) entries for `pelizzai/data/tasks/<slug>/`, nothing more (Invariants) —
+and judge the patch per hunk: `git diff <validated-head>..<delivery-head> --
 pelizzai/data/verification-standard.md pelizzai/data/learnings.md` must contain only ratified
-§1.6 hunks — an extra hunk blocks the publication the same way.
+§1.6 hunks. An unratified file or hunk blocks the publication.
 In source mode, require `delivery-head == validated-head`.
 Diverged? Stop; do not publish.
+
+**After whichever destination runs:** if the §1.7 architecture review was accepted, run
+`pelizzai-architecture` now — read-only, and it never reopens the seal.
 
 ### 3a. Publish without a PR
 
@@ -391,7 +337,7 @@ Push and PR creation are separate checkpoints. If the push was confirmed and `gh
 fails, record/report `delivery-status: partial`, the remote branch + SHA, and the PR error: the
 content is already published, but the PR was not created. On resumption, reconcile the remote
 branch and any existing PR; skip the already-confirmed push and repeat only the PR creation. Do
-not revalidate content, do not create another state commit, and do not change the destination on
+not revalidate content, do not create another closure commit, and do not change the destination on
 your own.
 
 ### 3c. Keep local
@@ -411,66 +357,74 @@ Ask for the literal confirmation `discard`. Even confirmed, the harness never fo
 
 ## 4. Worktree
 
-After publishing or keeping the branch safe, offer to remove the worktree. Confirm again, exit to
+**Cursor copy-back — in a consumer, at closeout, whether or not the worktree is removed.** The live
+cursor is the worktree's copy (arrangement in `pelizzai-isolate` §5, "Cursor in a worktree"). Check the identity
+(`slug`, `branch`) of the cursor already in the main checkout's `pelizzai/data/state.md`: if it
+belongs to another task, confirm with the user and copy it aside to `pelizzai/data/handoffs/`
+(git-ignored) first — the same pattern as `pelizzai-resume` — never a silent overwrite. Then copy
+the worktree's cursor over it — a plain file copy, no Git — so the `delivered` seal, `confirm:`,
+and the progress are what the next opening from the main checkout sees, even when the worktree
+stays. Copy the git-ignored `pelizzai/data/reports/` files linked from the history block to the
+main checkout in the same step, BEFORE any worktree removal, so those links stay valid on this
+machine. Never overwrite a report already there with different content (another delivery with the
+same date and slug). Check for that collision BEFORE the §2b migration: rename this
+delivery's report in the worktree to the next free `-2`, `-3` name and update its link in the
+cursor's `## Progress` line, so the faithful migration copies the new path into the history file
+and the copy-back only copies under that name; both deliveries keep their own evidence. When
+the collision is only found later (Interrupted closeout (e) after the closure commit), the
+cursor's `## Progress` is already deflated — rename the report, rewrite the links in the
+versioned history file, and commit that path fix as a metadata correction on the task branch
+(never a second seal); if the destination already published, push the correction before the
+copy-back.
+
+**Removal.** Offer to remove the worktree only once the delivery counts as integrated. In a
+consumer the REQUIRED condition is that the delivery's
+`pelizzai/data/history/<YYYY-MM-DD>-<slug>.md` file (the path the seal wrote, with its `-2`, `-3`
+suffix if any) is present in the fetched remote-tracking base
+(for example `git cat-file -e origin/<base>:pelizzai/data/history/<file>`) and proven to be this
+delivery's, not an earlier one that reused the same slug and date: its blob in `origin/<base>`
+equals the blob on the delivered branch (`git rev-parse origin/<base>:<path>` equals
+`git rev-parse <branch>:<path>`), or the file names this delivery's `validated-head`; a name match
+alone does not count. Branch ancestry (`git merge-base --is-ancestor <branch> origin/<base>`,
+against the remote-tracking base since fetching does not move the local base branch) and a merged
+PR are how the file usually gets there, never substitutes. The removal proof is `origin/<base>` after
+a fetch, or the local base branch (`refs/heads/<base>`, e.g. `git cat-file -e <base>:<path>` and
+`git rev-parse <base>:<path>` for the blob) when there is no remote for the base or the delivery was
+merged locally. A local merge that is not pushed yet allows the removal, but `done` is stamped only
+once the merge reaches `origin/<base>`; until then reconciliation reports that it is waiting for the
+push. Why the file, not ancestry: the closure commit that adds the history
+file comes after `validated-head`, and the file is what the later `done` observation reads. The
+next task's branch is created from the fetched base, or the local base when there is no remote
+(`pelizzai-isolate` §3), so it carries the file; `pelizzai-execute` → `references/delivery-seal.md` owns what reconciliation does on a
+checkout that lacks it. In source mode there is no history file, so `validated-head` contained in
+`origin/<base>`, or the PR merged, still counts. How `done` itself is observed is owned by `pelizzai-execute` →
+`references/delivery-seal.md`, "Reconciliation of the previous delivery". A discarded or abandoned delivery (§3d)
+is exempt from this test. So is a keep-local delivery (§3c), whose history file is read from the
+delivered branch, which the harness never deletes (`delivery-seal.md`). For a delivery headed for integration (push or PR), before it lands recommend keeping the worktree and say why, in the conversation's language: the
+`history/` file the seal generated lives only on that branch, and the later `done` observation
+needs it, so removing the worktree now would strand the observation. The harness never deletes the
+branch itself. Once the delivery is integrated, discarded, or a keep-local delivery is accepted, confirm the removal again, exit to
 the main repository, verify it is clean, and use only:
 
 ```bash
 git worktree remove <path>
 ```
 
-Failure means stop and report. Do not use `--force`. Do not create another commit to clear
-`worktree-path`; the state sealed in `delivered` is already lean (the intact block went to
-`history/`) and the next opening stamps `done` on the index before overwriting.
+Failure means stop and report. Do not use `--force`. Re-running §4 follows Interrupted closeout
+(e): same-task identity first; lag includes the `## History` index line and linked reports; a
+`done`/ahead main cursor is never overwritten (copy missing reports alone if needed); another
+task on main is not lag. Detect the worktree delivery from `worktree-path`, not from
+`isolation` (the seal clears that field). Nothing here is committed: the cursor is local, and the
+state sealed in `delivered` is already lean (the intact block went to `history/`); the next
+opening stamps `done` on the index before overwriting.
 
 ## 5. Maintenance nudge (read-only)
 
-In a consumer, after the destination, without blocking or altering the delivery — everything here
-is propose-and-confirm and coordinator action; a team member only flags the gap in the report:
-
-- **Cadence due:** this is the **primary trigger** of the domain-skill cadence — the Claude Code
-  hook is only a safety net. Check the **two** triggers in the
-  `pelizzai/data/review-domain-skills.md` ledger: (a) review — commits since `last-review` or days
-  elapsed; (b) full repo-scan since `last-full-scan`. Thresholds live in `pelizzai-skill-lab`
-  → `references/domain-skill-maintenance.md`. Either one due → suggest **once** invoking
-  `pelizzai-skill-lab` in maintenance mode, saying which trigger is due. Below the
-  thresholds, say nothing; if the user defers, do not repeat it in the same session.
-- **New stack adoption (adoption-driven):** check in this task's closed range
-  (`git diff <base-sha>..<validated-head>` over manifests/lockfiles) whether a significant
-  dependency or service was adopted without a covering domain skill. If so, propose ONCE creating
-  the skill, grounded in context7/the official docs for the version pinned in the lockfile: "The
-  task adopted `<lib@version>` with no covering domain skill. Create one now? [create · defer ·
-  don't create]". Recommend `create` for high-leverage libs (auth, payments, ORM/data, framework,
-  queue/sensitive infra) and `defer` for a trivial utility; the writing only happens after the
-  "yes", via `pelizzai-skill-lab`.
-- **Maintenance not armed:** if the cadence hook is installed but the ledger is missing, say so
-  ONCE ("cadence inactive: no ledger; run the minimal initialization of `pelizzai-onboard` to arm
-  it") to distinguish "off" from "broken".
-- **Bulky state:** if `pelizzai/data/state.md` grew past ~60 lines, suggest compacting once
-  (advisory) — the whole template is ~50. The intact-block migration to `data/history/` at the
-  `delivered` seal already slims the state; condensing what remains is propose-and-confirm.
-
-Source mode, or no hook and no ledger: silent no-op.
-
-## Red flags
-
-```text
-- Delivering a sensitive, UI, or documentable surface without an overlay and without the §1.5 offer.
-- A surface approved with new numbers, closed without the §1.6a Baseline replacement offer.
-- A defect confirmed in review during a feature task, closed without the §1.6b incident offer.
-- A lesson marked for pelizzai-evolve left to die in the cursor migration (§1.6c sweep skipped).
-- Writing verification-standard.md or learnings.md at closeout without ratification — or in a
-  second commit after the seal instead of inside the closure commit.
-- Running the accepted overlay here, or patching with a fix/doc after the seal, instead of
-  returning to the cycle.
-- Repeating at closeout the offer of an overlay that already ran during execution.
-- Declaring `phase: done` here (`pelizzai-finish` closes in `delivered`; `done` is observed later).
-- Squash/reset/rebase/amend after validated-head.
-- `git add -A` in the closure commit.
-- A second cursor commit to record the destination.
-- Pushing HEAD without comparing it to delivery-head, or pushing directly onto the base.
-- Force-push, branch -D, worktree --force, automatic stash/reset.
-- Treating multiple repositories as a single task.
-```
+Consumer only, after the destination, without blocking or altering the delivery: propose-and-confirm
+nudges (domain-skill cadence due, new stack adopted without a covering domain skill, maintenance
+not armed, bulky state). A team member only flags the gap in the report. Source mode, or no hook
+and no ledger: silent no-op. Read [references/consumer-closure.md](references/consumer-closure.md)
+§5 when you reach this step in a consumer.
 
 ## Integration
 
@@ -480,6 +434,7 @@ after their overlays and validation have recorded `validated-head`.
 **Combines with:** `pelizzai-isolate`, `pelizzai-verify`,
 `pelizzai-review`, `pelizzai-resume`, and `pelizzai-merge-recovery`. The §1.5 net
 points to `pelizzai-security`, `pelizzai-interface`, and `pelizzai-docs` — always via
-the return to `pelizzai-execute`, never by running the overlay inside this skill. The §1.6
+the return to `pelizzai-execute`, never by running the overlay inside this skill. The §1.7 offer
+points to `pelizzai-architecture`, which runs read-only after the destination. The §1.6
 write-back is `pelizzai-evolve`'s ratified channel invoked at the delivery edge: the proposals
 are made here, the doctrine of what enters each file stays there.

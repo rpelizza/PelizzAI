@@ -1,6 +1,6 @@
 ---
 name: pelizzai-loop
-description: "Use to drive macro loops to delivery — task-by-task execution, fix and re-review, or investigation in rounds — with OODA, a Definition of Done, and an explicit stop criterion."
+description: "Drive work to an explicit stop criterion with OODA and a Definition of Done. Use for 'keep going until tests pass', 'iterate until green', fix and re-review rounds, or investigation in rounds; it is the lens inside plan execution, not its head (that is pelizzai-execute). Not for a single repro, fix, verify bug — that is pelizzai-diagnose."
 ---
 
 # PelizzAI Loop
@@ -15,24 +15,14 @@ Give the harness the discipline of the **loop**: repeat the work cycle until del
 
 ## The macro loop is OODA
 
-**Macro** loops, in which reality can change between iterations, follow **OODA** (full technique: [references/ooda.md](references/ooda.md)):
-
-```text
-OBSERVE — collect CURRENT reality: git, fresh test/lint/build output, review verdicts,
-          the task record (consumer state or native execution record) validated against
-          the real thing. Never the previous iteration's snapshot.
-ORIENT  — interpret against the goal: what changed? is the DoD closer? did a premise fall?
-DECIDE  — next task / fix / replan / stop and ask / escalate / conclude.
-ACT     — execute (this is where TDD, review, and the tools live — the ReAct micro-cycles).
-REPEAT  — from OBSERVE, until the Definition of Done.
-```
+**Macro** loops, in which reality can change between iterations, follow **OODA** (Observe → Orient → Decide → Act → repeat from Observe; every iteration restarts from current reality, never from the previous snapshot). Read [references/ooda.md](references/ooda.md) for the cycle step by step, its rules, and anti-patterns.
 
 Where this loop runs in the harness:
 
 | Loop                                    | Driven by                       | What this skill contributes           |
 | --------------------------------------- | ------------------------------- | ------------------------------------- |
 | Task-by-task plan                       | `pelizzai-execute`      | OODA lens + DoD + stop on doubt       |
-| fix → re-review                         | `pelizzai-review` + task-cycle  | re-observe (re-review) after each fix |
+| fix → re-review                         | `pelizzai-review` + [task-cycle](../pelizzai-execute/references/task-cycle.md) | re-observe (re-review) after each fix |
 | Multi-round investigation               | `pelizzai-team` / `pelizzai-diagnose` | reorientation on new evidence   |
 
 RED→GREEN and tool calls are TDD/ReAct micro-cycles inside **Act**; do not repeat the OODA vocabulary on every test. A direct bug with a single repro→fix→verify sequence does not trigger this skill.
@@ -73,17 +63,11 @@ criteria are the canonical list; `references/ooda.md` points back to it.
 
 ---
 
-## Optional lens: loops as delegable workflows
-
-Outside code execution, a "loop" is also a recurring pattern in the user's life (routine, week, repeated activity). A **workflow** is the specification of such a loop; useful vocabulary when specifying one: **Trigger** (event or schedule that fires each run), **Checkpoint** (human decision point), **Push right** (defer the checkpoint until everything is ready), **Brief** (executive summary ready for decision, never the raw result). Use this lens only when the user is specifying automations/routines — do not impose it on the code flow.
-
----
-
 ## Integration
 
 - `pelizzai-execute` — drives the macro loop of plans with this lens (OODA + DoD + stop on doubt).
-- [references/ooda.md](references/ooda.md) — the full OODA technique; `pelizzai-verify` confirms the DoD.
+- [references/ooda.md](references/ooda.md) — the full OODA technique, plus the optional lens of loops as delegable workflows (read it only when the user is specifying automations/routines); `pelizzai-verify` confirms the DoD.
 - `pelizzai-tdd` — micro-cycle for behavior when that is the selected strategy; does not make OODA mandatory.
 - `pelizzai-interview` — mandatory destination of the stop for material doubt.
 - `pelizzai-verify` — no loop exit without fresh evidence.
-- `pelizzai-router` — Sync & delta is the Observe at the start of each task.
+- `pelizzai-router` §6 — "observe reality before proposing" (git status, log and fetch delta) is the Observe at the start of each task.

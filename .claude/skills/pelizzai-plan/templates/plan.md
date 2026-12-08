@@ -80,15 +80,33 @@ The post-plan setup gate presents this list: the already-ratified ones (spec/des
 
 _If self-contained, write `none`._
 
+**Scenarios (Given/When/Then)** — for a task that changes observable behavior; any other task writes `not applicable — [its strategy]`. Each scenario becomes one RED test (under TDD/regression; otherwise the strategy's proof, `task-cycle.md` Definition of Done item 1) and one line of the reviewer's checklist (rule in `pelizzai-plan`):
+
+- Scenario: [one observable behavior, one line]
+  - Given [starting state]
+  - When [action or event]
+  - Then [observable result]
+
 **Implementation and validation strategy:**
 
 - Predominant effect: [behavior | refactoring | config/IaC/migration | visual UI | documentation]
 - Implementation: [TDD red→green | characterization on green | validate/plan/dry-run | pelizzai-interface + visual QA | static check]
 - Oracle: [what proves the result]
-- Command(s): `[complete canonical commands]`
+- Command(s): `[complete canonical commands; the strategy's proof command scoped to this task's paths]`
 - Expected evidence: [exit code, delta, visual state, or exact output]
 - Rollback: [when applicable; otherwise, `not applicable`]
 - Review depth: [which checks the task reviewer should actually run] — [justification by risk/surface]
+
+**Ready (DoR)** — the coordinator checks this before dispatching the task (`pelizzai-execute` → `references/task-cycle.md` §1). A missing item goes back to the plan, or becomes a `pelizzai-interview` question when it is a decision; the implementer never fills it. Done means the task's Definition of Done in `task-cycle.md` §3.
+
+```text
+[ ] objective and out of scope
+[ ] files and interfaces
+[ ] scenarios (behavioral task) or `not applicable`
+[ ] the strategy's proof command scoped to the touched paths (a general command when there is no per-file selection; `not applicable — <static check>` allowed)
+[ ] domain skills and overlays
+[ ] no open decision (every material choice is in `## Technical decisions in this plan`)
+```
 
 - [ ] **Step 1: Establish the baseline/oracle** → verify: [exact result]
 
@@ -105,9 +123,9 @@ non-obvious call; otherwise, name the interface, the invariant, and one short ex
 
 Run: `[exact command]`
 Expected: `[observable result]`
-Discriminating proof (TDD/regression only): `[preserved RED | controlled mutation the test
-kills | reversion in the editor — how the test is shown to detect the defect, not just pass;
-whichever means, name what it kills: kills: <wrong implementation rejected>]`
+Discriminating proof (TDD/regression only; means defined in `pelizzai-tdd` §1), one line per scenario — how the test is shown to detect the defect, not just pass:
+
+- `<scenario>: kills: <wrong implementation rejected>`
 
 - [ ] **Step 4: Ready for review → consolidate** — do not commit mid-task; the commit is the coordinator's gate after the spec ✅ + quality ✅ lenses at the recorded review depth. → verify: `git status` contains only this task's scope
 ````
@@ -128,6 +146,7 @@ Adapt the order without losing the proof:
 - An executor with zero context on the repository completes each task without asking a single question.
 - Paths, interfaces, content, commands, and outputs are concrete.
 - Every step has `→ verify:`.
+- Every behavioral task has Given/When/Then scenarios, and every task's Ready (DoR) checklist is complete.
 - Each task records cross-cutting skills, implementation/validation strategy, and review depth.
 - UI never omits `pelizzai-interface`; Playwright/browser is a tool, not an overlay.
 - No artificial RED for refactoring, CSS, docs, config, IaC, or migration.
@@ -139,5 +158,5 @@ Adapt the order without losing the proof:
 
 Plan materialized, stress-tested, and approved → **forward to the sequential post-plan setup gate**
 of `pelizzai-execute`. The plan carries recommendations; the user decides isolation (keep the
-branch or convert to worktree), mode, commits, and the executor tier one question at a time before
+branch or convert to worktree), mode, commits, and the model and effort per dispatched role one question at a time before
 Task 1 — branch base and name were already ratified by `pelizzai-isolate` before the spec/plan.

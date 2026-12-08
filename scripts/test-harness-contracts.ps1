@@ -5,7 +5,7 @@
 # Two families of check, and only two: checks that EXECUTE a script, hook, or fixture and judge
 # its exit code and output, and checks of STRUCTURAL integrity that compare files or sets (the
 # manifest, the mirrors, the references). A regex that proves a sentence exists in prose is not a
-# contract and does not belong here; size is reported by measure-hotpath.mjs, never enforced.
+# contract and does not belong here.
 [CmdletBinding()]
 param()
 
@@ -189,7 +189,6 @@ try {
         'node scripts/sync-harness.mjs --build-dist',
         'git diff --cached --exit-code -- dist',
         'node scripts/validate-skills.mjs',
-        'node scripts/measure-hotpath.mjs',
         'node tests/mutation/run.mjs'
     )
     $wfMissing = @($wfRequired | Where-Object { $wfRuns -notcontains $_ })

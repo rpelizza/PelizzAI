@@ -1,6 +1,6 @@
 ---
 name: pelizzai-tdd
-description: "Per-task test-first discipline — red, green, refactor in vertical slices. Use when implementing each code task of a plan and whenever a team or subagent member writes code."
+description: "Test-first discipline: red, green, refactor in vertical slices. Use for 'TDD', 'write the test first', 'fix with a regression test', 'add a test for this behavior', each code task of a plan, and whenever a team or subagent member writes code."
 ---
 
 # PelizzAI TDD
@@ -32,7 +32,7 @@ Otherwise, use the strategy recorded in the plan:
 | Configuration or IaC | the tool's validator/plan/dry-run plus compatibility/rollback checks |
 | Migration | schema validation, dry-run/disposable environment, forward/rollback as supported |
 | Purely visual UI | `pelizzai-interface` + browser/screenshot across relevant viewports and states |
-| Documentation/copy | lint, links, examples, build/render, or proportional static inspection |
+| Documentation/copy | the docs row of `pelizzai-verify` → Proof by effect (lint/render/links/schema/grep or a consumption scenario), plus examples or build when the doc has them |
 | Generated/vendor code | validate the source/generator and deterministic regeneration; do not test the artifact as authored code |
 
 Combinations are normal: a form uses TDD for submission/errors **and** `pelizzai-interface` for appearance, accessibility, and responsiveness.
@@ -46,7 +46,7 @@ exception holds by the artifact's real effect, not by haste.
 
 Test behavior through the public interface, not internal details. The test must survive a refactor that preserves the contract.
 
-Prefer thin integration or a tracer bullet that walks the real path. Use mocks only at external boundaries that are expensive, slow, or non-deterministic; do not simulate internal collaborators to validate the code's shape. See [tests.md](tests.md) and [mocking.md](mocking.md) when you need examples.
+Prefer thin integration or a tracer bullet that walks the real path. Use mocks only at external boundaries that are expensive, slow, or non-deterministic; do not simulate internal collaborators to validate the code's shape. Read [references/tests.md](references/tests.md) when you need examples of good versus bad tests, and [references/mocking.md](references/mocking.md) when deciding what to mock and how to design for mockability.
 
 ## Anti-pattern: Horizontal Slices
 
@@ -102,8 +102,8 @@ behaviors and testability; in new design, this already comes from
 If the needed seam does not exist, that is an architectural signal. Do not contort the test: record the gap and use `pelizzai-architecture` when it requires a design change.
 
 Any material gap — an interface to change, expected behavior, a seam, an acceptance criterion —
-halts the work and goes to `pelizzai-interview`, one question at a time. Do not fill it by
-convention, default, or reasonable inference; also do not reopen an already-approved decision.
+halts the work and goes to `pelizzai-interview` (which owns the one-question-at-a-time and
+no-fill rules); also do not reopen an already-approved decision.
 
 ---
 
@@ -141,8 +141,8 @@ Waived from this gate — with no self-declared "obviousness":
 - light path: a single regression test (`pelizzai-diagnose`) or a minimal tweak test
   (`pelizzai-quick-fix`), where the target behavior is already fixed by the root cause or by the
   tweak's criterion;
-- closed briefing (SUBAGENT-STOP / TEAM-MEMBER-STOP): apply the briefing, do not open gates, and escalate to the
-  coordinator whatever requires a decision.
+- closed briefing (see `pelizzai-core` SUBAGENT-STOP): apply the briefing; open no gate here;
+  escalate to the coordinator.
 ```
 
 The suitability gate (above) still stands: if TDD is not the right strategy, it decides that first.
@@ -153,7 +153,9 @@ The suitability gate (above) still stands: if TDD is not the right strategy, it 
 
 ### 1. RED
 
-Write **one** test for **one** observable behavior. Run it and confirm:
+Write **one** test for **one** observable behavior. When the plan gives the task Given/When/Then
+scenarios, each scenario is one RED test, named after it (or structured as given/when/then in the
+test body), so the plan, the test, and the review check the same sentence. Run it and confirm:
 
 ```text
 - it fails for the expected reason;
@@ -167,12 +169,14 @@ A test that already passes has neither proven the regression nor guided the impl
 implementation existed; it does not prove the test fails again if the implementation is replaced
 by a wrong one. Record, next to the RED, the discriminating evidence in one line —
 `kills: <the wrong implementation it rejects>` — because that is the proof the plan's completion
-criterion contracts and the reviewer will demand. Mutation details are required only when the
-chosen means IS a controlled mutation; a preserved RED or an editor reversion carries the same
-`kills:` line with no mutation to describe
-(`pelizzai-verify` accepts the same safe means at the seal: preserved RED, controlled mutation,
-or reversion in the editor — and whichever means is used, the `kills:` line names what was
-rejected; evidence that names nothing does not discriminate).
+criterion contracts, the reviewer demands, and `pelizzai-verify` checks at the seal.
+
+**This is the one place the means are defined.** Any of three safe means is accepted, and they are
+equivalent forms of one requirement, not competing bars: a **preserved RED** (an earlier
+reproduction that still names the defect), a **controlled mutation** the test kills, or a
+**reversion in the editor** or on a temporary branch/patch (green with the fix → failing with only the fix removed → green after
+restoring it). Mutation details are required only when the means IS a mutation. Whichever means is
+used, the `kills:` line names what was rejected; evidence that names nothing does not discriminate.
 
 ### 2. GREEN
 
@@ -193,7 +197,7 @@ Only on green — never refactor on RED:
 - run the relevant suite after each step.
 ```
 
-Use [refactoring.md](refactoring.md) for candidates. Refactoring can happen inside the cycle, but a task whose only effect is to refactor does not need to fabricate a RED: it starts and ends with green characterization.
+Read [references/refactoring.md](references/refactoring.md) when looking for refactor candidates. Refactoring can happen inside the cycle, but a task whose only effect is to refactor does not need to fabricate a RED: it starts and ends with green characterization.
 
 ## TDD cycle (overview)
 
@@ -224,11 +228,7 @@ flowchart LR
 [ ] No speculative functionality got in.
 ```
 
-For a regression bug, `pelizzai-verify` requires the reinforced proof that the test detects the
-defect, by any of the same safe means the seal accepts — a preserved RED, a controlled mutation
-the test kills, or the reversion cycle (green with the fix → failing with only the fix
-removed/reverted → green after restoring it) — always with the `kills:` line naming the rejected
-implementation. The three are equivalent forms of one requirement, not competing bars.
+For a regression bug, the `kills:` proof of §1 is mandatory, and `pelizzai-verify` requires it at the seal.
 
 ## When a test fails unexpectedly
 
