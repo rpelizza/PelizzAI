@@ -193,8 +193,8 @@ Self-check the draft against the request on N1 and N2, and fix it before approva
 
 On N2, dispatch the [spec document reviewer](spec-document-reviewer-prompt.md) on this draft
 before approval. In a consumer, first recommend committing the draft on the task branch, so the
-review can be tied to its SHA, and wait for the user's answer; without that commit the review
-has no revision and Plan asks for it again. Ratify the reviewer's model and effort per `pelizzai-execute` →
+review can be tied to its SHA, and wait for the user's answer. If the user declines, record that choice: the review then has no
+revision, and Plan offers a fresh review or the user's explicit acceptance of the gap. Ratify the reviewer's model and effort per `pelizzai-execute` →
 `references/task-cycle.md` §8. Give a read-only reviewer a fresh context with the draft and
 its governing constraints. Resolve findings against the evidence; return choices about
 behavior or risk to the user. Re-review material revisions before presenting the candidate.
@@ -224,9 +224,10 @@ state/execution record. For an approved spec:
 Keep the ratified depth and risk signal with the spec. For N2, record the review verdict
 (even when clean, or the recorded exception per §7) and the user's approval with the spec,
 each with the revision it covered (§7: the draft commit SHA in a consumer, the native record
-entry in source mode). The design is unchanged when `git diff <sha> -- <spec-file>` touches only
-the spec's `Status` and `N2 decision record` lines; other files changed since, such as the §9
-ADRs, do not count.
+entry in source mode). In a consumer, the design is unchanged when `git diff <sha> -- <spec-file>` touches
+only the spec's `Status` and `N2 decision record` lines; other files changed since, such as the
+§9 ADRs, do not count. In source mode, the record entry keeps the reviewed design text; the
+design is unchanged when the current design matches that text.
 A material edit to the design after review returns to §7.
 
 Include only durable content (see `templates/spec.md`):
