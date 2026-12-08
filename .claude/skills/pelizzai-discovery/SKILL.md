@@ -182,20 +182,21 @@ Self-check the draft against the request on N1 and N2, and fix it before approva
 
 - no placeholders or TBD;
 - IDs unique and never renumbered;
-- every scenario cites a requirement;
+- every scenario cites a requirement, and every behavioral requirement has at least a success scenario;
 - one behavior per scenario;
 - no internal contradiction;
 - every requirement verifiable;
 - no scope creep beyond the request;
 - N2 only: success, failure, exception and boundary scenarios for each critical
-  requirement, and every NFR has a target or `n/a: <reason>`.
+  requirement (or a one-line reason a class does not apply), and every NFR has a target or
+  `n/a: <reason>`.
 
 On N2, dispatch the [spec document reviewer](spec-document-reviewer-prompt.md) on this draft
 before approval. Ratify the reviewer's model and effort per `pelizzai-execute` →
 `references/task-cycle.md` §8. Give a read-only reviewer a fresh context with the draft and
 its governing constraints. Resolve findings against the evidence; return choices about
 behavior or risk to the user. Re-review material revisions before presenting the candidate.
-If a clean independent review is unavailable, disclose the gap and let the user choose
+If a clean independent review is unavailable, disclose the gap in the conversation's language and let the user choose
 another reviewer, defer, or explicitly accept the gap. Record that decision with the spec.
 An inline read cannot supply the independent verdict.
 
@@ -244,7 +245,8 @@ Use `pelizzai-domain-modeling` for decision records. Reference an accepted ADR o
      reuse earlier ratifications and cite their origin. Record the accepted choices as ADRs
      via `pelizzai-domain-modeling`. A decision that changes the approved design returns to §7.
   2. Use those ADRs to propose the initial domain skills via `pelizzai-onboard`.
-     Create the ratified set and record the decision in the catalog/ledger.
+     Create the ratified set and record the decision in the catalog/ledger. In source mode there
+     is no catalog: record the decision in the native execution record and create no `pelizzai/`.
   3. Proceed to `pelizzai-plan` when the original request includes building the product; stop after design/bootstrap only when that was the requested scope.
 
 ## Prototypes

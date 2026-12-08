@@ -23,7 +23,8 @@ Inputs:
 - Constraints and referenced decisions: `{CONSTRAINTS}`
 
 Ask whether two implementers following this draft could produce incompatible observable
-behavior. Trace each critical requirement through its scenarios. Look for defects of these
+behavior. Check that every behavioral requirement has at least a success scenario, and trace each
+critical requirement through its scenarios. Look for defects of these
 nine classes:
 
 1. **ambiguous requirement** — an actor, rule or phrase admits two materially different interpretations.
@@ -34,7 +35,7 @@ nine classes:
 6. **NFR without target** — an applicable nonfunctional requirement has no verifiable target and condition.
 7. **scenario testing two behaviors** — one scenario combines behaviors that can independently pass or fail.
 8. **unverifiable criterion** — no evidence would distinguish meeting the criterion from violating it.
-9. **omitted requirement** — the Goal requests behavior the spec omits or excludes without ratification, or the spec adds scope the Goal did not request.
+9. **omitted requirement** — the Goal requests behavior the spec omits or excludes without ratification, or the spec adds scope that neither the Goal nor a ratified decision in the Constraints requested.
 
 Report each finding as:
 
