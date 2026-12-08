@@ -125,8 +125,11 @@ cursor edit below is a plain file write that is never staged or committed. In th
 
 **Interrupted closeout (resumed by `pelizzai-resume`).** Re-enter idempotently, never repeating a
 done step destructively: (a) no history file for this delivery yet → restart at step 1; (b) an
-uncommitted history file for this delivery exists (identity matches) → keep it intact, never
-re-copy from a deflated cursor, and finish only the migration steps still pending (deflate the
+uncommitted history file for this delivery exists (identity matches) → first check it is complete:
+while the cursor still holds the block, compare the file with it and rewrite the file from the
+cursor if lines are missing; once the cursor is deflated, a file without its `Progress` lines is
+incomplete — report it and rebuild the missing lines with the user, never commit it as is. A
+complete file is kept intact, never re-copied from a deflated cursor, and finish only the migration steps still pending (deflate the
 cursor, the `## History` index line, the team consolidation); (c) the §1.6 allowlist and ratified
 proposals are not recoverable from the cursor → re-present those changes and get the user's
 ratification before the closure guards; (d) the closure commit exists but §3 has not run → run
