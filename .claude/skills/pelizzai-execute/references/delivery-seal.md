@@ -21,12 +21,12 @@ Order of operations (lossless → verifiable):
    when there is no remote) or on the branch (an earlier delivery with the same slug
    and date), write `<YYYY-MM-DD>-<slug>-2.md`, then `-3`, and so on. "This delivery's history
    file" everywhere means the path the seal actually wrote (the index line records it).
-2. Split `## Active task` in two disjoint sets. KEEP the real values of the nine fields the
+2. Split `## Active task` in two disjoint sets. KEEP the real values of the ten fields the
    destination and the later observation still read — slug, phase: delivered, branch, base-ref,
-   base-sha, validated-head, commit-strategy, worktree-path, and confirm — they hold the
+   base-sha, validated-head, commit-strategy, worktree-path, confirm, and destination — they hold the
    delivery's identity until the `delivered → done` observation frees them (see below). EVERY
    other `## Active task` field returns to its template placeholder. Writing placeholders over
-   any of the nine is destructive: reconciliation loses the delivery.
+   any of the ten is destructive: reconciliation loses the delivery.
 3. Remove the migrated T<n>/next/pending lines from `## Progress` (they return to placeholders).
 4. Insert under `## History`: `- <date> <slug> — delivered — <result ≤10 words> →
    pelizzai/data/history/<file>`.
