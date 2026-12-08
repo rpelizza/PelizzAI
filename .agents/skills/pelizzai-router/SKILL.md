@@ -168,6 +168,10 @@ compact confirm or to the post-plan gate, before the first product write (the wr
 it; see `pelizzai-onboard` `references/hooks.md`). A new task never inherits `lane`, `kickoff`, `audience`, base, branch, or strategy from the
 previous one; the profile's ratified policy is a pre-selected recommendation, not inheritance.
 
+When a spec is in scope, pass the ratified N1/N2 depth and its risk signal to the head
+skill. Record them in the task's Progress (native execution record in source mode) when
+isolation permits the first write. Discovery carries the current decision into the spec.
+
 For a mutating task in Git, observe reality before proposing: `git status --short --branch`,
 `git log --oneline <base>..HEAD`, and `git fetch` + `HEAD..origin/<base>` when a remote exists. Re-read
 only the relevant delta; do not fetch in a read-only analysis without need.

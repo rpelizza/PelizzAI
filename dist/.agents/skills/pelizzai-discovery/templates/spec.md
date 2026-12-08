@@ -1,6 +1,6 @@
 # Design spec template
 
-Use the depth recorded at kickoff (Discovery §Choosing depth). The lean form covers N1.
+Use the latest ratified depth (Discovery §Choosing depth). The lean form covers N1.
 For N2 use the full form. Exploratory discovery can also use the full form at N1.
 Existing specs remain valid by heading or quoted criterion. New specs give each requirement
 (`REQ-1`), business rule (`BR-1`), nonfunctional requirement (`NFR-1`), invariant (`INV-1`)
@@ -32,6 +32,7 @@ explicit answer at the design edge.
 # <Title> — design
 
 **Status:** <draft | approved on YYYY-MM-DD>
+**Depth:** N1 — <ratified risk assessment>
 
 ## Goal
 - Outcome and user/consumer.
@@ -60,12 +61,17 @@ explicit answer at the design edge.
 # <Title> — design
 
 **Status:** <draft | approved on YYYY-MM-DD>
+**Depth:** <N1 | N2> — <ratified risk assessment>
+**N2 decision record (N2 only):** <review verdict or explicit exception and covered revision;
+user approval and covered revision, per Discovery §8>
 
 ## Goal
 - Outcome and user/consumer.
 
 ## Requirements and acceptance
 - REQ-1 — actor, observable result, and why the requirement is critical when applicable.
+- Give every behavioral requirement at least one identifiable success scenario
+  (SC ID, requirement ID and Given/When/Then), including noncritical requirements.
 - For each critical requirement, cover success, expected rejection, exceptional failure
   (e.g. a dependency times out), and a boundary condition. Give each applicable case its
   own SC ID and Given/When/Then. Explain any inapplicable class against that requirement.

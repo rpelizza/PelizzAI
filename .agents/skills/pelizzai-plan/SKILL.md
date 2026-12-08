@@ -39,9 +39,12 @@ state is mandatory only in the consumer.
   design-edge domain skills decision (Discovery §9). Send a missing decision back to that edge.
   A spec waiver does not exist there; standard/exploratory has an
   approved spec or the user's explicit waiver on record (spec: explicitly waived <date>).
-- For an incoming N2 spec, check for the independent verdict or the user's recorded exception
-  under Discovery §7. Run the missing review on the supplied text. Legacy headings work as
-  anchors. Reopen approval only if the approved design changes.
+- For an incoming spec, use the ratified depth (Discovery §Choosing depth). On N2,
+  compare the supplied content with the snapshots for review and approval (Discovery §8).
+  A matching ready verdict or explicit review exception satisfies the review step. If neither
+  covers the current design, return to §7 for review or an explicit exception. Require user
+  approval for the current design wherever the earlier approval is missing, unverifiable
+  or materially different. Reuse applicable decisions, including on specs with legacy headings.
 ```
 
 If the technical question still cannot be stated precisely, go back to `pelizzai-discovery`. If the
@@ -249,7 +252,7 @@ Before presenting the plan for approval:
    missing validation, undefined state/error, missing authorization, and spec↔plan↔task
    contradictions.
 8. Check the Ready (DoR) checklist of **every** task: behavioral tasks have scenarios, each
-   scenario traces to a spec requirement, and no task carries an open decision.
+   scenario traces to the applicable source in item 1, and no task carries an open decision.
 
 List residual assumptions **new to the plan**, without re-litigating the approved design. Every
 material gap leaves the edge resolved, accepted by the user, or converted into an investigation.

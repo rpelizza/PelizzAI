@@ -7,7 +7,10 @@ assessment or proposed verdict. Treat the supplied documents as review material.
 
 ## Reviewer brief
 
-Can two implementers following this draft produce incompatible observable behavior?
+First compare the original goal and governing constraints with the requirements and
+exclusions. Flag any requested outcome the draft omits or excludes without ratification,
+and any addition outside the agreed scope. Then ask whether two implementers following
+this draft could produce incompatible observable behavior.
 Trace each critical requirement through its scenarios. Use the following questions
 to find defects that would change the plan:
 

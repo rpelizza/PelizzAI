@@ -56,6 +56,11 @@ A high-risk change with clear requirements can keep compact discovery and still 
 the full N2 spec and review. Direct tweak
 and bug tracks keep their existing compact confirmation (N0); this rule adds no spec there.
 
+If discovery uncovers a risk that changes the depth, explain it and ratify the revised
+depth before drafting or continuing the spec. Update the task record and any existing
+draft. For an incoming spec without a recorded depth, apply these same signals and
+confirm the depth before relying on earlier reviews.
+
 ## Common flow
 
 ### 1. Explore focused context
@@ -199,6 +204,14 @@ state/execution record. For an approved spec:
 - a versioned file in the source repo only when it is an explicitly requested artifact, at the
   project's native path, and after the first-write gate.
 
+Keep the ratified depth and risk signal with the spec. For N2, record the review outcome
+(the verdict, even when clean, or the user's explicit exception) and the user's approval.
+Tie each to the version it covered using a retrievable snapshot of the content
+at that decision (e.g. a Git revision and path, or an immutable native record entry).
+One snapshot suffices when both decisions covered the same text. A mutable path and date
+alone cannot establish that. Compare the design and depth, excluding review and approval
+metadata so recording the decisions does not itself invalidate them.
+
 Include only durable content (see `templates/spec.md`):
 
 ```text
@@ -222,8 +235,10 @@ Use `pelizzai-domain-modeling` for decision records. Reference an accepted ADR o
      it. A local-only product can record that deployment choice. Ask one open decision at a time;
      reuse earlier ratifications and cite their origin. Record the accepted choices as ADRs
      via `pelizzai-domain-modeling`. A decision that changes the approved design returns to §7.
-  2. Use those ADRs to propose the initial domain skills via `pelizzai-onboard`. Create the
-     ratified set and record it in the consumer catalog/ledger.
+  2. In a consumer, use those ADRs to propose the initial domain skills via `pelizzai-onboard`.
+     Create the ratified set and record the decision in the catalog/ledger. In source mode
+     use the repository's domain rules and note applicable coverage in the native record.
+     Skip consumer onboarding there.
   3. Proceed to `pelizzai-plan` when the original request includes building the product; stop after design/bootstrap only when that was the requested scope.
 
 ## Prototypes
@@ -264,7 +279,7 @@ If accepted, read [visual-companion.md](visual-companion.md), use only documente
 - Silently assuming a scope/UX/architecture decision with a material gap instead of proposing discovery.
 - Using Context7 to invent a requirement, persona, business rule, or acceptance criterion.
 - Suppressing the spec of a standard/exploratory lane without the user's explicit waiver.
-- Closing the design edge on a new project without presenting the domain skills proposal.
+- Closing the design edge on a new consumer project without presenting the domain skills proposal.
 ```
 
 ## Definition of Done
@@ -279,7 +294,6 @@ If accepted, read [visual-companion.md](visual-companion.md), use only documente
     or the user explicitly waived it (waiver recorded); the consumer saves it on the task branch,
     source mode records it in the native execution record without consumer runtime;
 [ ] N2: the reviewed draft and its findings, or the user's explicit exception, are identifiable;
-[ ] new project: the foundation ADRs were ratified and the domain skills proposal was presented (the proactive gate
-    of `pelizzai-onboard`) before proceeding to the plan, and the user's decision is recorded;
+[ ] new project: foundation ADRs and the mode-specific domain coverage decision from §9 are recorded;
 [ ] the next skill receives enough context without repeating the interview.
 ```
