@@ -43,8 +43,10 @@ state is mandatory only in the consumer.
   check that the review record and the user's approval exist and that the design is unchanged
   since their recorded revision (Discovery §7, §8). A missing, outdated or unfavorable
   review record returns to Discovery §7; when the record is a current `Ready for user approval`
-  verdict or recorded exception and only the approval is missing or outdated, ask the user for approval without repeating the review. Specs with legacy
-  headings remain usable.
+  verdict or recorded exception and only the approval is missing or outdated, ask the user for approval without repeating the review. A record with no revision
+  (the user declined the draft commit) cannot be checked: offer a fresh review or the user's
+  explicit acceptance of the gap, and record the answer and the approval, dated, as covering the
+  design as it stands now. Specs with legacy headings remain usable.
 ```
 
 If the technical question still cannot be stated precisely, go back to `pelizzai-discovery`. If the
