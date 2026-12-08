@@ -115,7 +115,8 @@ triggers it at the design→plan edge, as a numbered step of closing the design 
 coverage in the catalog (or the catalog is absent). At those two points, the `pelizzai-router`
 kickoff already announces in the Artifacts that the stack's skills come as a design-edge proposal.
 
-A one-question gate, with a recommendation:
+If no source states a stack's version, first ask the user to ratify it (`pelizzai-skill-lab`'s
+version rule) so the proposal can cite it. Then a one-question gate, with a recommendation:
 
 ```text
 I detected the ratified stack <X, Y, Z>. I propose <N> domain skills: [name — decision/error it corrects],
