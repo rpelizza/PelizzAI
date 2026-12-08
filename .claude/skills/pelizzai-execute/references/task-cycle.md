@@ -76,7 +76,8 @@ Each task's briefing includes:
   the gates each one requires. Propagate them to the implementer **and reviewers**; naming them is
   not enough.
 - The necessary conventions and contracts (paths, interfaces, decisions already made).
-- Paste the task card verbatim to the executor and the task reviewer. For a legacy plan whose
+- Give the task card verbatim to the executor and the task reviewer: paste it, or hand over the
+  `task-brief` file that holds it unchanged. For a legacy plan whose
   task cites spec sections without the text, paste the cited text into both briefs. Keep each
   scenario ID, qualified with its spec path or record name, on its proof (test name/comment, or a pointer to an existing test or static artifact).
 - The **Active rules** of `pelizzai/data/learnings.md`, PASTED (the short section; never the

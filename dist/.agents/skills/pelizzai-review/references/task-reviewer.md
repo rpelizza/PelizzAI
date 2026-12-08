@@ -64,6 +64,8 @@ Read that code against the contract above, line by line, before you read the aut
 - List each covered scenario ID (or its title whenever no ID exists), qualified with its spec
   path or record name, beside the test or artifact
   actually inspected. Mark any missing proof in the verdict.
+- NFRs: for each NFR the card covers, did its named verification method run with the expected
+  evidence? A missing measurement is a finding.
 - Scenarios: for each Given/When/Then scenario in the task text, is there the artifact its
   strategy demands (Definition of Done item 1 in `pelizzai-execute` → `references/task-cycle.md`
   §3)? A TDD/regression scenario needs a test named or structured after it, new in the diff or an

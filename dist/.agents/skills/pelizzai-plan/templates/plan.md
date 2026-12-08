@@ -100,7 +100,7 @@ _If self-contained, write `none`._
 
 - Predominant effect: [behavior | refactoring | config/IaC/migration | visual UI | documentation]
 - Implementation: [TDD red→green | characterization on green | validate/plan/dry-run | pelizzai-interface + visual QA | static check]
-- Oracle: [for each covered scenario, name its test or other proof and expected result]
+- Oracle: [for each covered scenario and NFR, name its test, measurement or other proof and expected result]
 - Command(s): `[complete canonical commands; the strategy's proof command scoped to this task's paths]`
 - Expected evidence / Done when: [exit code, delta, visual state, or exact output; for a TDD or regression task, name the wrong implementation the test rejects]
 - Rollback: [when applicable; otherwise, `not applicable`]
@@ -111,6 +111,7 @@ _If self-contained, write `none`._
 ```text
 [ ] objective and out of scope
 [ ] coverage and acceptance text present
+[ ] each covered NFR has a verification method and expected evidence
 [ ] files and interfaces
 [ ] scenarios (behavioral task) or `not applicable`
 [ ] the strategy's proof command scoped to the touched paths (a general command when there is no per-file selection; `not applicable — <static check>` allowed)
