@@ -79,7 +79,7 @@ Each task's briefing includes:
 - Give the task card verbatim to the executor and the task reviewer: paste it, or hand over the
   `task-brief` file that holds it unchanged. For a legacy plan whose
   task cites spec sections without the text, paste the cited text into both briefs. Keep each
-  scenario ID, qualified with its spec path or record name, on its proof (test name/comment, or a pointer to an existing test or static artifact).
+  scenario ID, qualified with its spec path or record name (with no spec, the ratified request), on its proof (test name/comment, or a pointer to an existing test or static artifact).
 - The **Active rules** of `pelizzai/data/learnings.md`, PASTED (the short section; never the
   Incident log). They are what this project already paid to learn, and the member has no other way
   to reach them — a rule the coordinator read but did not paste never reaches the code. Empty

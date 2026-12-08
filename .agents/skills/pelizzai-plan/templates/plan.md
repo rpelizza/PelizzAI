@@ -91,7 +91,7 @@ _If self-contained, write `none`._
 
 **Scenarios (Given/When/Then)** — for a task that changes observable behavior; any other task writes `not applicable — [its strategy]`. Each scenario becomes one RED test (under TDD/regression; otherwise the strategy's proof, `task-cycle.md` Definition of Done item 1) and one line of the reviewer's checklist (rule in `pelizzai-plan`):
 
-- Scenario: [spec SC ID when present] [one observable behavior, one line]
+- Scenario: [spec path or record name + SC ID when present] [one observable behavior, one line]
   - Given [starting state]
   - When [action or event]
   - Then [observable result]

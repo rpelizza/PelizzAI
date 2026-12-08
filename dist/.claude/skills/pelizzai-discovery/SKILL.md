@@ -231,7 +231,7 @@ entry in source mode). When the user declined the draft commit, record `revision
 instead: that record cannot be compared, so Plan treats it as its preconditions say for a
 record with no revision. The design is unchanged when the reviewed text and the current text differ only in
 the spec's `Status` and `N2 decision record` lines: in a consumer, check
-`git diff <sha> -- <spec-file>` at the §8 path (a path absent at that SHA is a divergence; other files changed since, such as the §9 ADRs, do not count);
+`git diff <sha> -- <spec-file>` and `git diff --cached <sha> -- <spec-file>` at the §8 path (a path absent at that SHA is a divergence; other files changed since, such as the §9 ADRs, do not count);
 in source mode, compare with the reviewed design text the record entry keeps.
 A material edit to the design after review returns to §7.
 
@@ -260,7 +260,8 @@ Use `pelizzai-domain-modeling` for decision records. Reference an accepted ADR o
      via `pelizzai-domain-modeling`. A decision that changes the approved design returns to §7.
   2. Use those ADRs to propose the initial domain skills: in a consumer via `pelizzai-onboard`,
      creating the ratified set and recording the decision in the catalog/ledger. In source mode
-     that gate does not run and there is no catalog: propose the set directly, record the user's
+     that gate does not run and there is no catalog: propose the set directly, in the conversation's
+     language, record the user's
      decision in the native execution record and create no `pelizzai/`.
   3. Proceed to `pelizzai-plan` when the original request includes building the product; stop after design/bootstrap only when that was the requested scope.
 

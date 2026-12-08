@@ -62,7 +62,7 @@ Read that code against the contract above, line by line, before you read the aut
 - Line-level traceability (mechanical criterion): does every changed line trace directly to a
   requirement of the request? A line with no trace is a finding, not a detail.
 - List each covered scenario ID (or its title whenever no ID exists), qualified with its spec
-  path or record name, beside the test or artifact
+  path or record name (with no spec, the ratified request), beside the test or artifact
   actually inspected. Mark any missing proof in the verdict.
 - NFRs: for each NFR the card covers, did its named verification method run with the expected
   evidence? A missing measurement is a finding.
