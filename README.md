@@ -388,7 +388,7 @@ are confirmed per task. In this source repo there is no profile, so nothing is s
 Every greenfield product enters as `exploratory`, even with the stack already defined. Framework,
 language, and database define neither users, rules, states, UX, data, nor acceptance criteria.
 For a new product, discovery produces a full (N2) spec. An independent reader checks it
-before you approve it, unless you explicitly accept and record the gap: no reviewer is available, or you declined to commit the draft the review needs (with no committed draft to compare, that acceptance holds only for the current planning run). You then ratify the stack,
+before you approve it, unless you explicitly accept and record that no reviewer is available. If you decline to commit the draft, the reader still checks it, but planning cannot later compare the reviewed text: it offers a fresh review or your explicit acceptance of that gap, valid only for the current planning run. You then ratify the stack,
 architecture and infrastructure decisions in ADRs. Those decisions ground the first domain skills proposal. You choose the skills,
 approve the implementation plan and ratify the execution setup.
 

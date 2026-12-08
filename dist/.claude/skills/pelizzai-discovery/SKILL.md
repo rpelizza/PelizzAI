@@ -188,8 +188,8 @@ Self-check the draft against the request on N1 and N2, and fix it before approva
 - every requirement verifiable;
 - no scope beyond the request and the decisions ratified during discovery;
 - N2 only: success, failure, exception and boundary scenarios for each critical
-  requirement (or a one-line reason a class does not apply), and every NFR has a target or
-  `n/a: <reason>`.
+  requirement (or a one-line reason a class does not apply), and every NFR has a target with its
+  verification method or `n/a: <reason>`.
 
 On N2, dispatch the [spec document reviewer](spec-document-reviewer-prompt.md) on this draft
 before approval. In a consumer, first recommend committing the draft at its §8 path on the task
