@@ -1,9 +1,9 @@
-# ADR-YYYY-MM-DD-<id> — <decision title>
+# ADR-YYYY-MM-DD-<short-kebab-title> — <decision title>
 
 <!--
-For a new record, use its decision date and 12 hex characters from a fresh UUID, for example
-`ADR-2026-12-08-a51ce9b710fa.md`. Check for a collision before writing. Keep existing
-numbered ADRs and links intact. Reference an existing decision by its actual ID.
+For a new record, use its decision date and a short kebab-case slug, for example
+`ADR-2026-12-08-use-postgres.md`. Add a numeric suffix (`-2`) only when that file already
+exists. Keep existing numbered ADRs and links intact. Reference an existing decision by its actual ID.
 Use the consumer's `pelizzai/adr/` directory or, in source mode, an ADR path the repo already uses
 (never `pelizzai/`; with none, and no file requested, the decision stays in the native design artifact).
 One decision per ADR. No frontmatter. Short format: just enough for the decision to stop being

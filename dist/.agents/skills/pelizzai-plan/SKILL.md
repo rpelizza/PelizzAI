@@ -39,12 +39,10 @@ state is mandatory only in the consumer.
   design-edge domain skills decision (Discovery §9). Send a missing decision back to that edge.
   A spec waiver does not exist there; standard/exploratory has an
   approved spec or the user's explicit waiver on record (spec: explicitly waived <date>).
-- For an incoming spec, use the ratified depth (Discovery §Choosing depth). On N2,
-  compare the supplied content with the snapshots for review and approval (Discovery §8).
-  A matching ready verdict or explicit review exception satisfies the review step. If neither
-  covers the current design, return to §7 for review or an explicit exception. Require user
-  approval for the current design wherever the earlier approval is missing, unverifiable
-  or materially different. Reuse applicable decisions, including on specs with legacy headings.
+- For an incoming spec, use the ratified depth (Discovery §Choosing depth). For an N2 spec,
+  check that the review record and the user's approval exist and cover the current design
+  (Discovery §7, §8). If they do not, return to Discovery §7. Specs with legacy headings
+  remain usable.
 ```
 
 If the technical question still cannot be stated precisely, go back to `pelizzai-discovery`. If the

@@ -1,7 +1,8 @@
 # Design spec template
 
 Use the latest ratified depth (Discovery §Choosing depth). The lean form covers N1.
-For N2 use the full form. Exploratory discovery can also use the full form at N1.
+For N2 use the full form. At N1 the harness may recommend the full form (for example in exploratory
+discovery); the user ratifies it.
 Existing specs remain valid by heading or quoted criterion. New specs give each requirement
 (`REQ-1`), business rule (`BR-1`), nonfunctional requirement (`NFR-1`), invariant (`INV-1`)
 and scenario (`SC-1`) a stable ID, numbered within its type and spec. Use only the types
@@ -62,8 +63,7 @@ explicit answer at the design edge.
 
 **Status:** <draft | approved on YYYY-MM-DD>
 **Depth:** <N1 | N2> — <ratified risk assessment>
-**N2 decision record (N2 only):** <review verdict or explicit exception and covered revision;
-user approval and covered revision, per Discovery §8>
+**N2 decision record (N2 only):** <N2 review per Discovery §7; user approval>
 
 ## Goal
 - Outcome and user/consumer.

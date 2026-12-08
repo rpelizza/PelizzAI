@@ -33,7 +33,7 @@ anti-pattern the rule exists to block.
 - For any spec/ADR/prototype write, the task/planning branch already exists.
 - In the `bounded` lane of an existing product, with goal, acceptance, and approach already supplied
   by the user, return to the router and proceed without discovery. Greenfield never uses this exception.
-- In the `standard`/`exploratory` lanes, present the design spec before implementation unless the user explicitly waives it under the HARD-GATE.
+- In the `standard`/`exploratory` lanes, present the design spec before implementation unless the user explicitly waives it under the HARD-GATE; the classifier never concludes on its own that the spec can be skipped.
 
 ## Choosing depth
 
@@ -54,7 +54,7 @@ surface. Greenfield is always N2. For existing projects honor ratified project-s
 triggers and record any user-approved downgrade with a one-line reason. Other specs are N1.
 A high-risk change with clear requirements can keep compact discovery and still needs
 the full N2 spec and review. Direct tweak
-and bug tracks keep their existing compact confirmation (N0); this rule adds no spec there.
+and bug tracks keep their existing compact confirmation; this rule adds no spec there.
 
 If discovery uncovers a risk that changes the depth, explain it and ratify the revised
 depth before drafting or continuing the spec. Update the task record and any existing
@@ -178,14 +178,26 @@ without reopening the approved design absent new evidence.
 ### 7. Approve at the right edge
 
 Draft the spec with [the spec template](templates/spec.md) before asking for approval.
-Check its requirements, scenarios and exclusions against the request. On N2, dispatch
-the [spec document reviewer](spec-document-reviewer-prompt.md) on this draft before approval.
-Ratify the reviewer's model and effort per task-cycle §8. Give a read-only reviewer a fresh
-context with the draft and its governing constraints. Resolve findings against the evidence;
-return choices about behavior or risk to the user. Re-review material revisions before
-presenting the candidate. If a clean independent review is unavailable, disclose the gap
-and let the user choose another reviewer, defer, or explicitly accept the gap. Record
-that decision with the spec. An inline read cannot supply the independent verdict.
+Self-check the draft against the request on N1 and N2, and fix it before approval:
+
+- no placeholders or TBD;
+- IDs unique and never renumbered;
+- every scenario cites a requirement;
+- one behavior per scenario;
+- no internal contradiction;
+- every requirement verifiable;
+- no scope creep beyond the request;
+- N2 only: success, failure, exception and boundary scenarios for each critical
+  requirement, and every NFR has a target or `n/a: <reason>`.
+
+On N2, dispatch the [spec document reviewer](spec-document-reviewer-prompt.md) on this draft
+before approval. Ratify the reviewer's model and effort per `pelizzai-execute` →
+`references/task-cycle.md` §8. Give a read-only reviewer a fresh context with the draft and
+its governing constraints. Resolve findings against the evidence; return choices about
+behavior or risk to the user. Re-review material revisions before presenting the candidate.
+If a clean independent review is unavailable, disclose the gap and let the user choose
+another reviewer, defer, or explicitly accept the gap. Record that decision with the spec.
+An inline read cannot supply the independent verdict.
 
 Present the whole design at proportional size and ask **one approval question** at the edge.
 In greenfield/`standard`/`exploratory`, the spec is the artifact presented before any plan or
@@ -204,13 +216,9 @@ state/execution record. For an approved spec:
 - a versioned file in the source repo only when it is an explicitly requested artifact, at the
   project's native path, and after the first-write gate.
 
-Keep the ratified depth and risk signal with the spec. For N2, record the review outcome
-(the verdict, even when clean, or the user's explicit exception) and the user's approval.
-Tie each to the version it covered using a retrievable snapshot of the content
-at that decision (e.g. a Git revision and path, or an immutable native record entry).
-One snapshot suffices when both decisions covered the same text. A mutable path and date
-alone cannot establish that. Compare the design and depth, excluding review and approval
-metadata so recording the decisions does not itself invalidate them.
+Keep the ratified depth and risk signal with the spec. For N2, record the review verdict
+(even when clean, or the recorded exception per §7) and the user's approval with the spec.
+A material edit to the design after review returns to §7.
 
 Include only durable content (see `templates/spec.md`):
 
@@ -235,10 +243,8 @@ Use `pelizzai-domain-modeling` for decision records. Reference an accepted ADR o
      it. A local-only product can record that deployment choice. Ask one open decision at a time;
      reuse earlier ratifications and cite their origin. Record the accepted choices as ADRs
      via `pelizzai-domain-modeling`. A decision that changes the approved design returns to §7.
-  2. In a consumer, use those ADRs to propose the initial domain skills via `pelizzai-onboard`.
-     Create the ratified set and record the decision in the catalog/ledger. In source mode
-     use the repository's domain rules and note applicable coverage in the native record.
-     Skip consumer onboarding there.
+  2. Use those ADRs to propose the initial domain skills via `pelizzai-onboard`.
+     Create the ratified set and record the decision in the catalog/ledger.
   3. Proceed to `pelizzai-plan` when the original request includes building the product; stop after design/bootstrap only when that was the requested scope.
 
 ## Prototypes
@@ -279,7 +285,7 @@ If accepted, read [visual-companion.md](visual-companion.md), use only documente
 - Silently assuming a scope/UX/architecture decision with a material gap instead of proposing discovery.
 - Using Context7 to invent a requirement, persona, business rule, or acceptance criterion.
 - Suppressing the spec of a standard/exploratory lane without the user's explicit waiver.
-- Closing the design edge on a new consumer project without presenting the domain skills proposal.
+- Closing the design edge on a new project without presenting the domain skills proposal.
 ```
 
 ## Definition of Done
@@ -293,7 +299,7 @@ If accepted, read [visual-companion.md](visual-companion.md), use only documente
 [ ] standard/exploratory: the proportional spec was produced by default and presented at the edge,
     or the user explicitly waived it (waiver recorded); the consumer saves it on the task branch,
     source mode records it in the native execution record without consumer runtime;
-[ ] N2: the reviewed draft and its findings, or the user's explicit exception, are identifiable;
-[ ] new project: foundation ADRs and the mode-specific domain coverage decision from §9 are recorded;
+[ ] N2: the review per §7 and the user's approval are recorded with the spec;
+[ ] new project: foundation ADRs and the domain skills decision from §9 are recorded;
 [ ] the next skill receives enough context without repeating the interview.
 ```

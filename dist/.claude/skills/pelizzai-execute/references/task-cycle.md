@@ -76,10 +76,9 @@ Each task's briefing includes:
   the gates each one requires. Propagate them to the implementer **and reviewers**; naming them is
   not enough.
 - The necessary conventions and contracts (paths, interfaces, decisions already made).
-- Expand the task's coverage references into acceptance text before dispatch. Give the
-  executor and task reviewer the same expanded contract, including any text supplied
-  alongside a legacy file brief. Keep each scenario ID on
-  its proof (test name/comment, or a pointer to an existing test or static artifact).
+- Paste the task card verbatim to the executor and the task reviewer. For a legacy plan whose
+  task cites spec sections without the text, paste the cited text into both briefs. Keep each
+  scenario ID on its proof (test name/comment, or a pointer to an existing test or static artifact).
 - The **Active rules** of `pelizzai/data/learnings.md`, PASTED (the short section; never the
   Incident log). They are what this project already paid to learn, and the member has no other way
   to reach them — a rule the coordinator read but did not paste never reaches the code. Empty

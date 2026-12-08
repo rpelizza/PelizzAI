@@ -95,7 +95,8 @@ propagates the invariants; `pelizzai-module-design` translates the boundaries in
 reasoning is Constraint Satisfaction + Assumption Tracking.
 
 ADR recording points (the coordinator applies §3):
-`pelizzai-discovery` when saving the spec of a ratified design (auto + one-line announcement);
+`pelizzai-discovery` when saving the spec of a ratified design, and for the greenfield
+foundation ADRs recorded at Discovery §9 after spec approval (auto + one-line announcement);
 `pelizzai-execute` when consolidating a durable architectural decision — already ratified at
 the design gate (auto, pre-seal) or emergent (presents it to the user before writing);
 `pelizzai-diagnose` on a durable root cause (emergent → presents); `pelizzai-architecture`

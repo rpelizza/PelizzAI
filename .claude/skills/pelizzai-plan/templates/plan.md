@@ -66,8 +66,9 @@ e.g. REQ-1, SC-2]. Include enough of each source criterion to execute this card 
 Keep N stable across edits and never reuse a retired task number. For a legacy spec, cite its
 heading and acceptance text. With an authorized waiver or no spec, cite the ratified request.
 
-**Executor context and dependencies:** [prior task or artifact this consumes, its contract and
-the constraint a reader needs to act; use `none` for an independent task].
+**Executor context and dependencies:** [only what the executor cannot infer from this card, such
+as a prior task whose result it relies on or a constraint it must respect; interface contracts
+go under Interfaces; `none` for an independent task].
 
 **Out of scope:** [files, behaviors, or decisions this task must NOT change; `none` only when the task truly has no boundary to state]
 
@@ -101,7 +102,7 @@ _If self-contained, write `none`._
 - Implementation: [TDD red→green | characterization on green | validate/plan/dry-run | pelizzai-interface + visual QA | static check]
 - Oracle: [for each covered scenario, name its test or other proof and expected result]
 - Command(s): `[complete canonical commands; the strategy's proof command scoped to this task's paths]`
-- Expected evidence: [exit code, delta, visual state, or exact output]
+- Expected evidence / Done when: [exit code, delta, visual state, or exact output; for a TDD or regression task, name the wrong implementation the test rejects]
 - Rollback: [when applicable; otherwise, `not applicable`]
 - Review depth: [which checks the task reviewer should actually run] — [justification by risk/surface]
 
@@ -109,6 +110,7 @@ _If self-contained, write `none`._
 
 ```text
 [ ] objective and out of scope
+[ ] coverage and acceptance text present
 [ ] files and interfaces
 [ ] scenarios (behavioral task) or `not applicable`
 [ ] the strategy's proof command scoped to the touched paths (a general command when there is no per-file selection; `not applicable — <static check>` allowed)
