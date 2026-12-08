@@ -61,6 +61,14 @@ The post-plan setup gate presents this list: the already-ratified ones (spec/des
 ````markdown
 ### Task N: [vertical outcome]
 
+**Coverage:** T-N — [spec path/native record, IDs covered and their acceptance text,
+e.g. REQ-1, SC-2]. Include enough of each source criterion to execute this card on its own.
+Keep N stable across edits and never reuse a retired task number. For a legacy spec, cite its
+heading and acceptance text. With an authorized waiver or no spec, cite the ratified request.
+
+**Executor context and dependencies:** [prior task or artifact this consumes, its contract and
+the constraint a reader needs to act; use `none` for an independent task].
+
 **Out of scope:** [files, behaviors, or decisions this task must NOT change; `none` only when the task truly has no boundary to state]
 
 **Files:**
@@ -82,7 +90,7 @@ _If self-contained, write `none`._
 
 **Scenarios (Given/When/Then)** — for a task that changes observable behavior; any other task writes `not applicable — [its strategy]`. Each scenario becomes one RED test (under TDD/regression; otherwise the strategy's proof, `task-cycle.md` Definition of Done item 1) and one line of the reviewer's checklist (rule in `pelizzai-plan`):
 
-- Scenario: [one observable behavior, one line]
+- Scenario: [spec SC ID when present] [one observable behavior, one line]
   - Given [starting state]
   - When [action or event]
   - Then [observable result]
@@ -91,7 +99,7 @@ _If self-contained, write `none`._
 
 - Predominant effect: [behavior | refactoring | config/IaC/migration | visual UI | documentation]
 - Implementation: [TDD red→green | characterization on green | validate/plan/dry-run | pelizzai-interface + visual QA | static check]
-- Oracle: [what proves the result]
+- Oracle: [for each covered scenario, name its test or other proof and expected result]
 - Command(s): `[complete canonical commands; the strategy's proof command scoped to this task's paths]`
 - Expected evidence: [exit code, delta, visual state, or exact output]
 - Rollback: [when applicable; otherwise, `not applicable`]

@@ -130,6 +130,7 @@ native execution record in source mode), written BEFORE the first product write 
 **Kickoff gate — proposed route:**
 - Understanding: <X> as a <feature|tweak|bug|refactor|spike>
 - Lane: <bounded|standard|exploratory|—> — <one-line justification>
+- Spec depth, when a spec is in scope: <N1|N2> — <observed risk signal per Discovery §Choosing depth>
 - Head + overlays: <head skill> + <overlays or "none">
 - Discovery: <"no material gaps" | numbered gaps → compact | full pelizzai-discovery | focused pelizzai-interview>
 - Artifacts: <spec/plan/ADR expected | "none beyond the native plan">; greenfield with a missing catalog or a new stack also lists "stack domain skills (proposed at the design edge)"

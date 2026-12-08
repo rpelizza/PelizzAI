@@ -201,8 +201,8 @@ Triggered in `bootstrap-write`, after `pelizzai-onboard` has mapped the context 
 ```
 
 > In a **new** project (no code), there are no patterns to extract: first complete sequential
-> discovery, design, stress-testing, and an approved spec. Then propose domain skills grounded in
-> the ratified stack and design; write only the ones the user chooses, and only then move on to
+> discovery and spec approval, then ratify the foundation ADRs (Discovery §9). Propose domain
+> skills grounded in those decisions; write only the ones the user chooses, and only then move on to
 > the plan.
 
 ---

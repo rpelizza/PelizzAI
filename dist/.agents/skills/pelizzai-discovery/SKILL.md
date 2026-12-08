@@ -33,20 +33,28 @@ anti-pattern the rule exists to block.
 - For any spec/ADR/prototype write, the task/planning branch already exists.
 - In the `bounded` lane of an existing product, with goal, acceptance, and approach already supplied
   by the user, return to the router and proceed without discovery. Greenfield never uses this exception.
-- In the `standard`/`exploratory` lanes, no implementation starts before the design spec exists and has been presented at the design edge — barring an explicit waiver from the user. Depth scales with the lane (lean for a `standard` with clear acceptance, full for `exploratory`); the classifier never concludes on its own "no trade-off here, I'll skip the spec".
+- In the `standard`/`exploratory` lanes, present the design spec before implementation unless the user explicitly waives it under the HARD-GATE.
 
 ## Choosing depth
 
 | Mode | When | Output |
 | --- | --- | --- |
-| `compact` | medium uncertainty, few decisions, cohesive scope | focused context → short design → one approval → lean spec. |
+| `compact` | medium uncertainty, few decisions, cohesive scope | focused context, short design discussion and one spec approval. |
 | `full` | high uncertainty, open architecture, or coupled sensitive decisions | exploration, real alternatives, proportional stress, detailed spec. |
 
 A greenfield product/project always starts in `full`. Naming any combination of language,
 framework, runtime, database, service, or platform reduces technical uncertainty, but does not
 settle actors, journeys, states, rules, exceptions, or acceptance.
 
-Visual complexity or file count is not enough to pick a mode; use the cost of a wrong decision and real uncertainty. In `standard`/`exploratory` the spec is the default artifact: the mode picks the spec's depth (lean vs full), not whether it exists.
+The lane sets discovery effort. When writing a spec, separately recommend its risk depth
+at the existing kickoff. N2 applies to greenfield or a change involving authentication,
+authorization, money, personal data, data migration, a public contract, concurrency,
+infrastructure, cryptography, a new integration or a hard rollback. Cite the actual
+surface. Greenfield is always N2. For existing projects honor ratified project-specific
+triggers and record any user-approved downgrade with a one-line reason. Other specs are N1.
+A high-risk change with clear requirements can keep compact discovery and still needs
+the full N2 spec and review. Direct tweak
+and bug tracks keep their existing compact confirmation (N0); this rule adds no spec there.
 
 ## Common flow
 
@@ -164,6 +172,16 @@ without reopening the approved design absent new evidence.
 
 ### 7. Approve at the right edge
 
+Draft the spec with [the spec template](templates/spec.md) before asking for approval.
+Check its requirements, scenarios and exclusions against the request. On N2, dispatch
+the [spec document reviewer](spec-document-reviewer-prompt.md) on this draft before approval.
+Ratify the reviewer's model and effort per task-cycle §8. Give a read-only reviewer a fresh
+context with the draft and its governing constraints. Resolve findings against the evidence;
+return choices about behavior or risk to the user. Re-review material revisions before
+presenting the candidate. If a clean independent review is unavailable, disclose the gap
+and let the user choose another reviewer, defer, or explicitly accept the gap. Record
+that decision with the spec. An inline read cannot supply the independent verdict.
+
 Present the whole design at proportional size and ask **one approval question** at the edge.
 In greenfield/`standard`/`exploratory`, the spec is the artifact presented before any plan or
 implementation. The user approves, requests an adjustment, or — in `standard`/`exploratory` only —
@@ -173,7 +191,8 @@ The user does not need to approve every paragraph, every seam, and then the same
 
 ### 8. Persist the spec
 
-The spec is the default artifact of `standard`/`exploratory`; produce it by default and use `templates/spec.md` at the lane's scale (lean for `standard`, full for `exploratory`). Skipping the spec is the user's decision, recorded in the state/execution record — never the classifier's. After approval:
+Persist the exact draft the user approved. Record an authorized spec waiver in the
+state/execution record. For an approved spec:
 
 - consumer: save to `pelizzai/specs/YYYY-MM-DD-<topic>-design.md` on the task branch;
 - source mode: record the design in the native plan/execution record, without creating `pelizzai/`, verifiably in the record; offer to materialize it as a file at the repo's native path when the user wants durability;
@@ -192,16 +211,19 @@ Out of scope
 Hard-to-reverse decisions
 ```
 
-Record an ADR only for an approved decision that is hard to reverse, surprising without context, and carries a real trade-off. The spec may point to the ADR; do not duplicate the whole explanation.
-
-Self-review inline: placeholders, contradictions, ambiguity, scope creep, and unverifiable requirements. Fix the document; do not create a separate ritual. When the spec is large or high-risk and an independent read is worth the cost, [spec-document-reviewer-prompt.md](spec-document-reviewer-prompt.md) is the optional prompt for a reviewer subagent or teammate. Before dispatching, ask model and effort in one line with a recommendation, and record the answer per `pelizzai-execute` → `references/task-cycle.md` §8.
+Use `pelizzai-domain-modeling` for decision records. Reference an accepted ADR once.
 
 ### 9. Transition
 
 - Normal flow: hand the approved spec to `pelizzai-plan`.
 - New project — design-edge closeout checklist, each step mandatory before leaving design:
-  1. Design approved → invoke `pelizzai-onboard` (proactive domain skills gate): propose the set for the decided stack, with context7; the decision is the user's.
-  2. Create only the ratified ones and record them in the catalog/ledger.
+  1. After spec approval, settle stack, architecture and infrastructure with the user before
+     planning. For example, establish where the product runs, where data lives and who operates
+     it. A local-only product can record that deployment choice. Ask one open decision at a time;
+     reuse earlier ratifications and cite their origin. Record the accepted choices as ADRs
+     via `pelizzai-domain-modeling`. A decision that changes the approved design returns to §7.
+  2. Use those ADRs to propose the initial domain skills via `pelizzai-onboard`. Create the
+     ratified set and record it in the consumer catalog/ledger.
   3. Proceed to `pelizzai-plan` when the original request includes building the product; stop after design/bootstrap only when that was the requested scope.
 
 ## Prototypes
@@ -256,7 +278,8 @@ If accepted, read [visual-companion.md](visual-companion.md), use only documente
 [ ] standard/exploratory: the proportional spec was produced by default and presented at the edge,
     or the user explicitly waived it (waiver recorded); the consumer saves it on the task branch,
     source mode records it in the native execution record without consumer runtime;
-[ ] new project: the stack's domain skills proposal was presented at the edge (the proactive gate
+[ ] N2: the reviewed draft and its findings, or the user's explicit exception, are identifiable;
+[ ] new project: the foundation ADRs were ratified and the domain skills proposal was presented (the proactive gate
     of `pelizzai-onboard`) before proceeding to the plan, and the user's decision is recorded;
 [ ] the next skill receives enough context without repeating the interview.
 ```

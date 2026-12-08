@@ -76,6 +76,9 @@ Each task's briefing includes:
   the gates each one requires. Propagate them to the implementer **and reviewers**; naming them is
   not enough.
 - The necessary conventions and contracts (paths, interfaces, decisions already made).
+- Include the acceptance text behind the task's coverage references. A bare ID or link
+  cannot stand in for the requirement in a zero-context brief. Keep each scenario ID on
+  its proof (test name/comment, or a pointer to an existing test or static artifact).
 - The **Active rules** of `pelizzai/data/learnings.md`, PASTED (the short section; never the
   Incident log). They are what this project already paid to learn, and the member has no other way
   to reach them — a rule the coordinator read but did not paste never reaches the code. Empty

@@ -1,9 +1,19 @@
 # Design spec template
 
-Two scales in the same file. Choose by the ratified lane:
+Use the depth recorded at kickoff (Discovery §Choosing depth). The lean form covers N1.
+For N2 use the full form. Exploratory discovery can also use the full form at N1.
+Existing specs remain valid by heading or quoted criterion. New specs give each requirement
+(`REQ-1`), business rule (`BR-1`), nonfunctional requirement (`NFR-1`), invariant (`INV-1`)
+and scenario (`SC-1`) a stable ID, numbered within its type and spec. Use only the types
+the design needs. Keep IDs when items move and retire deleted IDs permanently. Outside
+the spec, qualify a reference with the spec path or native record name.
 
-- **Lean spec** — `bounded` (when accepted) and `standard` with clear acceptance.
-- **Full spec** — greenfield, `exploratory`, and coupled sensitive decisions.
+Link downstream: the scenario cites what it proves, the task cites its coverage, and the
+proof and review cite the scenario. Keep the acceptance wording with its owner. Write one
+observable outcome per scenario. Keep the Given/When/Then keywords and write the scenario
+in the project's language. For example, `REQ-1 — Members can request a fresh invitation
+after expiry` has the scenario `SC-2 (REQ-1) — Given an expired invitation, When a member
+opens it, Then the page offers a renewal request.`
 
 Fill in only the sections that add value; do not force empty fields. The spec points to the ADR
 when one exists (via `pelizzai-domain-modeling`) and does not duplicate the decision's whole
@@ -26,8 +36,11 @@ explicit answer at the design edge.
 ## Goal
 - Outcome and user/consumer.
 
-## Acceptance criteria
-- Observable and verifiable.
+## Requirements and acceptance
+- REQ-1 — observable change, actor and scope.
+- SC-1 (REQ-1) — Given [state], When [event], Then [observable outcome].
+- Cover success and, for external input, a rejected or failed input. Include an NFR target
+  only when a project constraint or risk calls for one.
 
 ## Short design
 - How the change fits; contracts/patterns it preserves.
@@ -51,8 +64,15 @@ explicit answer at the design edge.
 ## Goal
 - Outcome and user/consumer.
 
-## Acceptance criteria
-- Observable and verifiable.
+## Requirements and acceptance
+- REQ-1 — actor, observable result, and why the requirement is critical when applicable.
+- For each critical requirement, cover success, expected rejection, exceptional failure
+  (e.g. a dependency times out), and a boundary condition. Give each applicable case its
+  own SC ID and Given/When/Then. Explain any inapplicable class against that requirement.
+
+## Nonfunctional requirements
+- For performance, security, accessibility, reliability and observability, give a measurable
+  target with its verification method, or explain why the dimension does not apply.
 
 ## Context and constraints
 - Relevant prior art, constraints, compatibility, and recorded rejections (`out-of-scope`).
@@ -61,10 +81,12 @@ explicit answer at the design edge.
 - Responsibilities and boundaries; interfaces/contracts and data flow; real test seams.
 
 ## States, failures, and security
-- States and error handling; authorization/security/data when risk demands it.
+- Risks, states and recovery. For a sensitive surface, identify who may act on which data
+  and a misuse scenario with an observable safe outcome.
 
 ## Compatibility, migration, and rollback
-- Strategy when applicable.
+- Existing consumers or data affected, migration order, rollback trigger and recovery path.
+  Explain when migration or rollback does not apply.
 
 ## Testing & Validation Decisions
 - Chosen seams and why; how the codebase already tests similar things; proof by effect.

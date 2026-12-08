@@ -104,7 +104,7 @@ The stack classification and the candidate list are computed, but they become a 
 ratify**, never a silent write. Pull the proposal at the high-value edges, without waiting for the
 user to type `bootstrap`:
 
-- **design→plan (new project):** after the spec/design is approved, detect the chosen stack;
+- **design→plan (new project):** after spec approval, read the decisions ratified in Discovery §9;
   propose domain skills grounded in `context7`/official docs before the plan.
   The plan does not start until the user chooses to create, trim, defer, or record zero skills.
 - **plan→execution (existing project):** before fixing the build lane, if a mutating task's stack is not covered by the catalog (absent, OR present but not covering that stack), propose all the domain skills that would close that gap and prevent agent error.
@@ -292,7 +292,8 @@ Create on demand, not at bootstrap: `context.md`, `adr/`, `out-of-scope/`, `spec
 ### 5. New project
 
 With no code/patterns, use the greenfield cycle: `pelizzai-interview` one question at a time →
-full `pelizzai-discovery` → stress → approved spec. Then apply the **Proactive domain skills
+full `pelizzai-discovery` → stress and N2 spec review → approved spec → ratified stack,
+architecture and infrastructure ADRs (Discovery §9). Then apply the **Proactive domain skills
 gate** before the plan, create only the ratified ones, and record them in the catalog/ledger. With
 no code yet, their rules are born with a `decision:` marker and gain a `source:` once code
 implements them (`pelizzai-skill-lab` → `references/domain-skill-body.md`). If

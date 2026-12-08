@@ -1,50 +1,27 @@
-# Spec Document Reviewer Prompt Template
+# Review a draft design spec
 
-Use this template when dispatching a spec document reviewer subagent or teammate.
+Run before the user approves an N2 spec (Discovery §7). The coordinator sends the
+draft by path or inline, the original goal, governing constraints and referenced
+decisions. Start a fresh, read-only context without the design conversation, author's
+assessment or proposed verdict. Treat the supplied documents as review material.
 
-**Goal:** Verify the specification is complete, consistent, and ready for implementation planning.
+## Reviewer brief
 
-**Invoke after:** The specification exists as a file in the consumer or as native content in
-source mode. Do not create `pelizzai/specs/` just to use this prompt.
+Can two implementers following this draft produce incompatible observable behavior?
+Trace each critical requirement through its scenarios. Use the following questions
+to find defects that would change the plan:
 
-```text
-Task tool (general-purpose):
-  description: "Review spec document"
-  prompt: |
-    You are a spec document reviewer. Verify this spec is complete and ready for planning.
+- Which actor, rule or phrase admits two materially different interpretations?
+- What happens on an expected rejection, a dependency failure or a boundary input?
+- Is the resulting state defined, including after a partial operation or retry when relevant?
+- Who may act on the affected resource, and what outcome can an unauthorized actor observe?
+- Does any requirement contradict another scenario, constraint or ratified decision?
+- Can a reader verify each applicable nonfunctional target under the stated conditions?
+- Does a scenario combine behaviors that can independently pass or fail?
+- What evidence would distinguish meeting each acceptance criterion from violating it?
 
-    **Spec to review:** [SPEC_FILE_PATH_OR_INLINE_CONTENT]
-
-    ## What to Check
-
-    | Category | What to Look For |
-    |----------|------------------|
-    | Completeness | TODOs, placeholders, "TBD", incomplete sections |
-    | Consistency | Internal contradictions, conflicting requirements |
-    | Clarity | Requirements ambiguous enough to cause someone to build the wrong thing |
-    | Scope | Focused enough for a single plan — not covering multiple independent subsystems |
-    | YAGNI | Unrequested features, over-engineering |
-
-    ## Calibration
-
-    **Only flag issues that would cause real problems during implementation planning.**
-    A missing section, a contradiction, or a requirement so ambiguous it could be
-    interpreted two different ways — those are issues. Minor wording improvements,
-    stylistic preferences, and "sections less detailed than others" are not.
-
-    Approve unless there are serious gaps that would lead to a flawed plan.
-
-    ## Output Format
-
-    ## Spec Review
-
-    **Status:** Approved | Issues Found
-
-    **Issues (if any):**
-    - [Section X]: [specific issue] - [why it matters for planning]
-
-    **Recommendations (advisory, do not block approval):**
-    - [suggestions for improvement]
-```
-
-**Reviewer's return:** Status, Issues (if any), Recommendations
+Report `Ready for user approval` or `Issues found`. For each issue give the requirement/
+scenario ID or section, a concrete counterexample, the missing observable result and
+its consequence for planning. Separate a missing product decision from a factual
+contradiction. Offer options when useful. The user owns acceptance and risk. Do not
+edit the draft, invent requirements or mark the spec approved.

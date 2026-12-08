@@ -35,8 +35,13 @@ state is mandatory only in the consumer.
 - Source mode follows the source repo's rules without `pelizzai/` runtime; a consumer uses catalog/profile.
 - Library/API facts that may have changed were verified in Context7 for the observed version;
   current official documentation is the fallback when the tool is unavailable.
-- Greenfield has an APPROVED spec — the waiver does not exist there; standard/exploratory has an
+- Greenfield has an APPROVED spec, ratified stack/architecture/infrastructure ADRs and the
+  design-edge domain skills decision (Discovery §9). Send a missing decision back to that edge.
+  A spec waiver does not exist there; standard/exploratory has an
   approved spec or the user's explicit waiver on record (spec: explicitly waived <date>).
+- For an incoming N2 spec, check for the independent verdict or the user's recorded exception
+  under Discovery §7. Run the missing review on the supplied text. Legacy headings work as
+  anchors. Reopen approval only if the approved design changes.
 ```
 
 If the technical question still cannot be stated precisely, go back to `pelizzai-discovery`. If the
@@ -231,7 +236,9 @@ or a requirement created by the LLM without ratification.
 
 Before presenting the plan for approval:
 
-1. Map every requirement to a task and every task to a requirement.
+1. Read coverage from the task cards. Check that each requirement and scenario has an owning
+   task and each task traces back to approved scope. Use headings for legacy specs and the
+   ratified request for an authorized no-spec track. Report gaps before approval.
 2. Confirm interfaces/naming between tasks and dependencies.
 3. Confirm overlays and the proof strategy per artifact.
 4. Hunt for placeholders and guessed commands.
@@ -303,7 +310,7 @@ The decision tree is `pelizzai-continuity` → `references/phase-boundaries.md`.
 ```text
 - Writing the plan before the task branch.
 - Forcing discovery/interview on a clear bounded lane.
-- Planning greenfield without an approved spec or an explicit waiver.
+- Planning greenfield before spec approval and the ratified foundation decisions.
 - Skipping stress and plan approval to start implementing.
 - Duplicating in the plan all the code execution should write.
 - Omitting a detectable frontend/security overlay.

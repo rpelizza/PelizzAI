@@ -387,9 +387,14 @@ are confirmed per task. In this source repo there is no profile, so nothing is s
 
 Every greenfield product enters as `exploratory`, even with the stack already defined. Framework,
 language, and database define neither users, rules, states, UX, data, nor acceptance criteria.
-The mandatory greenfield route — each artifact waivable only by your explicit waiver — is:
-ratified understanding → discovery → spec → stress + approval → domain skills proposal → plan →
-stress + fresh approval → ratified setup → execution.
+For a new product, discovery produces a full (N2) spec. An independent reader checks it
+before you approve it. You then ratify the stack, architecture and infrastructure decisions
+in ADRs. Those decisions ground the first domain skills proposal. You choose the skills,
+approve the implementation plan and ratify the execution setup.
+
+New specs give requirements and scenarios stable IDs. A task carries the acceptance text
+and the proof expected for each scenario, so an executor can work from its brief alone.
+Existing specs can still be cited by heading. Direct tweaks and bugs keep their compact gate.
 
 ### Debugging
 
