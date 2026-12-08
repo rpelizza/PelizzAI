@@ -135,15 +135,20 @@ proposals are not recoverable from the cursor → re-present those changes and g
 ratification before the closure guards; (d) the closure commit exists but §3 has not run or stopped partway → for the recorded
 `destination:` (ask again when it is missing), first check the remote branch and any existing PR,
 skip a push already confirmed on the remote, and run only the pending step (the `partial` rule in
-§3b: a confirmed push without a PR repeats only `gh pr create`); with `isolation: worktree`, then
-apply the same §4 pending check as (e) below; (e) §3 finished for the recorded
-`destination:` and `isolation: worktree` — decide §4 by verifying the copy, never by worktree
-presence alone (§4 may finish and keep the worktree). Pending only when the main-checkout
-cursor/reports still lag this delivery's seal (missing this `validated-head`/`confirm:`/
-`destination:` at `delivered` or `done`, or a linked report still absent on main) → run §4
-only, then reconcile. If the main cursor is already `phase: done` for this delivery, or is
-ahead of the worktree's for the same task, skip §4 — never re-copy the worktree cursor over
-those later updates — and reconcile (or stop) from the main cursor; and only then does
+§3b: a confirmed push without a PR repeats only `gh pr create`); when a worktree delivery is
+in play, apply the same §4 pending check as (e) below; (e) §3 finished for the recorded
+`destination:` — decide §4 by verifying the copy. Detect a worktree delivery from a preserved
+non-`<none>` `worktree-path` whose path still exists (or `git worktree list`), **not** from
+`isolation: worktree` (the seal returns `isolation` to its template placeholder and keeps
+`worktree-path`). A kept worktree alone is not pending. First check identity of the main
+cursor (`slug`/`branch`): another task's cursor is **not** lag and must not trigger §4 (do not
+sideline B to re-apply A's finished copy). Pending for **this** delivery only when main is the
+same task (or still holds this delivery's placeholders) and still lags the seal — missing this
+`validated-head`/`confirm:`/`destination:` at `delivered` or `done`, this delivery's `## History`
+index line, or a linked report still absent on main → run §4 for what lags, then reconcile. If
+main is already `phase: done` for this delivery, or is ahead for the same task, never overwrite
+the cursor with the worktree's; if only reports are still missing, copy those reports alone and
+keep the main cursor; otherwise skip §4 and reconcile (or stop) from main; and only then does
 reconciliation apply later. Source mode has no §2b: a native record in `phase: delivered` goes
 straight to the native-record reconciliation.
 

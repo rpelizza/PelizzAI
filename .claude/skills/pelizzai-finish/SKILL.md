@@ -405,12 +405,13 @@ the main repository, verify it is clean, and use only:
 git worktree remove <path>
 ```
 
-Failure means stop and report. Do not use `--force`. Re-running §4 is safe only while the main
-cursor still lags this delivery's seal; if main is already `phase: done` for this delivery, or is
-ahead of the worktree's for the same task, skip the copy and keep the main cursor (a kept worktree
-after a finished copy must not overwrite those later updates — Interrupted closeout (e)). Nothing
-here is committed: the cursor is local, and the state sealed in `delivered` is already lean (the
-intact block went to `history/`); the next opening stamps `done` on the index before overwriting.
+Failure means stop and report. Do not use `--force`. Re-running §4 follows Interrupted closeout
+(e): same-task identity first; lag includes the `## History` index line and linked reports; a
+`done`/ahead main cursor is never overwritten (copy missing reports alone if needed); another
+task on main is not lag. Detect the worktree delivery from `worktree-path`, not from
+`isolation` (the seal clears that field). Nothing here is committed: the cursor is local, and the
+state sealed in `delivered` is already lean (the intact block went to `history/`); the next
+opening stamps `done` on the index before overwriting.
 
 ## 5. Maintenance nudge (read-only)
 
