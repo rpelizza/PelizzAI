@@ -123,7 +123,8 @@ Task 1, so the artifact and the record agree.
 with a rejected alternative, a boundary/contract that future work must honor, a durable rejection.
 Trigger `pelizzai-domain-modeling` (its §Effect and persistence gate and `templates/adr.md`) right after the
 ratification, while the why is fresh; a decision that only lives in a plan file stops being
-findable the day the plan is archived.
+findable the day the plan is archived. Cite the ADR's ID on that decision's line, so Execute's
+prerequisite can check it.
 
 When the plan is purely mechanical and introduces no material technical decision, write explicitly
 `no material technical decision — purely mechanical plan`. Never leave the section empty or omit
