@@ -90,7 +90,10 @@ contract; project defaults live in `pelizzai/profile.md` §Ratified execution de
   placeholder `<n>`, or non-integer → treat as 0. When the value is **≥ 3**, recommend once that
   the saved policy looks stale and offer to revisit the defaults (one confirmation); never
   auto-apply a change. Declining the revisit leaves the counter as-is and continues the gate.
-  An increment from 2 to 3 below is visible at the next task's gate.
+  Check the threshold once at entry against the profile in this checkout. An increment from
+  2 to 3 on an unmerged task branch leaves the base at 2.
+  Parallel branches can record the same increment and Git can merge them as one. Use the
+  merged profile as stored for this advisory signal; there is no cross-branch tally.
 - *Offer to save.* After the user's answers, if any of isolation/mode/commits/role-models is unsaved
   or differs from the saved default, offer ONE confirmation to save the answers as project defaults.
   It is separate from the task's own answers, never automatic. On yes, write those fields, set
