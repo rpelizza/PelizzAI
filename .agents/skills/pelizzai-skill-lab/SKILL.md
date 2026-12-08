@@ -85,7 +85,7 @@ Domain skills capture **this project's** patterns, stacks, and conventions, maki
 - Name with the project prefix + a descriptive verb: e.g. `<project>-generate-report`,
   `<project>-migrate-schema`.
 - A skill for an external stack/lib must be **grounded in context7 or current official documentation**
-  for the version pinned in the lockfile (before a lockfile exists, the version ratified in an
+  for the version pinned in the lockfile (when no lockfile pins that stack, the version ratified in an
   ADR; if no ADR states it, ask the user to ratify the version via `pelizzai-interview` and record
   it in an ADR or the task record, which then serves as the source); without that grounding available, do not write the stack
   skill — ground it or defer (never invent from memory). A skill for an internal convention is

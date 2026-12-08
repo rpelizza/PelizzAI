@@ -59,7 +59,7 @@ text when the rule is edited:
 | Marker | Use for | Target |
 | --- | --- | --- |
 | `source: <path>#<symbol>` | a behavior the code or a test establishes | the file and the function, type or test name that proves it |
-| `docs: <lib>@<version>` | a fact about an external stack | the library's documentation at the version pinned in the lockfile (before one exists, the version ratified in an ADR or the task record) |
+| `docs: <lib>@<version>` | a fact about an external stack | the library's documentation at the version pinned in the lockfile (when no lockfile pins it, the version ratified in an ADR or the task record) |
 | `decision: <ADR/plan/task ref>` | something the user decided | the ADR, plan or task record where the decision was ratified |
 
 Why a marker next to the rule rather than a list at the end: an assertion that has no address

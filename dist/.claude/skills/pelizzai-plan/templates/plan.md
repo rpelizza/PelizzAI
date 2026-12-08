@@ -27,6 +27,7 @@ Copy to `pelizzai/plans/YYYY-MM-DD-<topic>.md` and replace every bracketed text 
 
 - Discovery: [ratified on YYYY-MM-DD | waived on YYYY-MM-DD | not applicable]
 - Spec: [`path` at revision <SHA | native record entry | `none` — current text re-approved per Plan preconditions; N2 gap acceptance, if any, on its own line> approved on YYYY-MM-DD | explicit waiver on YYYY-MM-DD | not applicable]
+- Foundation ADRs (greenfield, Discovery §9): [ADR IDs — ratified on YYYY-MM-DD | not applicable]
 - Domain skills: [chosen set, or `none` — ratified on YYYY-MM-DD]
 - Plan: [draft | approved on YYYY-MM-DD]
 

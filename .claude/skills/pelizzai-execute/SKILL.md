@@ -97,7 +97,8 @@ Before the first task, confirm:
     ratified. No plan → go back to pelizzai-plan.
 [ ] An N2 spec in scope still passes pelizzai-plan's N2 precondition (review record and
     approval current for the spec as it is now); otherwise route as that precondition says.
-[ ] Any spec in scope (N1 or N2): if it differs from the revision in the plan header, go back to pelizzai-plan to
+[ ] Any spec in scope (N1 or N2): if its design differs from the revision in the plan header
+    (differences only in the `Status` and `N2 decision record` lines do not count, Discovery §8), go back to pelizzai-plan to
     refresh the affected task cards and get the plan approved again. With revision `none` there
     is nothing to compare: show the current spec and ask the user, in the conversation's
     language, to confirm it is the text the plan was approved on. A spec edit during
