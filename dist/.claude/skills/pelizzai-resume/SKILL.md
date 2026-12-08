@@ -112,9 +112,12 @@ row — no rebuild):
   history block (`slug`, `branch`, `base-ref`, `base-sha`, `validated-head`, `phase: delivered`,
   `confirm:`) plus its `## History` index line pointing to the confirmed history path (suffix
   included), so the reconciliation route can run, never an active task. After a rename, keep the
-  recorded name as identity evidence but use the current, confirmed branch to read the file
-  (`git show <current-branch>:<path>`). If the block carries no destination (`confirm:` empty or
-  `<none>`), ask the user which destination the delivery had before reconciling.
+  recorded name as identity evidence and record the confirmed current branch separately in the
+  rebuilt cursor (`delivered-ref: <current-branch>`), which reconciliation uses to read the file
+  (`git show <delivered-ref>:<path>`) even after the next branch is created. If the block carries
+  no destination (`confirm:` empty or `<none>`), ask the user which destination the delivery had,
+  derive the matching observable `confirm:` condition (`pelizzai-finish` §2b step 2), and write it
+  into the rebuilt cursor before reconciling.
 - **Team record** (`collaboration-mode: team`) — already covered by the teammate-handoff
   paragraph above: point there, do not duplicate it. Without a qualifying handoff there is no
   rebuild when someone else owns the task (see the "teammate task without handoff" row); the
@@ -134,7 +137,7 @@ A **lagging** cursor of the same task is not this case: it stays in the "lagging
 which merges the evidenced fields into the existing cursor and never replaces it, preserving its
 `lesson(evolve):` lines, `pending` fields, and links to `data/reports/`.
 
-**Delivery in `delivered` on resumption.** Entry condition: state shows `phase: delivered`. The task was sealed and its destination executed, so this is not WIP divergence. Follow `pelizzai-execute` `references/delivery-seal.md`, "Reconciliation of the previous delivery", which owns the check (`confirm:` against git, read-only), the `done` stamp, the failed-delivery case, and the source-mode variant; do not restate it here.
+**Delivery in `delivered` on resumption.** Entry condition: state shows `phase: delivered` AND this delivery's history file is committed on the delivered branch (the §2b closure commit exists). With `phase: delivered` but no committed history file, the closeout was interrupted between the cursor write and the closure commit: resume `pelizzai-finish` §2b from step 1 (migration and closure commit), never reconciliation. The task was sealed and its destination executed, so this is not WIP divergence. Follow `pelizzai-execute` `references/delivery-seal.md`, "Reconciliation of the previous delivery", which owns the check (`confirm:` against git, read-only), the `done` stamp, the failed-delivery case, and the source-mode variant; do not restate it here.
 
 **Stale cursor short of `delivered`.** If the phase is earlier than `delivered`,
 `validated-head` is a full SHA (a `<none>`/missing value never enters this path), and `base-ref`

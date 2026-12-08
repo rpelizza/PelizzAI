@@ -80,7 +80,8 @@ base, the next branch is created from the local base and the file is read with
 branch starts from `origin/<base>` (`pelizzai-isolate` §3), which lacks the file: report "waiting
 for push" and do not stamp `done` until the merge reaches `origin/<base>`. A keep-local delivery
 (`confirm: local delivery accepted by the user`) is never integrated, so its file exists only on the
-delivered branch: reconciliation reads it with `git show <delivered-branch>:<path>`, appends the
+delivered branch: reconciliation reads it with `git show <delivered-branch>:<path>` (the cursor's `delivered-ref`, when
+resume recorded one after a rename), appends the
 observation in the next task's first commit, and stamps `done` once the user confirms acceptance,
 with no base integration required (an archive or discard is stamped `abandoned` under the index-line
 rule above, which needs no file read). If that kept-local branch is merged after the next task

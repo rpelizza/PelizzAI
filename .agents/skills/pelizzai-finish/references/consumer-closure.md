@@ -95,7 +95,8 @@ cursor edit below is a plain file write that is never staged or committed. In th
 1. **Migrate the intact block and deflate the cursor** along the boundary defined in
    `pelizzai-execute` → [references/delivery-seal.md](../../pelizzai-execute/references/delivery-seal.md).
    First apply step 2 to the cursor (`phase: delivered` and `confirm:`), so the copied block carries
-   the destination; then copy the task fields + the
+   the destination (if the session stops before the closure commit, `pelizzai-resume` sees
+   `delivered` with no committed history file and resumes §2b from this step); then copy the task fields + the
    `T<n>`/`next`/`pending` lines faithfully into `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md`
    (with `-2`, `-3`, … appended when that path already exists in the base or on the branch; the
    seal's rule) (VERSIONED), return `## Active task` and `## Progress` to the template placeholders, and leave

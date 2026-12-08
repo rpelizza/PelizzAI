@@ -49,7 +49,8 @@ in the state, never pasted into the cursor's body. A lesson meant to outlive the
 dies with the migration. In team mode, a resumed `chosen-handoff` claim is marked
 `- resumed: <handoff>@<sha> steps 4-6 done <date>` once steps 4–6 of the teammate resumption
 finish (`pelizzai-continuity` → `references/team-record.md`); resume preserves this line when it
-merges fields. When `state.md` exceeds ~60 lines, propose
+merges fields. A cursor rebuilt for a renamed delivered branch carries `delivered-ref: <branch>`
+(`pelizzai-resume`), which reconciliation reads in place of the recorded `branch`. When `state.md` exceeds ~60 lines, propose
 compacting once (advisory, same model as the cadence; it never blocks): the whole template is
 ~50 lines, so that threshold already exposes a bloated cursor. Apart from migrating an intact
 block to `history/` (lossless), any condensation of content is propose-confirm.
