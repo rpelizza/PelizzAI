@@ -6,7 +6,8 @@ Run before the user approves an N2 spec (Discovery §7). Start a fresh, read-onl
 without the design conversation, the author's assessment or a proposed verdict. Send only the
 reviewer brief below with its three slots filled: `{SPEC}` the draft (in a consumer, the text committed at the recorded SHA; with `revision: none`,
 the current draft),
-`{GOAL}` the original request, and `{CONSTRAINTS}` the governing constraints and referenced
+`{GOAL}` the original request (if a handoff lost it, ask the user for it in the conversation's
+language), and `{CONSTRAINTS}` the governing constraints and referenced
 decisions.
 
 ---

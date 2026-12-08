@@ -63,7 +63,8 @@ Read that code against the contract above, line by line, before you read the aut
   requirement of the request? A line with no trace is a finding, not a detail.
 - List each covered scenario ID (or its title whenever no ID exists), qualified with its spec
   path or record name (with no spec, the ratified request), beside the test or artifact
-  actually inspected. Mark any missing proof in the verdict.
+  the plan names for it. Mark a scenario with no named proof in the verdict; whether the proof
+  holds is confirmed in Verdict 2.
 - NFRs: for each NFR the card covers, does the task text name a verification method and expected
   evidence? (Whether it ran is checked in Verdict 2.)
 - Scenarios: for each Given/When/Then scenario in the task text, is there the artifact its

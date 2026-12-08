@@ -193,7 +193,7 @@ frameworks, languages, conventions, and extension points. From the observed patt
 proposal: the **maximum of useful domain skills** for the agent to work correctly in this project.
 Broad coverage is the target; the filter is "useful", not "few". `pelizzai-skill-lab` writes
 each candidate grounded in the `context7` MCP (real documentation of the libs/frameworks at the
-version pinned in the manifest) and in Anthropic's skill-creation rules. The scan reads beyond the
+version pinned in the lockfile, or the ratified version when no lockfile pins it) and in Anthropic's skill-creation rules. The scan reads beyond the
 code — tests, business rules, contracts, authorization, design system, incident history and
 decisions — and each fact enters its skill with an origin marker; the inputs and the body standard
 are in `pelizzai-skill-lab` → `references/domain-skill-body.md`.

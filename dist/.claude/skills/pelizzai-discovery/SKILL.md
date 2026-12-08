@@ -201,7 +201,8 @@ conversation's language and wait for the user's answer. If the user declines, re
 revision, and Plan offers a fresh review or the user's explicit acceptance of the gap. Ratify the reviewer's model and effort, asked in the conversation's language, per `pelizzai-execute` →
 `references/task-cycle.md` §8. Give a read-only reviewer a fresh context with the draft (in a consumer, the text committed at
 the recorded SHA; with `revision: none`, the current draft) and its governing constraints. Resolve findings against the evidence; return choices about
-behavior or risk to the user. Re-review after fixing an `Issues found` verdict and after any later material revision, before
+behavior or risk to the user. Re-review after fixing an `Issues found` verdict and after any later edit outside the §8
+administrative lines (even a typo, since §8 compares exact text), before
 presenting the candidate, so the recorded verdict is `Ready for user approval`; in a consumer, recommend
 committing the revised draft the same way before each re-review, so the verdict carries the SHA
 it covered (declined: `revision: none`, §8).
