@@ -45,7 +45,8 @@ it is not a vague pause:
    work does not resume yet: write the decision into the spec
    (create it if none exists), run Discovery §7 on that text (N2 review, or the exception §7
    records) and the user's approval, then return to Plan to update and approve the affected task
-   cards. Only in an existing project may the user approve a downgrade instead; greenfield is
+   cards. In an existing project the user may approve a downgrade, which waives only the N2
+   review: the spec and the affected task cards are still updated and approved. Greenfield is
    always N2.
 ```
 

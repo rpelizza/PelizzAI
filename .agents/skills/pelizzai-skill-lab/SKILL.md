@@ -88,17 +88,17 @@ Domain skills capture **this project's** patterns, stacks, and conventions, maki
   for the stack's version (**version rule**, the one source the other skills cite): the lockfile pin;
   when no lockfile pins that stack, a version ratified in a versioned source — an ADR, the spec,
   the plan, the versioned task record, the skill's entry in an existing catalog
-  (`pelizzai/domain-skills.md`) or a Stack baseline row of `pelizzai/profile.md` marked
-  ratified; never only the local `state.md`. Look in all of them first.
-  When they disagree, the lockfile pin wins, then the ratification that explicitly supersedes
-  the others; if the sources do not settle which version holds, ask as below. If none states
-  it, ask the user, in the conversation's language, via `pelizzai-interview`, and
-  record the answer in one of them. Never create the catalog early to hold a version — it is the
-  bootstrap-complete signal: during bootstrap, carry the answer in the ratified proposal and write
-  it, marked ratified, into the stack's Stack baseline row (and into the skill's entry, when one is
-  created) when the bootstrap's completion step writes the profile and the catalog — so a
-  zero-skill bootstrap keeps it too (an interrupted
-  bootstrap asks again); without that grounding available, do not write the stack
+  (`pelizzai/domain-skills.md`) or the `Ratified stack versions` section of `pelizzai/profile.md`
+  (kept apart from the Stack baseline, so it never makes a stack look adopted); never only the
+  local `state.md`. Look in all of them first. When they disagree, the lockfile pin wins, then the
+  ratification that explicitly supersedes the others; if the sources do not settle which version
+  holds, ask as below. If none states it, ask the user, in the conversation's language, via
+  `pelizzai-interview`, and record the answer in one of them, naming any earlier ratification it
+  supersedes. Never create the catalog early to hold a version — it is the bootstrap-complete
+  signal: during bootstrap, the ratified proposal is the source for the skills that same run
+  writes, and the completion step copies the answer into `Ratified stack versions` (so a
+  zero-skill bootstrap keeps it) and into each created skill's entry (an interrupted bootstrap
+  asks again); without that grounding available, do not write the stack
   skill — ground it or defer (never invent from memory). A skill for an internal convention is
   grounded in the project's own code, tests, ADRs, and history, where `context7` is preferred,
   not a blocker.
