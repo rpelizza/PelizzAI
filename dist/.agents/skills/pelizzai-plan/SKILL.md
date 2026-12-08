@@ -41,8 +41,10 @@ state is mandatory only in the consumer.
   approved spec or the user's explicit waiver on record (spec: explicitly waived <date>).
 - For an incoming spec, use the ratified depth (Discovery §Choosing depth). For an N2 spec,
   check that the review record and the user's approval exist and that the design at their
-  recorded revision matches the current one (Discovery §7, §8). If they do not, return to Discovery §7. Specs with legacy headings
-  remain usable.
+  recorded revision matches the current one (Discovery §7, §8). A missing or outdated review
+  record (verdict or recorded exception) returns to Discovery §7; when only the approval is
+  missing or outdated, ask the user for approval without repeating the review. Specs with legacy
+  headings remain usable.
 ```
 
 If the technical question still cannot be stated precisely, go back to `pelizzai-discovery`. If the
