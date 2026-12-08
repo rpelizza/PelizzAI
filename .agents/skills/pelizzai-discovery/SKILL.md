@@ -186,7 +186,7 @@ Self-check the draft against the request on N1 and N2, and fix it before approva
 - one behavior per scenario;
 - no internal contradiction;
 - every requirement verifiable;
-- no scope creep beyond the request;
+- no scope beyond the request and the decisions ratified during discovery;
 - N2 only: success, failure, exception and boundary scenarios for each critical
   requirement (or a one-line reason a class does not apply), and every NFR has a target or
   `n/a: <reason>`.
@@ -198,6 +198,8 @@ its governing constraints. Resolve findings against the evidence; return choices
 behavior or risk to the user. Re-review material revisions before presenting the candidate.
 If a clean independent review is unavailable, disclose the gap in the conversation's language and let the user choose
 another reviewer, defer, or explicitly accept the gap. Record that decision with the spec.
+A deferral keeps the spec in draft: the approval question waits for the review or an explicit
+acceptance of the gap.
 An inline read cannot supply the independent verdict.
 
 Present the whole design at proportional size and ask **one approval question** at the edge.

@@ -23,8 +23,10 @@ Inputs:
 - Constraints and referenced decisions: `{CONSTRAINTS}`
 
 Ask whether two implementers following this draft could produce incompatible observable
-behavior. Check that every behavioral requirement has at least a success scenario, and trace each
-critical requirement through its scenarios. Look for defects of these
+behavior. Check that every behavioral requirement has at least a success scenario, and that each critical
+requirement has an identifiable scenario for success, expected rejection, exceptional failure and
+boundary, or a stated reason a class does not apply. Trace each critical requirement through
+its scenarios. Look for defects of these
 nine classes:
 
 1. **ambiguous requirement** — an actor, rule or phrase admits two materially different interpretations.

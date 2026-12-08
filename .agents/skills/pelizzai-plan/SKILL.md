@@ -237,8 +237,8 @@ or a requirement created by the LLM without ratification.
 
 Before presenting the plan for approval:
 
-1. Read coverage from the task cards. Check that each requirement and scenario has an owning
-   task and each task traces back to approved scope. Use headings for legacy specs and the
+1. Read coverage from the task cards. Check that each requirement, business rule, invariant and
+   scenario has an owning task and each task traces back to approved scope. Use headings for legacy specs and the
    ratified request for an authorized no-spec track. Report gaps before approval.
 2. Confirm interfaces/naming between tasks and dependencies.
 3. Confirm overlays and the proof strategy per artifact.
