@@ -85,16 +85,25 @@ contract; project defaults live in `pelizzai/profile.md` §Ratified execution de
 - *A changed item has consequences.* If the changed item alters which roles are dispatched (mode)
   or which modes are feasible (isolation), each affected item is asked one at a time (newly
   dispatched roles per task-cycle §8) before the gate closes.
+- *Stale-defaults signal.* Before the compact line (or before asking unsaved items), read
+  `Overrides since then` from `pelizzai/profile.md` §Ratified execution defaults. Absent field,
+  placeholder `<n>`, or non-integer → treat as 0. When the value is **≥ 3**, recommend once that
+  the saved policy looks stale and offer to revisit the defaults (one confirmation); never
+  auto-apply a change. Declining the revisit leaves the counter as-is and continues the gate.
 - *Offer to save.* After the user's answers, if any of isolation/mode/commits/role-models is unsaved
   or differs from the saved default, offer ONE confirmation to save the answers as project defaults.
-  It is separate from the task's own answers, never automatic, and declining leaves the profile and
-  the task untouched. On yes, write those fields, set `Ratified on` to today and reset
-  `Overrides since then` to 0; on a decline, do not write the profile. An override without a yes
-  changes nothing. A saved `profile.md` is a persistent artifact on the task branch: it goes into
-  the planning checkpoint by exact path together with the other persistent artifacts
-  (`pelizzai-isolate` §6) or, when no checkpoint happens, into the first content commit by exact
-  path, so isolate's clean-tree check does not stall on it. Saving only at closeout is not an
-  option: the next task would start without the defaults.
+  It is separate from the task's own answers, never automatic. On yes, write those fields, set
+  `Ratified on` to today and reset `Overrides since then` to 0. On a decline:
+  - if at least one answered field **differed from a value already saved** in the profile
+    (not merely filling an `<unset>` that had no prior default), write **only**
+    `Overrides since then` as previous + 1 (keep `Ratified on` and every default intact);
+  - otherwise leave the profile untouched.
+  Answering differently for this task without a yes to save is the override; filling `<unset>`
+  for the first time and then declining is not. A saved `profile.md` is a persistent artifact on
+  the task branch: it goes into the planning checkpoint by exact path together with the other
+  persistent artifacts (`pelizzai-isolate` §6) or, when no checkpoint happens, into the first
+  content commit by exact path, so isolate's clean-tree check does not stall on it. Saving only
+  at closeout is not an option: the next task would start without the defaults.
 - *Explicit delegation.* Defaults never auto-confirm a new task unless the user explicitly delegates
   applying the policy; then steps 1–3 are recapped and step 4 (models) is still confirmed per
   task-cycle §8.
@@ -121,9 +130,10 @@ dispatched role is ratified on every task (task-cycle §8) — individually, or 
 confirmation above, which names each role's model/effort.
 
 If the signals diverge from the policy, explain the divergence in the recommendation. An override
-does not change the profile; changing the policy requires the separate save confirmation above.
-In source mode, use the native execution record as the task's memory, never as inherited
-authorization.
+keeps the saved defaults and `Ratified on` intact and, when the user declines the save offer after
+such a difference, only increments `Overrides since then` (see *Offer to save*); changing the
+saved policy itself still requires the separate save confirmation above. In source mode, use the
+native execution record as the task's memory, never as inherited authorization.
 
 **Teammate handoff (`collaboration-mode: team` only).** On resumption from a teammate handoff via
 `pelizzai-resume`, recap items 0 (technical decisions) and 3 (`commit-strategy`) from the versioned

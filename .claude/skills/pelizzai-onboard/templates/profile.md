@@ -27,7 +27,10 @@ when there are mirrors, synced and verified; never assume `.claude/skills` in ev
 > With them filled, the post-plan gate shows them in ONE compact confirmation line that the user
 > confirms or adjusts; they never auto-confirm a new task unless the user explicitly delegates applying the policy
 > (setup-gate "Saved defaults"). A save sets `Ratified on` to today and resets `Overrides since
-> then` to 0.
+> then` to 0. Declining to save after the task answers **differed from already-saved defaults**
+> increments `Overrides since then` by 1 (defaults and `Ratified on` stay); declining with no such
+> difference leaves the profile untouched. When the counter is ≥ 3, the setup gate recommends
+> revisiting the policy (never auto-applies).
 > A field the user did not save is born `<unset>`: write the value **literally between `<>`**. Any value
 > between `<>` (the menu below, `<unset>`) reads as NOT ratified; the SessionStart hook recap
 > fires on ANY raw value outside `<...>` and `unset` — including `branch`, `inline`, or

@@ -237,7 +237,9 @@ may decline any item; a declined item is written `<unset>` and the gate asks it 
 is not a yes. `destination` is never offered, and neither is `collaboration-mode`, which only the
 user switches. At remap, show the saved values, offer only the `<unset>` ones, and change a saved
 value only on the user's explicit request, updating `Ratified on`/`Overrides since then` per the
-setup-gate rule. Write `Ratified on` when at least one default is saved.
+setup-gate rule (save resets the counter; a decline after differing from already-saved defaults
+increments it; ≥ 3 triggers a revisit recommendation only). Write `Ratified on` when at least one
+default is saved.
 
 Mandatory content of `pelizzai/.gitignore`:
 
