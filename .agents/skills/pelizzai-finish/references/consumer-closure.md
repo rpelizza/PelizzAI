@@ -141,16 +141,24 @@ in play, apply the same §4 pending check as (e) below; (e) §3 finished for the
 non-`<none>` `worktree-path` whose path still exists (or `git worktree list`), **not** from
 `isolation: worktree` (the seal returns `isolation` to its template placeholder and keeps
 `worktree-path`). A kept worktree alone is not pending. First check identity of the main
-cursor (`slug`/`branch`): another task's cursor is **not** lag and must not trigger §4 (do not
-sideline B to re-apply A's finished copy). Pending for **this** delivery only when main is the
-same task (or still holds this delivery's placeholders) and still lags the seal — missing this
+cursor (`slug`/`branch`). When it belongs to another task B, distinguish a **finished** copy of
+this delivery A (this delivery's `## History` index line already on main, and every linked
+report either present with the same content or already renamed per §4) from a **still-pending
+first copy** (that index line still missing, a linked report still absent, or a linked report
+present with different content). A finished copy must not trigger §4 — do not sideline B to
+re-apply it. A pending first copy still runs §4: confirm with the user, copy B aside to
+`pelizzai/data/handoffs/` first (same pattern as §4 / `pelizzai-resume`), then copy A and the
+reports. Pending for **this** delivery also when main is the same task (or still holds this
+delivery's placeholders) and still lags the seal — missing this
 `validated-head`/`confirm:`/`destination:` at `delivered` or `done`, this delivery's `## History`
-index line, or a linked report still absent on main → run §4 for what lags, then reconcile. If
-main is already `phase: done` for this delivery, or is ahead for the same task, never overwrite
-the cursor with the worktree's; if only reports are still missing, copy those reports alone and
-keep the main cursor; otherwise skip §4 and reconcile (or stop) from main; and only then does
-reconciliation apply later. Source mode has no §2b: a native record in `phase: delivered` goes
-straight to the native-record reconciliation.
+index line, a linked report still absent on main, or a linked report present on main whose
+content differs from the worktree's (then §4's rename to the next free `-2`, `-3` and link
+update apply before the copy) → run §4 for what lags, then reconcile. If main is already
+`phase: done` for this delivery, or is ahead for the same task, never overwrite the cursor with
+the worktree's; if only reports are still missing or collide by content, copy/rename those
+reports alone and keep the main cursor; otherwise skip §4 and reconcile (or stop) from main;
+and only then does reconciliation apply later. Source mode has no §2b: a native record in
+`phase: delivered` goes straight to the native-record reconciliation.
 
 Stage **only** the history file the migration just generated, the `pelizzai/data/` knowledge
 files §1.6 ratified (when any), and — only when `collaboration-mode: team` and
