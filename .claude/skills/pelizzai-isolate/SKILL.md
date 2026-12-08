@@ -245,9 +245,10 @@ planning artifacts with exact paths — including the `pelizzai/data/history/` f
 reconciliation of the previous delivery stamped, when there is one (a stamp parked by a spike is copied back first — `pelizzai-execute` →
 `references/delivery-seal.md`), and (only when
 `collaboration-mode: team`) `pelizzai/data/tasks/<slug>/task.md` + its initial `claim` event, and
-`pelizzai/profile.md` when the user accepted the gate's offer to save defaults — and
-require a clean working tree. When no checkpoint happens, a saved `profile.md` is the one expected
-pending change and travels in the first content commit by exact path (setup-gate, "Offer to save").
+`pelizzai/profile.md` when the setup gate saved defaults or incremented only `Overrides since then`.
+Require a clean working tree after the checkpoint. If there is no checkpoint, only that gate edit
+may remain pending for the first content commit. Verify the profile diff before staging its exact
+path in either commit. Unrelated edits require a handoff.
 The post-plan gate's `task.md` update is Task 1's own change (setup-gate, "Record"). In source mode,
 checkpoint only a persistent plan the user explicitly asked for; a native plan generates no file.
 Do not recreate the branch or recompute the base.
@@ -258,7 +259,8 @@ Do not recreate the branch or recompute the base.
    artifacts (`plan`, spec/ADR, the `pelizzai/data/history/` file stamped by the previous
    delivery's reconciliation when there is one, and — only when `collaboration-mode: team` —
    `pelizzai/data/tasks/<slug>/task.md` + its initial `claim` event, and `pelizzai/profile.md`
-   when the gate's save offer was accepted). The cursor is not one of them: it is git-ignored
+   when the setup gate saved defaults or incremented only `Overrides since then`). Verify the
+   profile diff before staging it. Unrelated edits require a handoff. The cursor is git-ignored
    and never staged. Use exact paths; never `git add -A`. A native plan in source mode creates no empty commit.
 2. If there are artifacts, inspect `git diff --cached` and create the commit. If the user does not
    authorize that checkpoint, keep `isolation: branch`; uncommitted changes do not cross
