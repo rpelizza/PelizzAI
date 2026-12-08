@@ -405,7 +405,10 @@ the main repository, verify it is clean, and use only:
 git worktree remove <path>
 ```
 
-Failure means stop and report; the copy-back is harmless to repeat. Do not use `--force`. Nothing
+Failure means stop and report. Do not use `--force`. Re-running §4 is safe only while the main
+cursor still lags this delivery's seal; if main is already `phase: done` for this delivery, or is
+ahead of the worktree's for the same task, skip the copy and keep the main cursor (a kept worktree
+after a finished copy must not overwrite those later updates — Interrupted closeout (e)). Nothing
 here is committed: the cursor is local, and the state sealed in `delivered` is already lean (the
 intact block went to `history/`); the next opening stamps `done` on the index before overwriting.
 
