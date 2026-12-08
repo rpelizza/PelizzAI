@@ -186,7 +186,9 @@ Draft the spec with [the spec template](templates/spec.md) before asking for app
 recorded spec waiver, present the design itself for approval). A spec waiver applies only at N1:
 N2 keeps the full spec and its review unless the user first approves a downgrade (§Choosing
 depth).
-Self-check the draft against the request on N1 and N2, and fix it before approval:
+Self-check the draft against the request on N1 and N2, and fix it before approval (with a
+waiver there is no draft: check the presented design only for placeholders, contradictions and
+scope):
 
 - no placeholders or TBD;
 - IDs unique and never renumbered;
