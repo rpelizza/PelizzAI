@@ -177,7 +177,8 @@ without reopening the approved design absent new evidence.
 
 ### 7. Approve at the right edge
 
-Draft the spec with [the spec template](templates/spec.md) before asking for approval.
+Draft the spec with [the spec template](templates/spec.md) before asking for approval (with a
+recorded spec waiver, present the design itself for approval).
 Self-check the draft against the request on N1 and N2, and fix it before approval:
 
 - no placeholders or TBD;
@@ -231,7 +232,7 @@ each with the revision it covered (§7: the draft commit SHA in a consumer, the 
 entry in source mode). When the user declined the draft commit, record `revision: none`
 instead: that record cannot be compared, so Plan treats it as its preconditions say for a
 record with no revision. The design is unchanged when the reviewed text and the current text differ only in
-the spec's `Status` and `N2 decision record` lines: in a consumer, check
+the spec's `Status` and `N2 decision record` lines and in added references to the §9 ADRs: in a consumer, check
 `git diff <sha> -- <spec-file>` and `git diff --cached <sha> -- <spec-file>` at the §8 path (a path absent at that SHA is a divergence; other files changed since, such as the §9 ADRs, do not count);
 in source mode, compare with the reviewed design text the record entry keeps.
 A material edit to the design after review returns to §7.

@@ -257,7 +257,8 @@ Before presenting the plan for approval:
    missing validation, undefined state/error, missing authorization, and spec↔plan↔task
    contradictions.
 8. Check the Ready (DoR) checklist of **every** task: behavioral tasks have scenarios, each
-   scenario traces to the applicable source in item 1, and no task carries an open decision.
+   scenario traces to the specific requirement or criterion it proves (the ratified request
+   when there is no spec), and no task carries an open decision.
 
 List residual assumptions **new to the plan**, without re-litigating the approved design. Every
 material gap leaves the edge resolved, accepted by the user, or converted into an investigation.

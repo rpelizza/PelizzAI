@@ -243,7 +243,7 @@ If instead the diff is wrong and the rule holds, it is an ordinary review findin
 
 ### Definition of Done (per task)
 
-A task is done when all four hold. The reviewer checks items 1–3; item 4 is its own two verdicts.
+A task is done when all five hold. The reviewer checks items 1–4; item 5 is its own two verdicts.
 A missing item makes Verdict 2 `No` or `With fixes` — otherwise "done" is the author's feeling,
 not something a second reader can verify.
 
@@ -258,8 +258,9 @@ not something a second reader can verify.
    actually runs — pass on the files the task touched. Discover them from the project's CI config,
    `pelizzai/profile.md`, or `pelizzai/data/verification-standard.md`; in source mode, from the
    repo's real scripts. A check the CI does not run is not invented here.
-3. Cleanliness: no new TODO, debug output, or dead code in the diff.
-4. Review: the task review returned both verdicts approved.
+3. NFRs: each NFR the card covers was verified by its named method, with the evidence recorded.
+4. Cleanliness: no new TODO, debug output, or dead code in the diff.
+5. Review: the task review returned both verdicts approved.
 ```
 
 Pipeline anti-corruption (full rules in `pelizzai-review`): do not instruct the reviewer on what NOT to flag nor pre-classify severity; a finding caused by the plan itself goes up to the human; Minors accumulate in a ledger triaged at the final review; the final review's findings are fixed by ONE single fixer.
