@@ -40,10 +40,10 @@ state is mandatory only in the consumer.
   A spec waiver does not exist there; standard/exploratory has an
   approved spec or the user's explicit waiver on record (spec: explicitly waived <date>).
 - For an incoming spec, use the ratified depth (Discovery §Choosing depth). For an N2 spec,
-  check that the review record and the user's approval exist and that the design at their
-  recorded revision matches the current one (Discovery §7, §8). A missing or outdated review
-  record (verdict or recorded exception) returns to Discovery §7; when only the approval is
-  missing or outdated, ask the user for approval without repeating the review. Specs with legacy
+  check that the review record and the user's approval exist and that the design is unchanged
+  since their recorded revision (Discovery §7, §8). A missing, outdated or unfavorable
+  review record returns to Discovery §7; when the record is a current `Ready for user approval`
+  verdict or recorded exception and only the approval is missing or outdated, ask the user for approval without repeating the review. Specs with legacy
   headings remain usable.
 ```
 
@@ -239,8 +239,8 @@ or a requirement created by the LLM without ratification.
 
 Before presenting the plan for approval:
 
-1. Read coverage from the task cards. Check that each requirement, business rule, invariant and
-   scenario has an owning task and each task traces back to approved scope. Use headings for legacy specs and the
+1. Read coverage from the task cards. Check that each requirement, business rule, invariant,
+   applicable NFR and scenario has an owning task and each task traces back to approved scope. Use headings for legacy specs and the
    ratified request for an authorized no-spec track. Report gaps before approval.
 2. Confirm interfaces/naming between tasks and dependencies.
 3. Confirm overlays and the proof strategy per artifact.
