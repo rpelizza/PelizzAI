@@ -101,7 +101,7 @@ Before the first task, confirm:
     refresh the affected task cards and get the plan approved again. A spec edit during
     execution is an emergent decision: stop and take it to the user the same way.
 [ ] Greenfield: the steps happened in this order — discovery (design stress) → spec → N2 spec
-    review → approval → foundation ADRs and domain skills decision (Discovery §9) → plan → plan
+    review (or its recorded exception, Discovery §7) → approval → foundation ADRs and domain skills decision (Discovery §9) → plan → plan
     stress-test → approval → setup; there is no spec waiver in greenfield. Ratifications (date + what was approved) live in the PLAN HEADER, not in cursor
     fields: this gate reads the artifact, not a field stamped by a hook.
 [ ] Consumer: the catalog exists (zero domain skills is valid) and state was prepared.
