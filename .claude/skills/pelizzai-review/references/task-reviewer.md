@@ -64,8 +64,8 @@ Read that code against the contract above, line by line, before you read the aut
 - List each covered scenario ID (or its title whenever no ID exists), qualified with its spec
   path or record name (with no spec, the ratified request), beside the test or artifact
   actually inspected. Mark any missing proof in the verdict.
-- NFRs: for each NFR the card covers, did its named verification method run with the expected
-  evidence? A missing measurement is a finding.
+- NFRs: for each NFR the card covers, does the task text name a verification method and expected
+  evidence? (Whether it ran is checked in Verdict 2.)
 - Scenarios: for each Given/When/Then scenario in the task text, is there the artifact its
   strategy demands (Definition of Done item 1 in `pelizzai-execute` → `references/task-cycle.md`
   §3)? A TDD/regression scenario needs a test named or structured after it, new in the diff or an
@@ -123,6 +123,7 @@ Then check the task's **Definition of Done** (owner: `pelizzai-execute` → `ref
   yourself" of the paragraph above: a run scoped to the task's tests (the whole suite only under the
   bounds in task-cycle §3), never a repeat beyond that confirmation. A task with no
   scenarios skips this item;
+- each NFR the card covers was verified by its named method, with the expected evidence;
 - the project's CI static checks (lint, format, typecheck — whichever the project's CI runs) pass
   on the files the task touched — run them and paste output + exit code;
 - the diff adds no TODO, debug output, or dead code.

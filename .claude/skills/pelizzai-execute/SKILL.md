@@ -97,9 +97,9 @@ Before the first task, confirm:
     ratified. No plan → go back to pelizzai-plan.
 [ ] An N2 spec in scope still passes pelizzai-plan's N2 precondition (review record and
     approval current for the spec as it is now); otherwise route as that precondition says.
-[ ] Greenfield: the eight steps happened in this order — discovery → spec → spec stress-test →
-    approval → plan → plan stress-test → approval → setup, with the foundation ADRs and the
-    domain skills decision of Discovery §9; there is no spec waiver in greenfield. Ratifications (date + what was approved) live in the PLAN HEADER, not in cursor
+[ ] Greenfield: the steps happened in this order — discovery → spec → spec stress-test →
+    approval → foundation ADRs and domain skills decision (Discovery §9) → plan → plan
+    stress-test → approval → setup; there is no spec waiver in greenfield. Ratifications (date + what was approved) live in the PLAN HEADER, not in cursor
     fields: this gate reads the artifact, not a field stamped by a hook.
 [ ] Consumer: the catalog exists (zero domain skills is valid) and state was prepared.
     Source mode: do NOT create a consumer catalog/state; use the source repo's rules and the
