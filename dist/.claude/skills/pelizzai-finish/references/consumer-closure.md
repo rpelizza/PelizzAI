@@ -152,13 +152,23 @@ reports. Pending for **this** delivery also when main is the same task (or still
 delivery's placeholders) and still lags the seal — missing this
 `validated-head`/`confirm:`/`destination:` at `delivered` or `done`, this delivery's `## History`
 index line, a linked report still absent on main, or a linked report present on main whose
-content differs from the worktree's (then §4's rename to the next free `-2`, `-3` and link
-update apply before the copy) → run §4 for what lags, then reconcile. If main is already
+content differs from the worktree's → run §4 for what lags, then reconcile. When the
+collision is found **before** the §2b migration, §4's normal rename applies: rename this
+delivery's report in the worktree to the next free `-2`, `-3` and update the link in the
+cursor's `## Progress` so the migration copies the new path. When the collision is found
+**after** the closure commit (cursor already deflated, history file already versioned), do
+not invent Progress lines: rename the worktree report to the next free name, rewrite every
+link to that report inside the delivery's versioned history file on the task branch, and
+commit that path fix alone as a metadata correction on the same branch — never a second
+`chore: seal task as delivered`. If §3 already published, push the correction (and leave the
+PR to pick it up); then copy the renamed report to main. Both deliveries keep their own
+report content; the history link must name this delivery's file. If main is already
 `phase: done` for this delivery, or is ahead for the same task, never overwrite the cursor with
-the worktree's; if only reports are still missing or collide by content, copy/rename those
-reports alone and keep the main cursor; otherwise skip §4 and reconcile (or stop) from main;
-and only then does reconciliation apply later. Source mode has no §2b: a native record in
-`phase: delivered` goes straight to the native-record reconciliation.
+the worktree's; if only reports are still missing or collide by content, apply the same
+rename/link recovery above, copy those reports alone, and keep the main cursor; otherwise
+skip §4 and reconcile (or stop) from main; and only then does reconciliation apply later.
+Source mode has no §2b: a native record in `phase: delivered` goes straight to the
+native-record reconciliation.
 
 Stage **only** the history file the migration just generated, the `pelizzai/data/` knowledge
 files §1.6 ratified (when any), and — only when `collaboration-mode: team` and

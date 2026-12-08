@@ -370,7 +370,12 @@ machine. Never overwrite a report already there with different content (another 
 same date and slug). Check for that collision BEFORE the §2b migration: rename this
 delivery's report in the worktree to the next free `-2`, `-3` name and update its link in the
 cursor's `## Progress` line, so the faithful migration copies the new path into the history file
-and the copy-back only copies under that name; both deliveries keep their own evidence.
+and the copy-back only copies under that name; both deliveries keep their own evidence. When
+the collision is only found later (Interrupted closeout (e) after the closure commit), the
+cursor's `## Progress` is already deflated — rename the report, rewrite the links in the
+versioned history file, and commit that path fix as a metadata correction on the task branch
+(never a second seal); if the destination already published, push the correction before the
+copy-back.
 
 **Removal.** Offer to remove the worktree only once the delivery counts as integrated. In a
 consumer the REQUIRED condition is that the delivery's
