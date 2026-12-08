@@ -59,7 +59,9 @@ and bug tracks keep their existing compact confirmation; this rule adds no spec 
 If discovery uncovers a risk that changes the depth, explain it in the conversation's
 language and ratify the revised depth before drafting or continuing the spec. Update the task record and any existing
 draft. For an incoming spec without a recorded depth, apply these same signals and
-confirm the depth before relying on earlier reviews.
+confirm the depth before relying on earlier reviews. A risk that surfaces later, in planning or
+execution, is scored by the same signals; a move to N2 waits for the N2 spec review before
+implementation, unless the user approves a downgrade.
 
 ## Common flow
 
@@ -238,7 +240,8 @@ record with no revision. The design is unchanged when the reviewed text and the 
 the spec's `Status` and `N2 decision record` lines and in added references to the §9 ADRs: in a consumer, check
 `git diff <sha> -- <spec-file>` and `git diff --cached <sha> -- <spec-file>` at the §8 path (a path absent at that SHA is a divergence; other files changed since, such as the §9 ADRs, do not count);
 in source mode, compare with the reviewed design text the record entry keeps.
-A material edit to the design after review returns to §7.
+A material edit to the design after review returns to §7, and so does superseding an ADR the spec
+cites.
 
 Include only durable content (see `templates/spec.md`):
 
