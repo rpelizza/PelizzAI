@@ -122,7 +122,7 @@ Then check the task's **Definition of Done** (owner: `pelizzai-execute` → `ref
   static scenario, the proof the plan recorded. Confirming a scenario test is the "run the check
   yourself" of the paragraph above: a run scoped to the task's tests (the whole suite only under the
   bounds in task-cycle §3), never a repeat beyond that confirmation. A task with no
-  scenarios skips this item;
+  scenario of its own or in its Coverage skips this item;
 - each NFR the card covers was verified by its named method, with the expected evidence;
 - the project's CI static checks (lint, format, typecheck — whichever the project's CI runs) pass
   on the files the task touched — run them and paste output + exit code;

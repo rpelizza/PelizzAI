@@ -38,7 +38,9 @@ state is mandatory only in the consumer.
 - Greenfield has an APPROVED spec, ratified stack/architecture/infrastructure ADRs and the
   design-edge domain skills decision (Discovery §9). Send a missing decision back to that edge.
   A spec waiver does not exist there; standard/exploratory has an
-  approved spec or the user's explicit waiver on record (spec: explicitly waived <date>).
+  approved spec or the user's explicit waiver on record (spec: explicitly waived <date>). A
+  waiver exists only at N1: an N2 risk signal needs the spec or a user-approved downgrade
+  (Discovery §Choosing depth).
 - For an incoming spec, use the ratified depth (Discovery §Choosing depth). For an N2 spec,
   check that the review record and the user's approval exist and that the design is unchanged
   since their recorded revision (Discovery §7, §8). A missing, outdated or unfavorable

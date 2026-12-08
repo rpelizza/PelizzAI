@@ -49,7 +49,7 @@ the first mutation. Effect, not size, decides whether the kickoff gate stops.
 | stress an existing design or plan; "interview me"; a flagged material gap | — | `pelizzai-interview` | one decision per turn → back to the phase that raised it |
 | "bootstrap", "reinitialize", or an accepted bootstrap proposal | — | `pelizzai-onboard` | catalog + profile + domain skills → the original request |
 
-When two rows fit, ask **one** question in plain language. A `standard` or `exploratory` route to `pelizzai-plan` still needs an approved spec or the user's recorded waiver (`pelizzai-plan` → Preconditions); without either, it goes through `pelizzai-discovery` first. `bounded` needs neither. Lines and files are signals of growth, never
+When two rows fit, ask **one** question in plain language. A `standard` or `exploratory` route to `pelizzai-plan` still needs an approved spec or the user's recorded waiver (`pelizzai-plan` → Preconditions); a waiver exists only at N1, so an N2 risk signal needs the spec or a user-approved downgrade (Discovery §Choosing depth); without either, it goes through `pelizzai-discovery` first. `bounded` needs neither. Lines and files are signals of growth, never
 the criterion: a public surface, a new rule, or an open design decision is what promotes a tweak.
 
 ### Lanes for feature, refactor, and infra
