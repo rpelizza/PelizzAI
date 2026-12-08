@@ -61,7 +61,8 @@ Read that code against the contract above, line by line, before you read the aut
 - Scope creep (a first-class finding category): behavior in the diff that was not asked for?
 - Line-level traceability (mechanical criterion): does every changed line trace directly to a
   requirement of the request? A line with no trace is a finding, not a detail.
-- List each covered scenario ID (or its title whenever no ID exists) beside the test or artifact
+- List each covered scenario ID (or its title whenever no ID exists), qualified with its spec
+  path or record name when more than one spec is in play, beside the test or artifact
   actually inspected. Mark any missing proof in the verdict.
 - Scenarios: for each Given/When/Then scenario in the task text, is there the artifact its
   strategy demands (Definition of Done item 1 in `pelizzai-execute` → `references/task-cycle.md`

@@ -96,7 +96,7 @@ Before the first task, confirm:
     CONTENT; a PRD/issues supplied by the user themselves already count as
     ratified. No plan → go back to pelizzai-plan.
 [ ] An N2 spec in scope still passes pelizzai-plan's N2 precondition (review record and
-    approval current for the spec as it is now); otherwise go back to Discovery §7.
+    approval current for the spec as it is now); otherwise route as that precondition says.
 [ ] Greenfield: the eight steps happened in this order — discovery → spec → spec stress-test →
     approval → plan → plan stress-test → approval → setup — or the user granted an explicit
     waiver. Ratifications (date + what was approved) live in the PLAN HEADER, not in cursor
