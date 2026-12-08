@@ -121,7 +121,7 @@ question. Silence, a recommendation, and Context7 do not count as an answer. Aft
 Skipping the entire discovery requires an explicit request AND is only available in
 `standard`/`exploratory` — greenfield never has this exit (the HARD-GATE's rule). Record the
 waiver (`spec: explicitly waived <YYYY-MM-DD>`) and do not invent answers: record the untaken
-decisions as limitations and confirm an implementable spec still exists.
+decisions as limitations and confirm the approved design is still implementable.
 
 Do not reopen what the router's kickoff gate has already ratified: group only the material gaps still open. In `bounded` with no material gap, the gate does not appear.
 
@@ -211,7 +211,7 @@ An inline read cannot supply the independent verdict.
 
 Present the whole design at proportional size and ask **one approval question** at the edge.
 In greenfield/`standard`/`exploratory`, the spec is the artifact presented before any plan or
-implementation. The user approves, requests an adjustment, or — in `standard`/`exploratory` only —
+implementation, unless a recorded waiver applies (§7: present the design itself). The user approves, requests an adjustment, or — in `standard`/`exploratory` only —
 explicitly waives (the HARD-GATE's waiver, recorded as `spec: explicitly waived <date>`).
 
 The user does not need to approve every paragraph, every seam, and then the same content again in the spec.

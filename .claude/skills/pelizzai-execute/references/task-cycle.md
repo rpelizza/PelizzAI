@@ -93,7 +93,8 @@ Each task's briefing includes:
   says which case applies. For external APIs, ground it in Context7
   for the observed version; current official documentation is the fallback, never memory.
 - For a behavioral task, its Given/When/Then scenarios (they ride in the task text) as the source
-  of the RED tests under TDD/regression (otherwise the strategy's proof, DoD item 1), and the Definition of Done (§3) pasted — so the member works to the bar the
+  of the RED tests under TDD/regression (otherwise the strategy's proof, DoD item 1). For every task, behavioral or not, the
+  Definition of Done (§3) pasted — so the member works to the bar the
   reviewer applies, including running the project's CI static checks on the files the task
   touched and reporting each command with its exit code.
 - Reasoning: when the task involves uncertainty, a decision, or a diagnosis, the suggested
