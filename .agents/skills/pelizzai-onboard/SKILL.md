@@ -292,7 +292,7 @@ Create on demand, not at bootstrap: `context.md`, `adr/`, `out-of-scope/`, `spec
 ### 5. New project
 
 With no code/patterns, use the greenfield cycle: `pelizzai-interview` one question at a time →
-full `pelizzai-discovery` → stress and N2 spec review (Discovery §7) → approved spec → ratified stack,
+full `pelizzai-discovery` → stress and N2 spec review or its recorded exception (Discovery §7) → approved spec → ratified stack,
 architecture and infrastructure ADRs (Discovery §9). Then apply the **Proactive domain skills
 gate** before the plan, create only the ratified ones, and record them in the catalog/ledger. With
 no code yet, their rules are born with a `decision:` marker and gain a `source:` once code
