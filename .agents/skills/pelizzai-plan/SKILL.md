@@ -138,6 +138,7 @@ if the decision is not written in the plan or the spec, it is not approved — p
 An emergent technical decision interrupts the task and returns to the user **as a question with
 2–3 options and the recommended one** (with a one-line why); it is never filled in silently or
 handed back as an open question without options. Agreeing with the recommendation costs one word.
+A decision that brings an N2 risk signal (Discovery §Choosing depth) also re-scores the depth.
 
 ## Applicable skills
 

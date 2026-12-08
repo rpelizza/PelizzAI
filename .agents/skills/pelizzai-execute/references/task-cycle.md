@@ -40,7 +40,9 @@ it is not a vague pause:
    mode: one question at a time, with real options and the recommended one (one-line why).
 4. The ratified decision is recorded in the plan (`## Technical decisions in this plan`, origin:
    execution interview; the gap leaves `## Exposed material gaps` as resolved) and the workstream
-   resumes where it stopped, with the briefing updated.
+   resumes where it stopped, with the briefing updated. If the decision brings an N2 risk signal
+   (Discovery §Choosing depth), the work waits for the N2 spec review unless the user approves
+   a downgrade.
 ```
 
 **A DOMAIN SKILL gap is a different thing and follows a different path:** the member flags it
