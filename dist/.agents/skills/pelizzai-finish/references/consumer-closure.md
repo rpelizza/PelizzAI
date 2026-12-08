@@ -94,11 +94,9 @@ cursor edit below is a plain file write that is never staged or committed. In th
 
 1. **Migrate the intact block and deflate the cursor** along the boundary defined in
    `pelizzai-execute` → [references/delivery-seal.md](../../pelizzai-execute/references/delivery-seal.md).
-   First apply step 2 to the cursor (`phase: delivered` and `confirm:`), so the copied block carries
-   the destination (if the session stops before the closure commit, `pelizzai-resume` sees
-   `delivered` with no committed history file and resumes §2b: from this step when no history file
-   was written yet, or from the closure commit when an uncommitted one for this delivery already
-   exists, never re-copying from a deflated cursor); then copy the task fields + the
+   First apply step 2 to the cursor (`phase: delivered`, `confirm:`, and `destination:` with the
+   exact 2a choice — publish, publish + PR, keep local, or discard/archive — since `confirm:` alone
+   does not tell a plain push from a PR), so the copied block carries the destination; then copy the task fields + the
    `T<n>`/`next`/`pending` lines faithfully into `pelizzai/data/history/<YYYY-MM-DD>-<slug>.md`
    (with `-2`, `-3`, … appended when that path already exists in the base or on the branch; the
    seal's rule) (VERSIONED), return `## Active task` and `## Progress` to the template placeholders, and leave
@@ -106,7 +104,7 @@ cursor edit below is a plain file write that is never staged or committed. In th
    (`- <date> <slug> — delivered — <result ≤10 words> → data/history/<file>`). The cursor shrinks
    back to template size HERE, at closeout — it does not stay bloated through the whole
    `delivered` window. Preserve `slug`, `phase`, `branch`, `base-ref`, `base-sha`,
-   `validated-head`, `commit-strategy`, `worktree-path`, and `confirm:`: the destination (Step 3)
+   `validated-head`, `commit-strategy`, `worktree-path`, `confirm:`, and `destination:`: the destination (Step 3)
    and the later observation still read them. Only when `collaboration-mode: team` is set in
    `pelizzai/profile.md` and `pelizzai/data/tasks/<slug>/` exists on the branch, also consolidate
    the task's current `owner` (latest applicable `claim`/`handoff`) and a concise handoff summary from `pelizzai/data/tasks/<slug>/` into
@@ -124,6 +122,17 @@ cursor edit below is a plain file write that is never staged or committed. In th
 3. Check that the `## History` index line (step 1) is dated as `delivered`, without promising
    merge/`done` yet — that stamp comes from the later observation.
 4. Update the date.
+
+**Interrupted closeout (resumed by `pelizzai-resume`).** Re-enter idempotently, never repeating a
+done step destructively: (a) no history file for this delivery yet → restart at step 1; (b) an
+uncommitted history file for this delivery exists (identity matches) → keep it intact, never
+re-copy from a deflated cursor, and finish only the migration steps still pending (deflate the
+cursor, the `## History` index line, the team consolidation); (c) the §1.6 allowlist and ratified
+proposals are not recoverable from the cursor → re-present those changes and get the user's
+ratification before the closure guards; (d) the closure commit exists but §3 has not run → run
+the pending §3 for the recorded `destination:` (ask again when it is missing), and only then does
+reconciliation apply later. Source mode has no §2b: a native record in `phase: delivered` goes
+straight to the native-record reconciliation.
 
 Stage **only** the history file the migration just generated, the `pelizzai/data/` knowledge
 files §1.6 ratified (when any), and — only when `collaboration-mode: team` and
