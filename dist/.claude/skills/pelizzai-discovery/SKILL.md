@@ -216,7 +216,7 @@ An inline read cannot supply the independent verdict.
 
 Present the whole design at proportional size and ask **one approval question** at the edge.
 In greenfield/`standard`/`exploratory`, the spec is the artifact presented before any plan or
-implementation, unless a recorded waiver applies (§7: present the design itself). The user approves, requests an adjustment, or — in `standard`/`exploratory` only —
+implementation, unless a recorded waiver applies (§7: present the design itself). The user approves, requests an adjustment, or — in `standard`/`exploratory` at N1 only (§7) —
 explicitly waives (the HARD-GATE's waiver, recorded as `spec: explicitly waived <date>`).
 
 The user does not need to approve every paragraph, every seam, and then the same content again in the spec.
@@ -240,7 +240,7 @@ record with no revision. The design is unchanged when the reviewed text and the 
 the spec's `Status` and `N2 decision record` lines and in added references to the §9 ADRs: in a consumer, check
 `git diff <sha> -- <spec-file>` and `git diff --cached <sha> -- <spec-file>` at the §8 path (a path absent at that SHA is a divergence; other files changed since, such as the §9 ADRs, do not count);
 in source mode, compare with the reviewed design text the record entry keeps.
-A material edit to the design after review returns to §7, and so does superseding an ADR the spec
+A material edit to the design after review returns to §7, and so does superseding or reverting an ADR the spec
 cites.
 
 Include only durable content (see `templates/spec.md`):

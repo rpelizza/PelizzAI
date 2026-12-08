@@ -115,13 +115,12 @@ triggers it at the design→plan edge, as a numbered step of closing the design 
 coverage in the catalog (or the catalog is absent). At those two points, the `pelizzai-router`
 kickoff already announces in the Artifacts that the stack's skills come as a design-edge proposal.
 
-If no source states a stack's version, first ask the user to ratify it (`pelizzai-skill-lab`'s
-version rule) so the proposal can cite it. Then a one-question gate, with a recommendation:
+If no source states a stack's version, first ask the user, in the conversation's language, to
+ratify it (`pelizzai-skill-lab`'s version rule) so the proposal can cite it. Then a one-question gate, with a recommendation:
 
 ```text
 I detected the ratified stack <X, Y, Z>. I propose <N> domain skills: [name — decision/error it corrects],
-grounded in context7/official docs for the version pinned in the lockfile (when no lockfile pins
-that stack, the version ratified in an ADR, the spec, the plan or the task record).
+grounded in context7/official docs for the version that `pelizzai-skill-lab`'s version rule gives.
 Recommendation: <create all | subset> — <one-line reason>.
 Question: create the recommended ones, adjust the set, or proceed with none for now?
 ```
@@ -194,7 +193,7 @@ frameworks, languages, conventions, and extension points. From the observed patt
 proposal: the **maximum of useful domain skills** for the agent to work correctly in this project.
 Broad coverage is the target; the filter is "useful", not "few". `pelizzai-skill-lab` writes
 each candidate grounded in the `context7` MCP (real documentation of the libs/frameworks at the
-version pinned in the lockfile, or the ratified version when no lockfile pins it) and in Anthropic's skill-creation rules. The scan reads beyond the
+version `pelizzai-skill-lab`'s version rule gives) and in Anthropic's skill-creation rules. The scan reads beyond the
 code — tests, business rules, contracts, authorization, design system, incident history and
 decisions — and each fact enters its skill with an origin marker; the inputs and the body standard
 are in `pelizzai-skill-lab` → `references/domain-skill-body.md`.

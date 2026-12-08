@@ -85,11 +85,12 @@ Domain skills capture **this project's** patterns, stacks, and conventions, maki
 - Name with the project prefix + a descriptive verb: e.g. `<project>-generate-report`,
   `<project>-migrate-schema`.
 - A skill for an external stack/lib must be **grounded in context7 or current official documentation**
-  for the version pinned in the lockfile (when no lockfile pins that stack, the version ratified in an
-  ADR, the spec, the plan or the task record; if none states it, ask the user, in the conversation's language, to ratify the version via
-  `pelizzai-interview` and record
-  it in a versioned source — an ADR, the spec, the plan, the versioned task record or the skill's
-  entry in the versioned catalog (`pelizzai/domain-skills.md`), never only the local `state.md` — which then serves as the source); without that grounding available, do not write the stack
+  for the stack's version (**version rule**, the one source the other skills cite): the lockfile pin;
+  when no lockfile pins that stack, a version ratified in a versioned source — an ADR, the spec,
+  the plan, the versioned task record or, once the bootstrap is ratified, the skill's catalog
+  entry; never only the local `state.md`. Look in all of them first; if none states it, ask the
+  user, in the conversation's language, via `pelizzai-interview`, and record the answer in one of
+  them; without that grounding available, do not write the stack
   skill — ground it or defer (never invent from memory). A skill for an internal convention is
   grounded in the project's own code, tests, ADRs, and history, where `context7` is preferred,
   not a blocker.
