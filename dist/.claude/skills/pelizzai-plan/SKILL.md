@@ -45,8 +45,9 @@ state is mandatory only in the consumer.
   review record returns to Discovery §7; when the record is a current `Ready for user approval`
   verdict or recorded exception and only the approval is missing or outdated, ask the user for approval without repeating the review. A record with no revision
   (the user declined the draft commit) cannot be checked: present the current design to the user and, in the conversation's
-  language, offer a fresh review or the explicit acceptance of the gap, then ask for approval of
-  that text. Without a revision these decisions hold only for this planning run; a later run asks
+  language, offer a fresh review or the explicit acceptance of the gap. A fresh review runs per Discovery
+  §7, findings resolved and material revisions re-reviewed; ask for approval only of the final
+  text it presents. Without a revision these decisions hold only for this planning run; a later run asks
   again. Specs with legacy headings remain usable.
 ```
 

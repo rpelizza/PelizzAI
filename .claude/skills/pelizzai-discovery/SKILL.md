@@ -193,8 +193,9 @@ Self-check the draft against the request on N1 and N2, and fix it before approva
 
 On N2, dispatch the [spec document reviewer](spec-document-reviewer-prompt.md) on this draft
 before approval. In a consumer, first recommend committing the draft at its §8 path on the task
-branch, so the review can be tied to a SHA that contains it, and wait for the user's answer. If the user declines, record that choice: the review then has no
-revision, and Plan offers a fresh review or the user's explicit acceptance of the gap. Ratify the reviewer's model and effort per `pelizzai-execute` →
+branch, so the review can be tied to a SHA that contains it; make that recommendation in the
+conversation's language and wait for the user's answer. If the user declines, record that choice: the review then has no
+revision, and Plan offers a fresh review or the user's explicit acceptance of the gap. Ratify the reviewer's model and effort, asked in the conversation's language, per `pelizzai-execute` →
 `references/task-cycle.md` §8. Give a read-only reviewer a fresh context with the draft and
 its governing constraints. Resolve findings against the evidence; return choices about
 behavior or risk to the user. Re-review material revisions before presenting the candidate.
