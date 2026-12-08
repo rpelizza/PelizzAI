@@ -88,7 +88,7 @@ Domain skills capture **this project's** patterns, stacks, and conventions, maki
   for the stack's version, taken by the **version rule** (the one source the other skills cite):
   1. The lockfile pin.
   2. Otherwise a version ratified in a versioned source: an ADR, the spec, the plan, the versioned
-     task record, the skill's catalog entry, or the `Ratified stack versions` section of
+     task record, or the `Ratified stack versions` section of
      `pelizzai/profile.md` (apart from the Stack baseline, so it never marks a stack adopted).
      Never only the local `state.md`. Check them all; if they disagree, the ratification that
      explicitly supersedes the others holds.
@@ -97,7 +97,8 @@ Domain skills capture **this project's** patterns, stacks, and conventions, maki
      supersedes.
 
   During bootstrap the ratified proposal is the source for the skills that run writes; the
-  completion step copies the version into `Ratified stack versions` and each created entry. Never
+  completion step records a version the user ratified (step 3) in `Ratified stack versions`; a
+  catalog entry's `Grounded in` only reports the version used, never ratifies one. Never
   create the catalog early to hold a version (it signals bootstrap complete); an interrupted
   bootstrap asks again. Without grounding, do not write the stack skill: ground it or defer, never
   invent from memory. A skill for an internal convention is grounded in the project's own code,

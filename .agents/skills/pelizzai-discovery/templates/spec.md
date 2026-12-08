@@ -6,7 +6,7 @@ discovery); the user ratifies it.
 Existing specs remain valid by heading or quoted criterion. New specs give each requirement
 (`REQ-1`), business rule (`BR-1`), nonfunctional requirement (`NFR-1`), invariant (`INV-1`)
 and scenario (`SC-1`) a stable ID, numbered within its type and spec. Use only the types
-the design needs. Keep IDs when items move and retire deleted IDs permanently. Outside
+the design needs. Keep IDs when items move and retire deleted IDs permanently, listed on a `Retired IDs:` line so none is reused. Outside
 the spec, qualify a reference with the spec path or native record name.
 
 Link downstream: the scenario cites what it proves, the task cites its coverage, and the
