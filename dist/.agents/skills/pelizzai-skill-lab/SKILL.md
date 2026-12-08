@@ -85,23 +85,23 @@ Domain skills capture **this project's** patterns, stacks, and conventions, maki
 - Name with the project prefix + a descriptive verb: e.g. `<project>-generate-report`,
   `<project>-migrate-schema`.
 - A skill for an external stack/lib must be **grounded in context7 or current official documentation**
-  for the stack's version (**version rule**, the one source the other skills cite): the lockfile pin;
-  when no lockfile pins that stack, a version ratified in a versioned source — an ADR, the spec,
-  the plan, the versioned task record, the skill's entry in an existing catalog
-  (`pelizzai/domain-skills.md`) or the `Ratified stack versions` section of `pelizzai/profile.md`
-  (kept apart from the Stack baseline, so it never makes a stack look adopted); never only the
-  local `state.md`. Look in all of them first. When they disagree, the lockfile pin wins, then the
-  ratification that explicitly supersedes the others; if the sources do not settle which version
-  holds, ask as below. If none states it, ask the user, in the conversation's language, via
-  `pelizzai-interview`, and record the answer in one of them, naming any earlier ratification it
-  supersedes. Never create the catalog early to hold a version — it is the bootstrap-complete
-  signal: during bootstrap, the ratified proposal is the source for the skills that same run
-  writes, and the completion step copies the answer into `Ratified stack versions` (so a
-  zero-skill bootstrap keeps it) and into each created skill's entry (an interrupted bootstrap
-  asks again); without that grounding available, do not write the stack
-  skill — ground it or defer (never invent from memory). A skill for an internal convention is
-  grounded in the project's own code, tests, ADRs, and history, where `context7` is preferred,
-  not a blocker.
+  for the stack's version, taken by the **version rule** (the one source the other skills cite):
+  1. The lockfile pin.
+  2. Otherwise a version ratified in a versioned source: an ADR, the spec, the plan, the versioned
+     task record, the skill's catalog entry, or the `Ratified stack versions` section of
+     `pelizzai/profile.md` (apart from the Stack baseline, so it never marks a stack adopted).
+     Never only the local `state.md`. Check them all; if they disagree, the ratification that
+     explicitly supersedes the others holds.
+  3. Otherwise, or if the sources leave it unsettled, ask the user via `pelizzai-interview`, in
+     the conversation's language, and record the answer in one of those sources, naming what it
+     supersedes.
+
+  During bootstrap the ratified proposal is the source for the skills that run writes; the
+  completion step copies the version into `Ratified stack versions` and each created entry. Never
+  create the catalog early to hold a version (it signals bootstrap complete); an interrupted
+  bootstrap asks again. Without grounding, do not write the stack skill: ground it or defer, never
+  invent from memory. A skill for an internal convention is grounded in the project's own code,
+  tests, ADRs, and history, where `context7` is preferred, not a blocker.
 - A CORRECTION to an assertion is a new assertion: it carries the same grounding requirement as
   the original (context7/current official docs for an external stack; reading the cited code for
   an internal convention). "Minor edit" does not waive the source — the field failure was exactly
