@@ -171,8 +171,8 @@ compact confirm or to the post-plan gate, before the first product write (the wr
 it; see `pelizzai-onboard` `references/hooks.md`). A new task never inherits `lane`, `kickoff`, `audience`, base, branch, or strategy from the
 previous one; the profile's ratified policy is a pre-selected recommendation, not inheritance.
 
-When a spec is in scope, pass the ratified N1/N2 depth and its risk signal to the head
-skill. Record them in the task's Progress (native execution record in source mode) when
+When a spec is in scope, or a `bounded` route kept with a downgrade, pass the ratified N1/N2
+depth, its risk signal and any downgrade reason to the head skill. Record them in the task's Progress (native execution record in source mode) when
 isolation permits the first write. Discovery carries the current decision into the spec.
 
 For a mutating task in Git, observe reality before proposing: `git status --short --branch`,

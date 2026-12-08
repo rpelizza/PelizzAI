@@ -79,7 +79,8 @@ new terms if the current vocabulary is already precise.
   durability (default: keep it in the record), without creating `pelizzai/`.
 - Out-of-scope: durable rejection only; deferral/momentary capacity is not rejection.
 
-One concept updates the existing record; do not create a file per conversation. Something already
+One concept updates the existing record; do not create a file per conversation. An accepted ADR's
+decision is never edited in place: a changed decision is a new ADR that supersedes it. Something already
 implemented does not become out-of-scope. A vocabulary change must propagate to the in-scope
 artifacts or leave an explicit migration — do not silently rename half the system.
 
