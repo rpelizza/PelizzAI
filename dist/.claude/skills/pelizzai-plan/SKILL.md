@@ -40,8 +40,8 @@ state is mandatory only in the consumer.
   A spec waiver does not exist there; standard/exploratory has an
   approved spec or the user's explicit waiver on record (spec: explicitly waived <date>).
 - For an incoming spec, use the ratified depth (Discovery §Choosing depth). For an N2 spec,
-  check that the review record and the user's approval exist and cover the current design
-  (Discovery §7, §8). If they do not, return to Discovery §7. Specs with legacy headings
+  check that the review record and the user's approval exist and that the design at their
+  recorded revision matches the current one (Discovery §7, §8). If they do not, return to Discovery §7. Specs with legacy headings
   remain usable.
 ```
 

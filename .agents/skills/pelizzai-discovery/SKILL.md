@@ -220,7 +220,8 @@ state/execution record. For an approved spec:
   project's native path, and after the first-write gate.
 
 Keep the ratified depth and risk signal with the spec. For N2, record the review verdict
-(even when clean, or the recorded exception per §7) and the user's approval with the spec.
+(even when clean, or the recorded exception per §7) and the user's approval with the spec,
+each with the revision it covered (a commit SHA, or the native record entry in source mode).
 A material edit to the design after review returns to §7.
 
 Include only durable content (see `templates/spec.md`):
