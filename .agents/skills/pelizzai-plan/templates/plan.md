@@ -26,7 +26,7 @@ Copy to `pelizzai/plans/YYYY-MM-DD-<topic>.md` and replace every bracketed text 
 **Approvals** (one line each; a marker without an explicit user answer stays `pending`):
 
 - Discovery: [ratified on YYYY-MM-DD | waived on YYYY-MM-DD | not applicable]
-- Spec: [`path` approved on YYYY-MM-DD | explicit waiver on YYYY-MM-DD | not applicable]
+- Spec: [`path` at revision <SHA or native record entry> approved on YYYY-MM-DD | explicit waiver on YYYY-MM-DD | not applicable]
 - Domain skills: [chosen set, or `none` — ratified on YYYY-MM-DD]
 - Plan: [draft | approved on YYYY-MM-DD]
 

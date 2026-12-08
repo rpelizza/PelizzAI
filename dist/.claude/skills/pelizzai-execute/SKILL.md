@@ -97,8 +97,9 @@ Before the first task, confirm:
     ratified. No plan → go back to pelizzai-plan.
 [ ] An N2 spec in scope still passes pelizzai-plan's N2 precondition (review record and
     approval current for the spec as it is now); otherwise route as that precondition says.
-    If the spec changed after the plan was approved, go back to pelizzai-plan to refresh the
-    affected task cards and get the plan approved again.
+    If the spec differs from the revision in the plan header, go back to pelizzai-plan to
+    refresh the affected task cards and get the plan approved again. A spec edit during
+    execution is an emergent decision: stop and take it to the user the same way.
 [ ] Greenfield: the steps happened in this order — discovery (design stress) → spec → N2 spec
     review → approval → foundation ADRs and domain skills decision (Discovery §9) → plan → plan
     stress-test → approval → setup; there is no spec waiver in greenfield. Ratifications (date + what was approved) live in the PLAN HEADER, not in cursor
