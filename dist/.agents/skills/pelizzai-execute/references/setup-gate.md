@@ -90,6 +90,7 @@ contract; project defaults live in `pelizzai/profile.md` §Ratified execution de
   placeholder `<n>`, or non-integer → treat as 0. When the value is **≥ 3**, recommend once that
   the saved policy looks stale and offer to revisit the defaults (one confirmation); never
   auto-apply a change. Declining the revisit leaves the counter as-is and continues the gate.
+  An increment from 2 to 3 below is visible at the next task's gate.
 - *Offer to save.* After the user's answers, if any of isolation/mode/commits/role-models is unsaved
   or differs from the saved default, offer ONE confirmation to save the answers as project defaults.
   It is separate from the task's own answers, never automatic. On yes, write those fields, set
@@ -99,11 +100,9 @@ contract; project defaults live in `pelizzai/profile.md` §Ratified execution de
     `Overrides since then` as previous + 1 (keep `Ratified on` and every default intact);
   - otherwise leave the profile untouched.
   Answering differently for this task without a yes to save is the override; filling `<unset>`
-  for the first time and then declining is not. A saved `profile.md` is a persistent artifact on
-  the task branch: it goes into the planning checkpoint by exact path together with the other
-  persistent artifacts (`pelizzai-isolate` §6) or, when no checkpoint happens, into the first
-  content commit by exact path, so isolate's clean-tree check does not stall on it. Saving only
-  at closeout is not an option: the next task would start without the defaults.
+  for the first time and then declining is not. Both a save and a counter-only increment are
+  persistent edits on the task branch. Follow [pelizzai-isolate §6](../../pelizzai-isolate/SKILL.md)
+  to checkpoint the profile or carry the gate edit into the first content commit in branch mode.
 - *Explicit delegation.* Defaults never auto-confirm a new task unless the user explicitly delegates
   applying the policy; then steps 1–3 are recapped and step 4 (models) is still confirmed per
   task-cycle §8.
@@ -148,7 +147,8 @@ mode (the session executes); applying anything before every dispatched role has 
 would start Task 1 without a ratified model and effort. Then apply the choice through `pelizzai-isolate` §6: `branch` keeps
 the current branch; `worktree` moves that **existing branch** (never a new one from the base) and carries the git-ignored cursor,
 already holding the gate decisions, into the worktree, where that copy becomes the live one.
-Both start implementation with a clean working tree. Worktree does not authorize concurrent
+The clean-tree check follows §6, including its branch-only exception for a pending profile edit.
+Worktree does not authorize concurrent
 writers on paths that overlap — parallel writing inside the single worktree requires DISJOINT
 PATHS (canonical rule: [capabilities.md](capabilities.md) → "Isolation and parallelism"). Any `squash-final` happens **before** final review/tests/`validated-head`;
 `pelizzai-finish` never rewrites content or history after the seal.
