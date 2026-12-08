@@ -98,7 +98,9 @@ Before the first task, confirm:
 [ ] An N2 spec in scope still passes pelizzai-plan's N2 precondition (review record and
     approval current for the spec as it is now); otherwise route as that precondition says.
 [ ] Any spec in scope (N1 or N2): if it differs from the revision in the plan header, go back to pelizzai-plan to
-    refresh the affected task cards and get the plan approved again. A spec edit during
+    refresh the affected task cards and get the plan approved again. With revision `none` there
+    is nothing to compare: show the current spec and ask the user, in the conversation's
+    language, to confirm it is the text the plan was approved on. A spec edit during
     execution is an emergent decision: stop and take it to the user the same way.
 [ ] Greenfield: the steps happened in this order — discovery (design stress) → spec → N2 spec
     review (or its recorded exception, Discovery §7) → approval → foundation ADRs and domain skills decision (Discovery §9) → plan → plan
