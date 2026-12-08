@@ -84,7 +84,9 @@ _Snapshot date: YYYY-MM-DD (bootstrap or last refresh)._
 _Anchor of the version-driven and adoption-driven axes of `pelizzai-skill-lab`:
 version-driven = the version of an item in this baseline changed in the manifests (version drift);
 adoption-driven = there is a new top-level entry in the manifests, absent from this baseline AND
-from the `pelizzai/domain-skills.md` catalog → proposal to CREATE a skill for the new stack._
+from the `pelizzai/domain-skills.md` catalog → proposal to CREATE a skill for the new stack.
+A version the user ratified because no lockfile pins it is written as `<x.y> (ratified YYYY-MM-DD)`;
+only such a row counts for `pelizzai-skill-lab`'s version rule — a plain manifest value does not._
 
 ## Available MCPs (optional)
 
