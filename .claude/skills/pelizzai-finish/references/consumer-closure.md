@@ -136,9 +136,11 @@ ratification before the closure guards; (d) the closure commit exists but §3 ha
 `destination:` (ask again when it is missing), first check the remote branch and any existing PR,
 skip a push already confirmed on the remote, and run only the pending step (the `partial` rule in
 §3b: a confirmed push without a PR repeats only `gh pr create`); with `isolation: worktree`, then
-run the §4 cursor and report copy-back if it has not run yet; and only then does
-reconciliation apply later. Source mode has no §2b: a native record in `phase: delivered` goes
-straight to the native-record reconciliation.
+run the §4 cursor and report copy-back if it has not run yet; (e) §3 finished for the recorded
+`destination:` but the §4 cursor/report copy-back is still pending (`isolation: worktree` —
+worktree still present, or the main-checkout cursor/reports still lag the worktree's) → run §4
+only, then reconcile; and only then does reconciliation apply later. Source mode has no §2b: a
+native record in `phase: delivered` goes straight to the native-record reconciliation.
 
 Stage **only** the history file the migration just generated, the `pelizzai/data/` knowledge
 files §1.6 ratified (when any), and — only when `collaboration-mode: team` and
