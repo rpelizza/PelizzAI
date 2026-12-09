@@ -945,7 +945,10 @@ stale anchors. They are gone.
   sentinel; the hook installer (merge, idempotence, `--only`, surgical
   removal, the `Bash` to `Bash|PowerShell` migration); a real consumer export (Cursor adapter carried, sentinel excluded, local suite preserved, nested
   target rejected, exported consumer passes its own `--check`); a fresh `--build-dist` that must
-  leave the committed `dist/` untouched; the handoff/review helpers in a temporary repo;
+  leave the committed `dist/` untouched; the handoff/review helpers in a temporary repo; the
+  closure of the git-ignored task cursor (the real ignore block and the real closure `git add --`
+  line run in a temporary repository: only the history file is staged and committed, the tree ends
+  clean, and staging the cursor is refused), with no Git command or guard in the docs naming it;
   `node --check` / `bash -n` / `-Help` of every script. *Structural:* the manifest is an exact set
   with no duplicates; `.agents/` and `dist/` mirror `.claude/skills` by paths and hashes; every
   `pelizzai-*` token in the skills, `CLAUDE.md`, and the Cursor adapter resolves to a skill, a
