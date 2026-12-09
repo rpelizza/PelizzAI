@@ -223,7 +223,8 @@ Present the candidates (name + error they prevent) and wait for confirmation bef
 The persistent bootstrap leaves:
 
 - `pelizzai/domain-skills.md` — the catalog, including `_none for now_` when applicable;
-- `pelizzai/data/review-domain-skills.md` — the ledger seeded with the current date/HEAD;
+- `pelizzai/data/review-domain-skills.md` — the ledger seeded with the current date/HEAD, only when
+  the user arms maintenance;
 - `pelizzai/profile.md` — real commands, package manager, **Stack baseline** (the drift anchor for the version/adoption axes), **Ratified stack versions** (any version the user ratified because no lockfile pins it), and skill roots; also record the **Ratified execution defaults** section with the execution defaults at `<unset>` and `collaboration-mode` at `solo` (`<solo|team>` / absent also reads as `solo`; only the user switches it to `team` with explicit confirmation) — the bootstrap never guesses policy: each default is written only if the user accepts it in the offer below, and stays `<unset>` otherwise;
 - `pelizzai/.gitignore` and `pelizzai/.gitattributes` — scoped protection of the ephemerals; union merge for the append-shaped files;
 - `pelizzai/data/learnings.md` and `pelizzai/data/verification-standard.md` — seeded from the `pelizzai-evolve` templates.
@@ -296,7 +297,8 @@ Create on demand, not at bootstrap: `context.md`, `adr/`, `out-of-scope/`, `spec
 With no code/patterns, use the greenfield cycle: `pelizzai-interview` one question at a time →
 full `pelizzai-discovery` → stress and N2 spec review or its recorded exception (Discovery §7) → approved spec → ratified stack,
 architecture and infrastructure ADRs (Discovery §9). Then apply the **Proactive domain skills
-gate** before the plan, create only the ratified ones, and record them in the catalog/ledger. With
+gate** before the plan, create only the ratified ones, and record them in the catalog (and the
+ledger when maintenance is armed). With
 no code yet, their rules are born with a `decision:` marker and gain a `source:` once code
 implements them (`pelizzai-skill-lab` → `references/domain-skill-body.md`). If
 the original request includes building the product, continue to `pelizzai-plan`; if it
