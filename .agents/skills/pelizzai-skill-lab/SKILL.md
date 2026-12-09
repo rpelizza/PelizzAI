@@ -97,7 +97,8 @@ Domain skills capture **this project's** patterns, stacks, and conventions, maki
      supersedes.
 
   During bootstrap the ratified proposal is the source for the skills that run writes; the
-  completion step records a version the user ratified (step 3) in `Ratified stack versions`; a
+  completion step records a version the user ratified (step 3) in `Ratified stack versions`,
+  writing the profile before the catalog; a
   catalog entry's `Grounded in` only reports the version used, never ratifies one. Never
   create the catalog early to hold a version (it signals bootstrap complete); an interrupted
   bootstrap asks again. Without grounding, do not write the stack skill: ground it or defer, never

@@ -272,7 +272,8 @@ Use `pelizzai-domain-modeling` for decision records. Reference an accepted ADR o
      reuse earlier ratifications and cite their origin. Record the accepted choices as ADRs
      via `pelizzai-domain-modeling`. A decision that changes the approved design returns to §7.
   2. Use those ADRs to propose the initial domain skills: in a consumer via `pelizzai-onboard`,
-     creating the ratified set and recording the decision in the catalog/ledger. In source mode
+     creating the ratified set and recording the decision in the catalog/ledger (if the user
+     declines the bootstrap write, record it in the task record instead). In source mode
      that gate does not run and there is no catalog: propose the set directly, in the conversation's
      language, record the user's
      decision in the native execution record and create no `pelizzai/`.
