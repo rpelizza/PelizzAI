@@ -121,6 +121,8 @@ function Add-SensitiveScan([string[]]$Selector, $Excludes, $Omitted, [bool]$Quie
   $raw = @(Invoke-GitDiff (@('-z', '-M', '--name-status') + $Selector))
   if ($raw.Count -gt 1) { Fail 'a changed path contains a line break; the diff cannot be filtered safely' }
   $fields = Split-Nul $raw
+  # A name that is not valid UTF-8 decodes with U+FFFD and its pathspec would no longer match the real bytes.
+  if (@($fields | Where-Object { $_.Contains([char]0xFFFD) }).Count -gt 0) { Fail 'a changed path is not valid UTF-8; the diff cannot be filtered safely' }
   $i = 0
   while ($i -lt $fields.Count) {
     $st = $fields[$i]
@@ -141,12 +143,12 @@ function Add-SensitiveScan([string[]]$Selector, $Excludes, $Omitted, [bool]$Quie
 }
 
 # Runs `git diff -M <Format> <Selector>` WITHOUT the sensitive paths and returns the diff lines plus the
-# omission lines. When $ExtraScan names a revision, the changes against it are scanned too (unstaged block).
-function Get-GuardedDiff([string]$Format, [string[]]$Selector = @(), [string]$ExtraScan = '') {
+# omission lines. Each selector in $ExtraScans is scanned too, quietly (unstaged block).
+function Get-GuardedDiff([string]$Format, [string[]]$Selector = @(), [string[]]$ExtraScans = @()) {
   $excludes = [System.Collections.Generic.List[string]]::new()
   $omitted = [System.Collections.Generic.List[string]]::new()
   Add-SensitiveScan $Selector $excludes $omitted
-  if ($ExtraScan) { Add-SensitiveScan @($ExtraScan) $excludes $omitted $true }
+  foreach ($extra in $ExtraScans) { Add-SensitiveScan @($extra) $excludes $omitted $true }
   $lines = @(Invoke-GitDiff (@('-M', $Format) + $Selector + @('--') + @($excludes)))
   return @{ Lines = $lines; Omitted = @($omitted) }
 }
@@ -161,9 +163,10 @@ if ($workingTree) {
   $staged = Get-GuardedDiff '-U10' @('--cached')
   Add-Block $content 'Staged - git diff --cached -U10' 'diff' $staged.Lines $staged.Omitted
   # The unstaged diff only knows the index names: a sensitive file renamed in the index and edited again would
-  # show up under its plain new name. The changes against HEAD pair the rename, so they are scanned too.
+  # show up under its plain new name. The index scan (--cached) pairs that rename however much the worktree
+  # rewrote the file afterwards; the scan against HEAD covers a rename the index does not hold.
   git rev-parse --verify --quiet HEAD *> $null
-  $unstaged = Get-GuardedDiff '-U10' @() $(if ($LASTEXITCODE -eq 0) { 'HEAD' } else { '' })
+  $unstaged = Get-GuardedDiff '-U10' @() $(if ($LASTEXITCODE -eq 0) { @('--cached', 'HEAD') } else { @('--cached') })
   Add-Block $content 'Unstaged - git diff -U10' 'diff' $unstaged.Lines $unstaged.Omitted
   $content.Add('## New files (untracked) - content')
   $content.Add('')

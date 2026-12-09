@@ -755,14 +755,16 @@ test('Claude install registers the shell hooks for Bash and PowerShell; the writ
 
 test('Claude --check on an old install (matcher Bash) fails and names the missing coverage and the fix', t => {
   // kills: --check that accepts a Bash-only registration, or fails without saying how to fix it
-  const { installer, settingsPath } = installerProject(t);
+  const { dir, installer, settingsPath } = installerProject(t);
   mkdirSync(join(settingsPath, '..'), { recursive: true });
   writeFileSync(settingsPath, JSON.stringify(oldStyleSettings()));
   const result = installer('--check');
   assert.equal(result.status, 1, result.stdout);
   assert.match(result.stderr, /guardrails: missing coverage for PreToolUse\/Bash\|PowerShell/);
   assert.match(result.stderr, /writegate: missing coverage for PreToolUse\/Bash\|PowerShell/);
-  assert.match(result.stderr, /run node scripts\/install-hooks\.mjs again with the same accepted hooks, including guardrails, writegate/);
+  assert.match(result.stderr, /again with the same accepted hooks, including guardrails, writegate/);
+  // The fix names the project that was checked, so running it from elsewhere still reaches that project.
+  assert.ok(result.stderr.includes(`run node scripts/install-hooks.mjs --project ${JSON.stringify(resolve(dir))} again`), result.stderr);
   // After migrating only the guardrails, the hint names the one still uncovered: the writegate.
   assert.equal(installer('--only', 'guardrails').status, 0);
   const partial = installer('--check');

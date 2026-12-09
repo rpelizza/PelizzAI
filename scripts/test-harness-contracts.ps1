@@ -663,7 +663,7 @@ try {
             $wgSmall = Measure-WgSeconds $wg ('"@''x'' ' * 10000)
             $wgLarge = Measure-WgSeconds $wg ('"@''x'' ' * 40000)
             $wgRatio = ($wgLarge - $wgBase) / [Math]::Max($wgSmall - $wgBase, 0.5)
-            Check ($wgSmall -ge 0 -and $wgLarge -ge 0 -and $wgRatio -lt 5.5 -and $wgLarge -lt 60) "writegate PowerShell: a large input full of here-string openers scales linearly ($leaf)" ("exit 0 expected; t0={0:n2}s t(N)={1:n2}s t(4N)={2:n2}s ratio={3:n2}" -f $wgBase, $wgSmall, $wgLarge, $wgRatio)
+            Check ($wgBase -ge 0 -and $wgSmall -ge 0 -and $wgLarge -ge 0 -and $wgRatio -lt 5.5 -and $wgLarge -lt 60) "writegate PowerShell: a large input full of here-string openers scales linearly ($leaf)" ("exit 0 expected; t0={0:n2}s t(N)={1:n2}s t(4N)={2:n2}s ratio={3:n2}" -f $wgBase, $wgSmall, $wgLarge, $wgRatio)
         }
 
         # The .ps1 hook carries no non-ASCII character in its CODE: it has no BOM, so a PowerShell host that
@@ -1749,6 +1749,24 @@ try {
             }
         } finally { Pop-Location }
 
+        # The same rename, then the worktree rewrites the file completely: against HEAD the pair is lost (D .env,
+        # A plain.txt), so only the index scan still links plain.txt to the sensitive name.
+        $s1b = New-ScenarioRepo 's1b'
+        Push-Location $s1b
+        try {
+            Write-RpFile '.env' @('rewritten-rename-sentinel-1', 'rewritten-rename-sentinel-2', 'rewritten-rename-sentinel-3')
+            Write-RpFile 'a.txt' @('public')
+            git add -A
+            git commit -q -m 'test: base'
+            git mv .env plain.txt
+            Write-RpFile 'plain.txt' @('entirely', 'different', 'content', 'now')
+            foreach ($leg in $helperLegs) {
+                $p = Get-PackageText $leg @('--working-tree')
+                Check ($p.Exit -eq 0 -and $p.Text -notmatch 'rewritten-rename-sentinel' -and $p.Text -match 'diff omitted \(R\d+\): \.env -> plain\.txt') `
+                    "review package ($leg) working-tree omits a sensitive rename rewritten completely unstaged" "exit=$($p.Exit) leaked=$($p.Text -match 'rewritten-rename-sentinel')"
+            }
+        } finally { Pop-Location }
+
         # A changed path with a line break cannot be listed safely line by line: both legs must refuse, not guess.
         # The path exists only in the object database (a file system cannot hold it on every platform).
         $s2 = New-ScenarioRepo 's2'
@@ -1858,8 +1876,11 @@ try {
                     ) -join "`n"
                     $out = @(& pwsh -NoProfile -Command $fakeCmd 2>&1)
                 } else {
-                    $env:PATH = "$fakeBin$([IO.Path]::PathSeparator)$pathBefore"
-                    $out = @(& bash "$rootFwd/scripts/review-package.sh" '--working-tree' 2>&1)
+                    # PATH is set inside bash: the Git for Windows launcher (bin/bash.exe) puts its own
+                    # bin directories, git included, ahead of the inherited PATH; a file written by .NET
+                    # is not executable on Linux/macOS until chmod.
+                    $fakeShim = 'd=$(cygpath -u "$1" 2>/dev/null || printf ''%s'' "$1"); chmod +x "$d/git"; PATH="$d:$PATH"; export PATH; exec bash "$2" --working-tree'
+                    $out = @(& bash -c $fakeShim 'shim' $fakeBin.Replace('\', '/') "$rootFwd/scripts/review-package.sh" 2>&1)
                 }
                 $code = $LASTEXITCODE
                 $env:PATH = $pathBefore

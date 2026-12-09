@@ -24,6 +24,7 @@
 # PowerShell equivalent: scripts/review-package.ps1.
 
 set -u
+OUT=
 
 fail() {
   echo "review-package: $1" >&2
@@ -108,18 +109,18 @@ EOF
 
 # diff_guarded <format-option> <diff-selector...>
 # Runs `git diff -M <format-option> <selector>` WITHOUT the sensitive paths and leaves the omission lines in
-# $OMITTED. When $EXTRA_SCAN names a revision, the changes against it are scanned too (see the unstaged block).
+# $OMITTED. Each selector listed in $EXTRA_SCAN is scanned too, quietly (see the unstaged block).
 diff_guarded() {
   fmt=$1
   shift
   OMITTED=
   EXCLUDES=
   scan_sensitive "$@"
-  if [ -n "$EXTRA_SCAN" ]; then
-    SCAN_QUIET=1
-    scan_sensitive "$EXTRA_SCAN"
-    SCAN_QUIET=
-  fi
+  SCAN_QUIET=1
+  for extra in $EXTRA_SCAN; do
+    scan_sensitive "$extra"
+  done
+  SCAN_QUIET=
   set -- "$@" --
   while IFS= read -r spec; do
     [ -n "$spec" ] || continue
@@ -178,8 +179,10 @@ NOW=$(date '+%Y-%m-%d %H:%M')
     echo
     echo '````diff'
     # The unstaged diff only knows the index names: a sensitive file renamed in the index and edited again would
-    # show up under its plain new name. The changes against HEAD pair the rename, so they are scanned too.
-    if git rev-parse --verify --quiet HEAD >/dev/null 2>&1; then EXTRA_SCAN=HEAD; fi
+    # show up under its plain new name. The index scan (--cached) pairs that rename however much the worktree
+    # rewrote the file afterwards; the scan against HEAD covers a rename the index does not hold.
+    EXTRA_SCAN=--cached
+    if git rev-parse --verify --quiet HEAD >/dev/null 2>&1; then EXTRA_SCAN="--cached HEAD"; fi
     diff_guarded -U10
     EXTRA_SCAN=
     echo '````'
