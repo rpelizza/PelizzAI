@@ -290,8 +290,8 @@ afterwards — otherwise the pull deletes (or aborts over) that clone's cursor.
 
 Create on demand, not at bootstrap: `context.md`, `adr/`, `out-of-scope/`, `specs/`, `plans/`, `data/tasks/` (only in `collaboration-mode: team`), and the ephemeral directories.
 
-**Arming maintenance is a first-class outcome, even with zero skills.** The minimal initialization (arm-only) writes the profile (Stack baseline + skill roots + real commands), seeds the ledger with today's date (arming after skills already exist seeds it with the catalog's
-last commit date instead, so the cadence counts from their last review), and offers the cadence hook — without requiring any skill to be created (`_none for now_` is a valid catalog). Treat "arm maintenance" as a ratifiable item distinct from "create skills": without the anchor (Stack baseline + ledger), the version/adoption/rework axes and the cadence have nowhere to fire later — the machinery dies at the origin.
+**Arming maintenance is a first-class outcome, even with zero skills.** The minimal initialization (arm-only) writes the profile (Stack baseline + skill roots + real commands), seeds the ledger with today's date (arming after skills already exist seeds it with the oldest last-commit
+date among those skill files instead, so the stalest skill sets the cadence), and offers the cadence hook — without requiring any skill to be created (`_none for now_` is a valid catalog). Treat "arm maintenance" as a ratifiable item distinct from "create skills": without the anchor (Stack baseline + ledger), the version/adoption/rework axes and the cadence have nowhere to fire later — the machinery dies at the origin.
 
 ### 5. New project
 
