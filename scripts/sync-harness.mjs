@@ -30,9 +30,21 @@ const distDir = join(root, 'dist');
 const CONSUMER_SCRIPTS = ['pelizzai-core-skills.txt', 'sync-harness.mjs', 'sync-harness.ps1',
   'sync-harness.sh', 'install-hooks.mjs', 'project-memory.mjs', 'validate-skills.mjs',
   'harness-budget.json', 'vendor/js-yaml-4.1.1.mjs', 'vendor/js-yaml.LICENSE', 'vendor/js-yaml.json',
-  'task-brief.ps1', 'task-brief.sh', 'review-package.ps1', 'review-package.sh'];
+  'task-brief.ps1', 'task-brief.sh', 'review-package.ps1', 'review-package.sh', 'pelizzai.mjs', 'pelizzai/'];
 const RECEIPT = 'scripts/pelizzai-installation.json';
 const fileHash = path => createHash('sha256').update(readText(path)).digest('hex');
+
+// A trailing slash names a folder of scripts: it is expanded to its files, in sorted order, so the
+// payload and the receipt list file by file and the same sources always produce the same bytes.
+function consumerScriptFiles() {
+  const names = [];
+  for (const entry of CONSUMER_SCRIPTS) {
+    if (!entry.endsWith('/')) { names.push(entry); continue; }
+    const folder = join(root, 'scripts', entry);
+    names.push(...walkFiles(folder).map(file => `${entry}${relative(folder, file).replace(/\\/g, '/')}`).sort());
+  }
+  return names;
+}
 
 function deliveryFiles(core) {
   const files = new Map();
@@ -44,7 +56,7 @@ function deliveryFiles(core) {
   for (const source of walkFiles(join(root, '.claude/hooks'))) {
     if (basename(source).startsWith('pelizzai-')) files.set(`.claude/hooks/${basename(source)}`, source);
   }
-  for (const name of CONSUMER_SCRIPTS) files.set(`scripts/${name}`, join(root,'scripts',name));
+  for (const name of consumerScriptFiles()) files.set(`scripts/${name}`, join(root,'scripts',name));
   files.set('.cursor/rules/pelizzai.mdc',join(root,'.cursor/rules/pelizzai.mdc'));
   return files;
 }
@@ -455,7 +467,7 @@ function copyConsumerPayload(target) {
 
   const targetScripts = join(target, 'scripts');
   mkdirSync(targetScripts, { recursive: true });
-  const scripts = CONSUMER_SCRIPTS;
+  const scripts = consumerScriptFiles();
   for (const name of scripts) {
     const source = join(root, 'scripts', name);
     if (existsSync(source)) {

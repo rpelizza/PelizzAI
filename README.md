@@ -202,6 +202,34 @@ Historical Claude trigger evidence: in an earlier A/B, the same harness and the 
 fixture scored **4/7 without hooks and 7/7 with them**. The injected phrases are identical to what
 the entrypoint already says — the mechanism is the channel, not the content.
 
+### `pelizzai doctor`: is this project's harness sound?
+
+```bash
+node scripts/pelizzai.mjs doctor                 # human-readable report for the current Git root
+node scripts/pelizzai.mjs doctor --json          # same report, machine-readable
+node scripts/pelizzai.mjs doctor --project <root>
+```
+
+Read-only. It reports the mode (`source` when `scripts/pelizzai-source-repo.txt` exists,
+`consumer` otherwise), the Node, Git and Claude Code versions, and, for each of the four hooks,
+whether the `.mjs` and `.ps1` files exist and match the installation receipt
+(`scripts/pelizzai-installation.json` in a consumer; the one the sync writes to
+`dist/scripts/pelizzai-installation.json` in the source repo, where a mismatch means `dist/` is
+stale and the fix is to run the sync). Whether a hook is registered comes from
+`.claude/settings.json`, and the result of `node scripts/install-hooks.mjs --check` is reported
+as the registration check. That check looks only at the settings; the doctor is what notices a
+registered hook whose file was deleted or edited.
+
+A problem (exit 1, each with a one-line fix) is a registered hook whose file is missing, a hook
+file that differs from the receipt, a missing or unreadable receipt, a failing installer check, or
+an invalid `pelizzai/config.yml`. A hook that is not registered is optional, never a problem, and
+neither is `claude` missing from the PATH. Exit 2 means wrong usage or an unusable environment
+(Node below 18, Git missing). A hook file, or `.claude/settings.json`, that leaves the project root
+through a link is reported and never read (the installer check is not run on such settings), and a
+hook path that cannot be read, such as a directory, is a problem rather than a crash. A registered
+`.ps1` hook (written by hand; the installer registers `.mjs`) whose file is missing counts like a
+missing `.mjs`.
+
 ---
 
 ## The lifecycle of a task
@@ -867,6 +895,8 @@ PelizzAI/
 │   ├── sync-harness.ps1|.sh      wrappers
 │   ├── install-hooks.mjs         merge/check/remove for Claude Code and Codex
 │   ├── project-memory.mjs        project evidence retrieval and optional derived index
+│   ├── pelizzai.mjs              command line entry (`doctor`); one file per command in pelizzai/
+│   ├── pelizzai/                 shared helpers (lib.mjs) and the commands (doctor.mjs)
 │   ├── vendor/                  pinned YAML parser, license and provenance
 │   ├── test-harness-contracts.ps1  executed fixtures and structural checks (no prose regexes)
 │   ├── validate-skills.mjs       platform-spec validation of the skills (hard errors, no size rules)
@@ -1017,6 +1047,7 @@ node scripts/sync-harness.mjs --check            # validates the sync
 pwsh scripts/test-harness-contracts.ps1          # executed fixtures + structural checks
 node scripts/validate-skills.mjs                 # platform spec (hard errors)
 node --test tests/reliability/*.test.mjs           # executable regression fixtures
+node scripts/pelizzai.mjs doctor                 # hook files and registration of this checkout
 node tests/mutation/run.mjs                      # do the checkers still catch defects?
 ```
 
