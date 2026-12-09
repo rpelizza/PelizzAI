@@ -48,7 +48,7 @@ state is mandatory only in the consumer.
   verdict or recorded exception and only the approval is missing or outdated, present the current design and ask the user for approval, in the conversation's language,
   without repeating the review. An `Issues found` verdict returns to Discovery §7 even with no revision, unless every
   finding has a recorded user acceptance; then, if the design is unchanged since the recorded
-  revision, only the approval is checked (a changed design returns to Discovery §7; with no
+  revision and no ADR the spec cites was superseded or reverted (Discovery §8), only the approval is checked (a changed design returns to Discovery §7; with no
   revision, the next case applies). Any other record with no revision
   (the user declined the draft commit) cannot be checked: present the current design to the user and, in the conversation's
   language, offer a fresh review or the explicit acceptance of the gap; accepting the gap does not
