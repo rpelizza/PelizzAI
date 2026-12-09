@@ -116,7 +116,9 @@ Domain skills capture **this project's** patterns, stacks, and conventions, maki
   user ratifies it.
 - In a CONSUMER, every domain skill created/updated enters the catalog `pelizzai/domain-skills.md`
   and, when maintenance is armed, the ledger `pelizzai/data/review-domain-skills.md` (see
-  Templates; without armed maintenance there is no ledger to write). In the PelizzAI source
+  Templates). Without armed maintenance there is no ledger: every ledger write this skill or its
+  references names is skipped, except the facts that must survive — a retirement (date, reason,
+  last SHA) and a declined divergence — which go to the task record. In the PelizzAI source
   repo (source mode, see `pelizzai-onboard`) that runtime does not exist: record the same
   facts in the native execution record and create no `pelizzai/` file.
 ```

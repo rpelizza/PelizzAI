@@ -6,6 +6,9 @@ proposal. An edit explicitly requested by the user skips the cadence proposal bu
 skip the anti-overwrite lock — reading the current skill, changing only what is needed, and
 showing the diff before the change becomes final (see the Lifecycle) applies in both cases.
 
+Every ledger write below assumes maintenance is armed; without it, follow `SKILL.md`'s ledger
+rule (skip the write, except a retirement or a declined divergence, which go to the task record).
+
 ## The three maintenance axes
 
 Two axes **update** skills that already exist; one axis **creates** the first skill for a newly adopted stack.

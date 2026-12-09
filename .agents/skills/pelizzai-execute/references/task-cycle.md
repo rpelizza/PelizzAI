@@ -240,8 +240,8 @@ the code or the rule is right, that is a decision gap: ask the user (`pelizzai-i
 2. Approved → run the independent fact check on the edited blocks (`pelizzai-skill-lab` →
    `references/domain-skill-maintenance.md` "Lifecycle"), dispatched with the task reviewer's
    model and effort from the `role-models` map (§8). The approved, checked skill edit travels in
-   the task's commit, with the catalog entry and the ledger row (consumer; source mode: the native
-   execution record).
+   the task's commit, with the catalog entry and, when maintenance is armed, the ledger row
+   (consumer; source mode: the native execution record).
 3. Declined → the task's code or the skill stays as the user decides, and the divergence is
    recorded under `## Pending divergences` in the ledger (consumer with maintenance armed;
    otherwise, and in source mode, in the task record).
