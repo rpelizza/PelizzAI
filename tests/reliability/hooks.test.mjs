@@ -772,14 +772,16 @@ test('Claude --check on an old install (matcher Bash) fails and names the missin
   assert.match(result.stderr, /writegate: missing coverage for PreToolUse\/Bash\|PowerShell/);
   assert.match(result.stderr, /again with the same accepted hooks, including guardrails, writegate/);
   // The fix names the project that was checked, so running it from elsewhere still reaches that project.
-  assert.ok(result.stderr.includes(`(--project set to the path ${resolve(dir)};`), result.stderr);
+  assert.ok(result.stderr.includes(`--project set to the path ${resolve(dir)}, quoted when it has spaces`), result.stderr);
+  // The fix keeps the accepted set: --only with the ids already installed, never a bare reinstall that adds the rest.
+  assert.match(result.stderr, /pass --only [a-z,-]*guardrails[a-z,-]*writegate/);
   // After migrating only the guardrails, the hint names the one still uncovered: the writegate.
   assert.equal(installer('--only', 'guardrails').status, 0);
   const partial = installer('--check');
   assert.equal(partial.status, 1, partial.stdout);
   assert.doesNotMatch(partial.stderr, /guardrails: missing coverage/);
   assert.match(partial.stderr, /writegate: missing coverage/);
-  assert.match(partial.stderr, /again with the same accepted hooks, including writegate \(/);
+  assert.match(partial.stderr, /again with the same accepted hooks, including writegate: pass --only /);
 });
 
 test('Claude reinstall migrates in place: no duplicate PelizzAI handler, the user handler stays in the Bash group', t => {

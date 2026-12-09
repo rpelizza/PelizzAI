@@ -1935,7 +1935,8 @@ try {
                 $out = @(& bash "$rootFwd/scripts/review-package.sh" 2>&1)
                 $code = $LASTEXITCODE
             } finally { Remove-Item Env:OUT -ErrorAction SilentlyContinue }
-            Check ($code -ne 0 -and (Test-Path -LiteralPath $outVictim) -and ((Get-Content -LiteralPath $outVictim -Raw) -match 'inherited-out-sentinel')) `
+            $usage = ($out | ForEach-Object { [string]$_ }) -join "`n"
+            Check ($code -ne 0 -and $usage -match 'review-package: usage:' -and (Test-Path -LiteralPath $outVictim) -and ((Get-Content -LiteralPath $outVictim -Raw) -match 'inherited-out-sentinel')) `
                 'review package (sh) never removes a file named by an inherited OUT' "exit=$code survived=$(Test-Path -LiteralPath $outVictim)"
         }
     } finally {
