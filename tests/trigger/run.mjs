@@ -3,7 +3,7 @@
 /**
  * PelizzAI — behavioural trigger tests.
  *
- * The 682 contract assertions verify that a sentence exists in a file. They
+ * Many contract assertions verify that a sentence exists in a file. Those
  * would pass identically if the harness never loaded, because they test text,
  * not behaviour. This runner tests behaviour: it starts a real headless agent
  * with the harness installed, feeds it a prompt written to make skipping the

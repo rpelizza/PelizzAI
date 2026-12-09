@@ -3,12 +3,14 @@
 /**
  * PelizzAI — skill conformance validator.
  *
- * One kind of rule, from `skillLimits.spec` in scripts/harness-budget.json: the
+ * Two kinds of rule. From `skillLimits.spec` in scripts/harness-budget.json: the
  * published Agent Skills specification, as encoded in anthropics/skills
  * quick_validate.py, plus the two failure modes the platform does not report
  * but that silently disarm a skill (an unquoted colon in the description, an
- * H1 that names a skill that no longer exists). A skill that breaks one can be
- * rejected by the platform or sit in the catalogue without a trigger, so every
+ * H1 that names a skill that no longer exists). And one integrity rule over the
+ * skill's own text: a relative Markdown link to a file that does not exist. A
+ * skill that breaks one can be rejected by the platform, sit in the catalogue
+ * without a trigger, or send the agent to a page that is not there, so every
  * violation is an error. There are no size rules here.
  *
  * Usage:
@@ -120,6 +122,53 @@ function listSkills() {
     .sort();
 }
 
+function listMarkdown(directory) {
+  return readdirSync(directory, { withFileTypes: true })
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .flatMap((entry) => {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) return listMarkdown(path);
+      return entry.isFile() && /\.md$/i.test(entry.name) ? [path] : [];
+    });
+}
+
+/**
+ * Relative Markdown links `[text](target)` outside fenced blocks and inline code. Anything that is
+ * not a plain relative file path is out of scope: URLs with a scheme, `#anchor` and `/absolute`
+ * targets, and template placeholders (`<` `>` `{` `}`) or whitespace in the target.
+ */
+function* relativeLinks(text) {
+  let fence = null;
+  for (const [index, line] of text.replace(/\r\n/g, '\n').split('\n').entries()) {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && marker[2].trim() === '') fence = null;
+      continue;
+    }
+    if (marker) {
+      fence = marker[1];
+      continue;
+    }
+    for (const match of line.replace(/(`+).+?\1/g, '').matchAll(/\[[^\]]*\]\(([^()]*)\)/g)) {
+      const target = match[1];
+      if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target) || /^[#/]/.test(target) || /[<>{}\s]/.test(target)) continue;
+      yield { target, line: index + 1 };
+    }
+  }
+}
+
+function resolveLink(file, target) {
+  const path = target.split(/[?#]/)[0];
+  if (!path) return null;
+  let decoded = path;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    // A malformed %-sequence is looked up as written.
+  }
+  return resolve(dirname(file), decoded);
+}
+
 const violations = [];
 
 for (const file of listSkills()) {
@@ -188,6 +237,17 @@ for (const file of listSkills()) {
   if (typeof description === 'string' && spec.descriptionForbidsAngleBrackets && /[<>]/.test(description)) {
     const found = description.match(/[^\s]*[<>][^\s]*/)?.[0] ?? '';
     violations.push({ file: name, rule: 'description-angle-brackets', detail: found });
+  }
+}
+
+for (const skillFile of listSkills()) {
+  for (const file of listMarkdown(dirname(skillFile))) {
+    for (const { target, line } of relativeLinks(readFileSync(file, 'utf8'))) {
+      const resolved = resolveLink(file, target);
+      if (resolved && !existsSync(resolved)) {
+        violations.push({ file: rel(file), rule: 'broken-link', detail: `${target} (line ${line})` });
+      }
+    }
   }
 }
 

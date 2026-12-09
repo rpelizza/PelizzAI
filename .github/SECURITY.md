@@ -64,12 +64,29 @@ takes priority over any other work in progress.
   the action proceed. This is a design decision: the hook is a second-level safety net, not a
   primary gate, and a bug in it must never hijack the user's tool. The primary gates live in the
   skills, with the user.
+- **A bypass through a gap already listed as known** in the hook's header or in the README (for
+  example working-directory changes and heredocs in Bash, issues #62 and #87, or a command held in
+  a variable in PowerShell). Those gaps are accepted and documented; a bypass outside those lists
+  still counts.
 
 ## The trust model, stated plainly
 
 The hooks **reduce** the chance of an agent doing damage; they do not eliminate it, and they were
 not designed to contain an adversarial agent. An agent with shell access has many ways around a
 string matcher, and `guardrails` never claimed to be a sandbox.
+
+In Claude Code the shell hooks cover the Bash and PowerShell tools (matcher `Bash|PowerShell`); the
+guarantee is enforced there, and other tools are unchanged. The `.ps1` hook variants require
+PowerShell 7+. The PowerShell modes are best-effort: the header of each hook is the complete list
+of what it does not read. For example, the `writegate` does not follow .NET calls, nested
+interpreters (`pwsh -Command`, `cmd /c`, `bash -c`), a command held in a variable or a script run
+by path; the `guardrails` do not read a command or flag held in a variable or resolved at run
+time, splatting, `ssh`, `node -e` or `python -c`, and they block, fail-closed, a pipeline that only
+mentions a dangerous command while feeding an interpreter. If you registered the hooks before
+PowerShell coverage existed, run `node scripts/install-hooks.mjs --check`; if it reports missing
+coverage, run the installer again with the same hooks. `--check` recognizes only the `.mjs`
+registrations the installer writes: if you registered the `.ps1` variants by hand, change their
+matcher from `Bash` to `Bash|PowerShell` yourself.
 
 What the harness actually offers is: explicit gates where the decision is the user's, isolation
 before the first write, and evidence before any claim of completion. If you need a strong

@@ -86,10 +86,10 @@ try {
   if ($snoozeUntil -gt 0 -and $nowMs -lt $snoozeUntil) { exit 0 } # snoozed after a recent nudge
 
   $text = Get-Content -LiteralPath $ledger -Raw
-  $mReview = [regex]::Match($text, 'last-review:\D*(\d{4}-\d{2}-\d{2})')
+  $mReview = [regex]::Match($text, 'last-review:[^\d\n]*(\d{4}-\d{2}-\d{2})')
   if (-not $mReview.Success) { exit 0 }
   $lastReview = $mReview.Groups[1].Value
-  $mScan = [regex]::Match($text, 'last-full-scan:\D*(\d{4}-\d{2}-\d{2})')
+  $mScan = [regex]::Match($text, 'last-full-scan:[^\d\n]*(\d{4}-\d{2}-\d{2})')
   $lastScan = if ($mScan.Success) { $mScan.Groups[1].Value } else { $null }
 
   Push-Location $cwd
