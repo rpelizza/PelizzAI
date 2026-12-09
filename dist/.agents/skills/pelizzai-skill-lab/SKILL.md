@@ -295,7 +295,8 @@ exists: the native execution record takes their place and no `pelizzai/` runtime
 - **`pelizzai/domain-skills.md`** — catalog: what each domain skill does and when to use it. Template: [templates/domain-skills.md](templates/domain-skills.md).
 - **`pelizzai/data/review-domain-skills.md`** — ledger: per skill, creation date, last update, last commit/ref reviewed, the axis of the change, and the origin (repo-scan/interview); + global `last-review` and `last-full-scan`. Template: [templates/review-domain-skills.md](templates/review-domain-skills.md).
 
-In a consumer with maintenance armed, seed the ledger with the **bootstrap date (today)**, in new and existing repos alike — the bootstrap just created the skills from the current HEAD, so "last review = now". In source mode there is no ledger to seed. Seeding with a mature repo's 1st commit makes `daysReview`/`commits` born already past the threshold and fires a spurious nudge on the first task. `count=0` on bootstrap day is correct (it climbs as new commits arrive). See `references/domain-skill-maintenance.md` → "Seeding".
+In a consumer with maintenance armed, seed the ledger with the **bootstrap date (today)**, in new and existing repos alike — the bootstrap just created the skills from the current HEAD, so "last review = now" (arming later, with skills already present, follows `pelizzai-onboard`'s
+arm-only rule instead). In source mode there is no ledger to seed. Seeding with a mature repo's 1st commit makes `daysReview`/`commits` born already past the threshold and fires a spurious nudge on the first task. `count=0` on bootstrap day is correct (it climbs as new commits arrive). See `references/domain-skill-maintenance.md` → "Seeding".
 
 ---
 

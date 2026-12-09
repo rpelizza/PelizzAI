@@ -97,9 +97,10 @@ Before the first task, confirm:
     ratified. No plan → go back to pelizzai-plan.
 [ ] An N2 spec in scope still passes pelizzai-plan's N2 precondition (review record and
     approval current for the spec as it is now); otherwise route as that precondition says.
+[ ] An ADR the spec or the plan cites is no longer `accepted` (its `Status` reads superseded or
+    reverted, with or without a spec): go back to pelizzai-plan to refresh the affected cards.
 [ ] Any spec in scope (N1 or N2): if its design differs from the revision in the plan header
-    (differences only in the administrative lines Discovery §8 lists do not count), or an ADR
-    the spec or the plan cites was superseded or reverted since the plan was approved, go back to pelizzai-plan to
+    (differences only in the administrative lines Discovery §8 lists do not count), go back to pelizzai-plan to
     refresh the affected task cards and get the plan approved again. With revision `none`, or a
     legacy header with no revision, there is nothing to compare: show the current spec and ask the user, in the conversation's
     language, to confirm it is the text the plan was approved on; if they do not confirm it, go back to

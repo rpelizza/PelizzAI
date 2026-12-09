@@ -80,7 +80,8 @@ new terms if the current vocabulary is already precise.
 - Out-of-scope: durable rejection only; deferral/momentary capacity is not rejection.
 
 One concept updates the existing record; do not create a file per conversation. An accepted ADR's
-decision is never edited in place: a changed decision is a new ADR that supersedes it. Something already
+decision is never edited in place: a changed decision is a new ADR that supersedes it, and the old ADR's
+`Status` becomes `superseded by <new ID>` (its decision text stays as recorded). Something already
 implemented does not become out-of-scope. A vocabulary change must propagate to the in-scope
 artifacts or leave an explicit migration — do not silently rename half the system.
 
