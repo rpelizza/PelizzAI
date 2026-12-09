@@ -215,7 +215,7 @@
     ".claude/skills/pelizzai-verify/references/key-patterns.md": "1693dcfb4812477fba1f1955b2e7829eaa70ebfbdc97c67b33c7f122529d5d68",
     ".cursor/rules/pelizzai.mdc": "6e65b904bc5dbf0981a7014ab8244edcc4812d16bc083e57ffccea5d70485369",
     "scripts/harness-budget.json": "3b48bf70683a579a70b4cae1eff3f4313e7487b3ca1c753737d0edd585b4ab1c",
-    "scripts/install-hooks.mjs": "3c0a9177b3d8f96a391cda3bb5aa4674130377c75478752dec2947c957f910bd",
+    "scripts/install-hooks.mjs": "8b31f1896ef93f61880d7ee824f661848c29b26ea41030b8f2c0f38024e4d687",
     "scripts/pelizzai-core-skills.txt": "46bfeac6cadd9569f1d471ea57644ee441a87f6950dcc88f1715b585848501ff",
     "scripts/project-memory.mjs": "d3c8edefdb6f8b0de60add1ab609ac60200d6d7234a1f17c1cc9442291c4b2a9",
     "scripts/review-package.ps1": "aa591b3abbfecc87a6b19832be0f599b699b386e1af24dda95751d59cedf8064",

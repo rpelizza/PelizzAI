@@ -295,7 +295,7 @@ try {
       // A registration written before PowerShell coverage (matcher Bash only) lands here: the fix is
       // to run the installer again, which migrates it in place.
       const fix = uncovered.size
-        ? ` To fix it, run node scripts/install-hooks.mjs again for this project (--project set to the path ${project}) with the same accepted hooks, including ${[...uncovered].join(', ')} (same --platform; with --only, include those ids); it migrates the registration in place.`
+        ? ` To fix it, run node scripts/install-hooks.mjs again with the same accepted hooks, including ${[...uncovered].join(', ')} (--project set to the path ${project}; same --platform; with --only, include those ids); it migrates the registration in place.`
         : '';
       console.error(`FAIL: ${problems.join('; ')} in ${settingsPath}.${fix}`);
       process.exitCode = 1;

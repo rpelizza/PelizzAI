@@ -772,7 +772,7 @@ test('Claude --check on an old install (matcher Bash) fails and names the missin
   assert.match(result.stderr, /writegate: missing coverage for PreToolUse\/Bash\|PowerShell/);
   assert.match(result.stderr, /again with the same accepted hooks, including guardrails, writegate/);
   // The fix names the project that was checked, so running it from elsewhere still reaches that project.
-  assert.ok(result.stderr.includes(`(--project set to the path ${resolve(dir)})`), result.stderr);
+  assert.ok(result.stderr.includes(`(--project set to the path ${resolve(dir)};`), result.stderr);
   // After migrating only the guardrails, the hint names the one still uncovered: the writegate.
   assert.equal(installer('--only', 'guardrails').status, 0);
   const partial = installer('--check');
