@@ -191,9 +191,10 @@ Triggered in `bootstrap-write`, after `pelizzai-onboard` has mapped the context 
    member touches the catalog, the ledger, the generated mirrors, or the manifest — those are the
    coordinator's, serially, in 5.7.
 4. For each skill: follow the authoring rules and validate the frontmatter. CONSUMER ONLY: record
-   it in the catalog and the ledger (including the origin: repo-scan or interview). In source mode
+   it in the catalog, and in the ledger when maintenance is armed (including the origin: repo-scan
+   or interview). In source mode
    the same facts go to the native execution record — no file under `pelizzai/`.
-5. CONSUMER ONLY: seed the ledger (`last-review`/`last-full-scan`) with the **bootstrap date
+5. CONSUMER ONLY, when maintenance is armed: seed the ledger (`last-review`/`last-full-scan`) with the **bootstrap date
    (today)** — the skills are born from the repo-scan of the current HEAD, so the bootstrap IS the
    first review; seeding with a mature repo's 1st commit fires a spurious nudge on the very first
    task. Write the catalog `pelizzai/domain-skills.md` — its existence marks the bootstrap as
