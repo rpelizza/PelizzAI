@@ -109,7 +109,8 @@ Before the first task, confirm:
     review (or its recorded exception, Discovery §7) → approval → foundation ADRs and domain skills decision (Discovery §9) → plan → plan
     stress-test → approval → setup; there is no spec waiver in greenfield. Ratifications (date + what was approved) live in the PLAN HEADER, not in cursor
     fields: this gate reads the artifact, not a field stamped by a hook.
-[ ] Consumer: the catalog exists (zero domain skills is valid) and state was prepared.
+[ ] Consumer: the catalog exists (zero domain skills is valid), or the user's refusal of the
+    bootstrap is recorded (references/skill-package.md), and state was prepared.
     Source mode: do NOT create a consumer catalog/state; use the source repo's rules and the
     execution record.
 [ ] The relevant domain skills were selected when the consumer has them.
