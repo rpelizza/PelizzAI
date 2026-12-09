@@ -243,8 +243,8 @@ the code or the rule is right, that is a decision gap: ask the user (`pelizzai-i
    the task's commit, with the catalog entry and the ledger row (consumer; source mode: the native
    execution record).
 3. Declined → the task's code or the skill stays as the user decides, and the divergence is
-   recorded under `## Pending divergences` in the ledger (consumer; source mode: the native
-   execution record).
+   recorded under `## Pending divergences` in the ledger (consumer with maintenance armed;
+   otherwise, and in source mode, in the task record).
 ```
 
 If instead the diff is wrong and the rule holds, it is an ordinary review finding to fix.

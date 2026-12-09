@@ -195,11 +195,11 @@ Triggered in `bootstrap-write`, after `pelizzai-onboard` has mapped the context 
    it in the catalog, and in the ledger when maintenance is armed (including the origin: repo-scan
    or interview). In source mode
    the same facts go to the native execution record — no file under `pelizzai/`.
-5. CONSUMER ONLY, when maintenance is armed: seed the ledger (`last-review`/`last-full-scan`) with the **bootstrap date
-   (today)** — the skills are born from the repo-scan of the current HEAD, so the bootstrap IS the
-   first review; seeding with a mature repo's 1st commit fires a spurious nudge on the very first
-   task. Write the catalog `pelizzai/domain-skills.md` — its existence marks the bootstrap as
-   complete. See Templates. In source mode this step does not run: there is no catalog, no ledger,
+5. CONSUMER ONLY: when maintenance is armed, seed the ledger (`last-review`/`last-full-scan`) with
+   the **bootstrap date (today)** — the skills are born from the repo-scan of the current HEAD, so
+   the bootstrap IS the first review; seeding with a mature repo's 1st commit fires a spurious
+   nudge on the very first task. Always write the catalog `pelizzai/domain-skills.md`, armed or
+   not — its existence marks the bootstrap as complete. See Templates. In source mode this step does not run: there is no catalog, no ledger,
    and nothing marks a consumer bootstrap.
 5.5. FACT CHECK, per skill, before the sync and before presenting: dispatch the independent fact
    check (Lifecycle in `references/domain-skill-maintenance.md`) — a clean-context subagent that
