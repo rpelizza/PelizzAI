@@ -14,7 +14,7 @@ Two axes **update** skills that already exist; one axis **creates** the first sk
 | ------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | **Version-driven**  | The major version of a Stack baseline item changed in the manifests   | Re-read the current version's docs (`context7`) and **update** the existing skill (refresh) |
 | **Rework-driven**   | The same fix was made by hand several times in git history            | The repeated pattern becomes a **rule** inside the existing skill |
-| **Adoption-driven** | The task adopted a significant dependency/service NOT YET covered by a catalog skill (new top-level in the manifests/lockfiles, absent from the Stack baseline in `pelizzai/profile.md` AND from the catalog) | **PROPOSE CREATING** the first skill for that stack, grounded in context7 or current official documentation for the pinned version — not just updating |
+| **Adoption-driven** | The task adopted a significant dependency/service NOT YET covered by a catalog skill (new top-level in the manifests/lockfiles, absent from the Stack baseline in `pelizzai/profile.md` AND from the catalog) | **PROPOSE CREATING** the first skill for that stack, grounded in context7 or current official documentation for the version the version rule gives — not just updating |
 
 Detection is automatic within an authorized task; adoption follows the project's recorded
 maintenance authorization. Without that authorization, the harness proposes and the user decides.
