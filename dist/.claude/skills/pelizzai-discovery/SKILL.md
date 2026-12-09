@@ -124,7 +124,8 @@ them by assumption. Order the gaps internally by dependency and impact, but pres
 decision, in the section 2 turn format — the same delivery rule applies. The turn stops after the
 question. Silence, a recommendation, and Context7 do not count as an answer. After the choice, record the decision, recompute the gaps, and ask only the next question.
 Skipping the entire discovery requires an explicit request AND is only available in
-`standard`/`exploratory` — greenfield never has this exit (the HARD-GATE's rule). Record the
+`standard`/`exploratory` at N1 — greenfield never has this exit (the HARD-GATE's rule), and N2
+needs a user-approved downgrade first (§Choosing depth). Record the
 waiver (`spec: explicitly waived <YYYY-MM-DD>`) and do not invent answers: record the untaken
 decisions as limitations and confirm the approved design is still implementable.
 
@@ -208,7 +209,8 @@ conversation's language and wait for the user's answer. If the user declines, re
 revision, and Plan offers a fresh review or the user's explicit acceptance of the gap. Ratify the reviewer's model and effort, asked in the conversation's language, per `pelizzai-execute` →
 `references/task-cycle.md` §8. Give a read-only reviewer a fresh context with the draft (in a consumer, the text committed at
 the recorded SHA; with `revision: none`, the current draft) and its governing constraints. Resolve findings against the evidence; return choices about
-behavior or risk to the user. Re-review after fixing an `Issues found` verdict and after any later edit outside the §8
+behavior or risk to the user; a finding the user explicitly accepts as risk is recorded beside
+it, and the verdict stays as given. Re-review after fixing an `Issues found` verdict and after any later edit outside the §8
 administrative lines (even a typo, since §8 compares exact text), before
 presenting the candidate, so the recorded verdict is `Ready for user approval`; in a consumer, recommend
 committing the revised draft the same way before each re-review, so the verdict carries the SHA
@@ -272,8 +274,8 @@ Use `pelizzai-domain-modeling` for decision records. Reference an accepted ADR o
      reuse earlier ratifications and cite their origin. Record the accepted choices as ADRs
      via `pelizzai-domain-modeling`. A decision that changes the approved design returns to §7.
   2. Use those ADRs to propose the initial domain skills: in a consumer via `pelizzai-onboard`,
-     creating the ratified set and recording the decision in the catalog/ledger (if the user
-     declines the bootstrap write, record it in the task record instead). In source mode
+     creating the ratified set and recording the decision in the catalog (and the ledger when maintenance is armed; if the user
+     declines the bootstrap write, in the task record instead). In source mode
      that gate does not run and there is no catalog: propose the set directly, in the conversation's
      language, record the user's
      decision in the native execution record and create no `pelizzai/`.
