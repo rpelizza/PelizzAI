@@ -89,7 +89,7 @@ Missing territory, invalid SHA or missing ledger row → `unknown`, never `clear
 
 For a due skill, record three verdicts (`clear`, `drifted`, `unknown`) with evidence:
 code (paths/contracts still exist), use (the skill actually reached work in its territory),
-and source (claims still hold for pinned versions). Absence of a skill name in history is not
+and source (claims still hold for the versions the version rule gives). Absence of a skill name in history is not
 proof of non-use when the execution trace is missing. Read only relevant history returned by
 `scripts/project-memory.mjs --query`; archived failures remain eligible evidence.
 

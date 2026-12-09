@@ -216,7 +216,7 @@ or generic tool is not coverage. The proposal grows with real project patterns, 
 
 Zero domain skills is a possible outcome WHEN the user ratifies it against the proposal — the decision not to create is the user's, not the classifier's.
 
-Present the candidates (name + error they prevent) and wait for confirmation before writing them. The proposal is presented in full, including when the recommended set is small or empty, because the user decides what exists and can only trim, defer, or decline what they can see. For an external stack/lib, the skill must be grounded in `context7` or current official documentation for the pinned version; for internal rules observed in the repo, `context7` is preferred, not a blocker.
+Present the candidates (name + error they prevent) and wait for confirmation before writing them. The proposal is presented in full, including when the recommended set is small or empty, because the user decides what exists and can only trim, defer, or decline what they can see. For an external stack/lib, the skill must be grounded in `context7` or current official documentation for the version `pelizzai-skill-lab`'s version rule gives; for internal rules observed in the repo, `context7` is preferred, not a blocker.
 
 ### 4. Create the artifacts
 
@@ -290,7 +290,8 @@ afterwards — otherwise the pull deletes (or aborts over) that clone's cursor.
 
 Create on demand, not at bootstrap: `context.md`, `adr/`, `out-of-scope/`, `specs/`, `plans/`, `data/tasks/` (only in `collaboration-mode: team`), and the ephemeral directories.
 
-**Arming maintenance is a first-class outcome, even with zero skills.** The minimal initialization (arm-only) writes the profile (Stack baseline + skill roots + real commands), seeds the ledger with today's date, and offers the cadence hook — without requiring any skill to be created (`_none for now_` is a valid catalog). Treat "arm maintenance" as a ratifiable item distinct from "create skills": without the anchor (Stack baseline + ledger), the version/adoption/rework axes and the cadence have nowhere to fire later — the machinery dies at the origin.
+**Arming maintenance is a first-class outcome, even with zero skills.** The minimal initialization (arm-only) writes the profile (Stack baseline + skill roots + real commands), seeds the ledger with today's date (arming after skills already exist seeds it with the catalog's
+last commit date instead, so the cadence counts from their last review), and offers the cadence hook — without requiring any skill to be created (`_none for now_` is a valid catalog). Treat "arm maintenance" as a ratifiable item distinct from "create skills": without the anchor (Stack baseline + ledger), the version/adoption/rework axes and the cadence have nowhere to fire later — the machinery dies at the origin.
 
 ### 5. New project
 

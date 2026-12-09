@@ -92,7 +92,7 @@ with a marker (§4); a fact with no locatable source is not written — ask the 
 | Design system | the components and tokens the interface must use | `source:` or `docs:` |
 | Incident history and learnings | why a rule exists, and what happened without it | the incident link, beside the rule's own marker |
 | ADRs and recorded decisions | what the user ratified | `decision:` |
-| External stack | the pinned version's documented behavior | `docs:` |
+| External stack | the documented behavior of the version the version rule gives | `docs:` |
 
 ## 7. From code to rule, and from decision to code
 
