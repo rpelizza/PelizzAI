@@ -249,7 +249,8 @@ is propose-and-confirm and coordinator action; a team member only flags the gap 
   task adopted `<lib@version>` with no covering domain skill. Create one now? [create · defer ·
   don't create]". Recommend `create` for high-leverage libs (auth, payments, ORM/data, framework,
   queue/sensitive infra) and `defer` for a trivial utility; the writing only happens after the
-  "yes", via `pelizzai-skill-lab`.
+  "yes", via `pelizzai-skill-lab`, as a new task on its own branch (the sealed delivery is never
+  touched; that task records the version the rule settles).
 - **Maintenance not armed:** if the cadence hook is installed but the ledger is missing, say so
   ONCE ("cadence inactive: no ledger; run the minimal initialization of `pelizzai-onboard` to arm
   it") to distinguish "off" from "broken".

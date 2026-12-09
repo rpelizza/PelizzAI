@@ -223,8 +223,9 @@ Present the candidates (name + error they prevent) and wait for confirmation bef
 The persistent bootstrap leaves:
 
 - `pelizzai/domain-skills.md` — the catalog, including `_none for now_` when applicable;
-- `pelizzai/data/review-domain-skills.md` — the ledger seeded with the current date/HEAD, only when
-  the user arms maintenance;
+- `pelizzai/data/review-domain-skills.md` — the ledger, only when the user arms maintenance,
+  seeded (`last-review`/`last-full-scan`) with the current date/HEAD, or as the arm-only rule
+  below says when skills already exist;
 - `pelizzai/profile.md` — real commands, package manager, **Stack baseline** (the drift anchor for the version/adoption axes), **Ratified stack versions** (any version the user ratified because no lockfile pins it), and skill roots; also record the **Ratified execution defaults** section with the execution defaults at `<unset>` and `collaboration-mode` at `solo` (`<solo|team>` / absent also reads as `solo`; only the user switches it to `team` with explicit confirmation) — the bootstrap never guesses policy: each default is written only if the user accepts it in the offer below, and stays `<unset>` otherwise;
 - `pelizzai/.gitignore` and `pelizzai/.gitattributes` — scoped protection of the ephemerals; union merge for the append-shaped files;
 - `pelizzai/data/learnings.md` and `pelizzai/data/verification-standard.md` — seeded from the `pelizzai-evolve` templates.
