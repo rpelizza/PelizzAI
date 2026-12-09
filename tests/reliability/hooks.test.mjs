@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, cpSync, rmSync, existsSync, chmodSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, availableParallelism } from 'node:os';
 import { resolve, join, delimiter } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +49,8 @@ test('unified exec cmd and workdir are understood', t => {
 
 const POWERSHELL_CASES = [
   // [command, expected exit on the protected branch]: 2 = the elected target is product.
+  // kills: a lone & after a word read as part of the statement, so the write after it hid behind Get-Date.
+  ['Get-Date & Set-Content -Path src/a.txt -Value x', 2], ['& Set-Content -Path src/a.txt -Value x', 2], ['Get-Date & Get-Date', 0],
   ['Set-Content src/a.txt -Value x', 2], ['sc src/a.txt x', 2], ['ac src/a.txt x', 2], ['ni src/a.txt', 2],
   ['New-Item -Path src -Name a.txt -ItemType File', 2], ['New-Item -Path pelizzai/data -Name x.md', 0],
   ['Copy-Item pelizzai/data/x src/a.txt', 2], ['Copy-Item src/a.txt pelizzai/data/x', 0],
@@ -206,6 +208,9 @@ const GUARD_LEGS = [
   ['ps1', payload => spawnSync('pwsh', ['-NoProfile', '-File', join(root, '.claude/hooks/pelizzai-guardrails.ps1')], { input: JSON.stringify(payload), encoding: 'utf8' })],
 ];
 const GUARD_PS_BLOCKED = [
+  // kills: a lone & after a word read as part of the statement, so the next statement's --staged
+  // suppressed the block of `git restore .`.
+  "git restore . & Write-Output '--staged'", 'Write-Output x & git reset --hard',
   // kills: the naive text split, where the newline after a backtick ends the "statement" and the flag loses its git.
   'git push `\n--force origin main', 'git push `\r\n--force origin main', 'git push `\r--force origin main',
   // kills: the naive text read, where a quoted flag keeps its quote and escapes `(^|\s)--hard`.
@@ -286,6 +291,8 @@ const GUARD_PS_BLOCKED = [
   'Start-Process -FilePath C:\\Windows\\System32\\cmd.exe -ArgumentList "/c git restore ." -RedirectStandardOutput:--staged', 'saps zsh -ArgumentList "-c","git restore ." -RedirectStandardError x--staged',
 ];
 const GUARD_PS_ALLOWED = [
+  // A lone & after a word ends the statement: the words after it are not flags of the git before it.
+  "git status & Write-Host reset '--hard'", "& 'git.exe' status",
   // The contract: a quoted argument WITH whitespace is one value, never a flag or a subcommand.
   'git commit -m "docs: git reset --hard"', 'git log --grep "reset --hard"', "git log --grep 'push --force'", 'git reset "--hard x"',
   'git commit -m "a; git reset --hard"', 'git commit -m "a && git push --force"', "git branch 'my -D branch'", "git commit -m @'\ngit reset --hard\n'@",
@@ -492,7 +499,8 @@ test('git guard: git global options are not the subcommand flags, on both legs a
       if (r.status !== job.status) failures.push(`${job.leg} ${job.tool_name} ${JSON.stringify(job.command)}: expected ${job.status}, got ${r.status} ${r.stderr}`);
     }
   };
-  await Promise.all(Array.from({ length: 8 }, worker));
+  // One pwsh per core at most: on a small runner (macOS has 3 cores) eight cold pwsh starts in parallel can pass the 60 s timeout.
+  await Promise.all(Array.from({ length: Math.max(2, Math.min(8, availableParallelism())) }, worker));
   assert.deepEqual(failures, []);
 });
 test('git guard: a denial behind git global options prints the same text on both legs', () => {
@@ -764,7 +772,7 @@ test('Claude --check on an old install (matcher Bash) fails and names the missin
   assert.match(result.stderr, /writegate: missing coverage for PreToolUse\/Bash\|PowerShell/);
   assert.match(result.stderr, /again with the same accepted hooks, including guardrails, writegate/);
   // The fix names the project that was checked, so running it from elsewhere still reaches that project.
-  assert.ok(result.stderr.includes(`run node scripts/install-hooks.mjs --project ${JSON.stringify(resolve(dir))} again`), result.stderr);
+  assert.ok(result.stderr.includes(`(--project set to the path ${resolve(dir)})`), result.stderr);
   // After migrating only the guardrails, the hint names the one still uncovered: the writegate.
   assert.equal(installer('--only', 'guardrails').status, 0);
   const partial = installer('--check');

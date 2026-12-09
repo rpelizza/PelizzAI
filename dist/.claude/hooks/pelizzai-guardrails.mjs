@@ -591,7 +591,11 @@ function psLex(command) {
           continue;
         }
         flush();
-        tokens.push({ text: '&', quoted: false, op: true, subs: null });
+        // After a word, a lone & runs the pipeline in the background and ends the statement, like ;
+        // (otherwise the next statement's words would be read as flags of this one). First in a statement
+        // it is the call operator.
+        if (tokens.length) end(false);
+        else tokens.push({ text: '&', quoted: false, op: true, subs: null });
         i++;
         continue;
       }

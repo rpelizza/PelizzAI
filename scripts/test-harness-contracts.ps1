@@ -1894,6 +1894,50 @@ try {
             Remove-Item Env:FAKE_REAL_GIT -ErrorAction SilentlyContinue
             Pop-Location
         }
+
+        # A changed path that is not valid UTF-8 decodes with U+FFFD on the ps1 leg, and its pathspec would no
+        # longer match the real bytes: the package must abort. A stand-in `git` function answers the name-status
+        # listing with such a name (a file system cannot hold one on every platform).
+        $s6 = New-ScenarioRepo 's6'
+        Push-Location $s6
+        try {
+            Write-RpFile 'a.txt' @('base')
+            git add -A
+            git commit -q -m 'test: base'
+            Write-RpFile 'a.txt' @('edited')
+            $before = @(Get-ChildItem -LiteralPath $rpHandoff -Filter 'review-*.md' -File).Count
+            $env:FAKE_REAL_GIT = $realGit
+            $env:FAKE_PACKAGE = "$rootFwd/scripts/review-package.ps1"
+            $fakeCmd = @(
+                'function git { if ($args -contains ''--name-status'') { "M`0d$([char]0xFFFD)/.env`0"; return }; & $env:FAKE_REAL_GIT @args }',
+                '& $env:FAKE_PACKAGE --working-tree',
+                'exit $LASTEXITCODE'
+            ) -join "`n"
+            $fakeScript = Join-Path $rpHandoff 'fake-u8.ps1'
+            Set-Content -LiteralPath $fakeScript -Value $fakeCmd -Encoding utf8
+            $out = @(& pwsh -NoProfile -File $fakeScript 2>&1)
+            $code = $LASTEXITCODE
+            $raw = ($out | ForEach-Object { [string]$_ }) -join "`n"
+            $after = @(Get-ChildItem -LiteralPath $rpHandoff -Filter 'review-*.md' -File).Count
+            Check ($code -ne 0 -and $raw -match 'not valid UTF-8' -and $after -eq $before) `
+                'review package (ps1) refuses a changed path that is not valid UTF-8' "exit=$code packages=$before->$after raw=$($raw.Substring(0, [Math]::Min(120, $raw.Length)))"
+        } finally {
+            Remove-Item Env:FAKE_REAL_GIT, Env:FAKE_PACKAGE -ErrorAction SilentlyContinue
+            Pop-Location
+        }
+
+        # An OUT inherited from the environment is not the package: an early failure must not remove that file.
+        if ($helperLegs -contains 'sh') {
+            $outVictim = Join-Path $rpHandoff 'inherited-out.txt'
+            Set-Content -LiteralPath $outVictim -Value 'inherited-out-sentinel' -Encoding utf8
+            $env:OUT = $outVictim.Replace('\', '/')
+            try {
+                $out = @(& bash "$rootFwd/scripts/review-package.sh" 2>&1)
+                $code = $LASTEXITCODE
+            } finally { Remove-Item Env:OUT -ErrorAction SilentlyContinue }
+            Check ($code -ne 0 -and (Test-Path -LiteralPath $outVictim) -and ((Get-Content -LiteralPath $outVictim -Raw) -match 'inherited-out-sentinel')) `
+                'review package (sh) never removes a file named by an inherited OUT' "exit=$code survived=$(Test-Path -LiteralPath $outVictim)"
+        }
     } finally {
         Pop-Location
         $env:PELIZZAI_HANDOFF_DIR = $envHandoffBefore

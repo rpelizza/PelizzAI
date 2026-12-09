@@ -398,7 +398,11 @@ function Read-PsScript([string]$Cmd, [int]$I, [string]$Closer, [int]$Depth, $Sta
     if ($ch -ceq '&') {
       if ($nx -ceq '&') { Close-PsStatement $S $Statements; $I += 2; continue }
       Close-PsToken $S
-      [void]$S.Tokens.Add(@{ Sb = $null; Text = '&'; Quoted = $false; Op = $true; Subs = $null })
+      # After a word, a lone & runs the pipeline in the background and ends the statement, like ;
+      # (otherwise the next statement's words would be read as flags of this one). First in a statement
+      # it is the call operator.
+      if ($S.Tokens.Count -gt 0) { Close-PsStatement $S $Statements }
+      else { [void]$S.Tokens.Add(@{ Sb = $null; Text = '&'; Quoted = $false; Op = $true; Subs = $null }) }
       $I++
       continue
     }
