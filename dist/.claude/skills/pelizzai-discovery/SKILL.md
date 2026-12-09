@@ -212,7 +212,8 @@ the recorded SHA; with `revision: none`, the current draft) and its governing co
 behavior or risk to the user; a finding the user explicitly accepts as risk is recorded beside
 it, and the verdict stays as given. Re-review after fixing an `Issues found` verdict and after any later edit outside the §8
 administrative lines (even a typo, since §8 compares exact text), before
-presenting the candidate, so the recorded verdict is `Ready for user approval`; in a consumer, recommend
+presenting the candidate, so the recorded verdict is `Ready for user approval` (or `Issues found`
+with every remaining finding accepted by the user); in a consumer, recommend
 committing the revised draft the same way before each re-review, so the verdict carries the SHA
 it covered (declined: `revision: none`, §8).
 If a clean independent review is unavailable, disclose the gap in the conversation's language and let the user choose
@@ -274,8 +275,8 @@ Use `pelizzai-domain-modeling` for decision records. Reference an accepted ADR o
      reuse earlier ratifications and cite their origin. Record the accepted choices as ADRs
      via `pelizzai-domain-modeling`. A decision that changes the approved design returns to §7.
   2. Use those ADRs to propose the initial domain skills: in a consumer via `pelizzai-onboard`,
-     creating the ratified set and recording the decision in the catalog (and the ledger when maintenance is armed; if the user
-     declines the bootstrap write, in the task record instead). In source mode
+     creating the ratified set and recording the decision where onboard does (if the user declines the bootstrap write, in the
+     task record instead). In source mode
      that gate does not run and there is no catalog: propose the set directly, in the conversation's
      language, record the user's
      decision in the native execution record and create no `pelizzai/`.
