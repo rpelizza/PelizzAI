@@ -129,13 +129,13 @@ Version-driven and rework-driven only **update** what already exists. Adoption-d
    auth, payments, queue/sensitive infra). A trivial utility does not become a skill — the filter
    here is real leverage, not scarcity.
 3. At the task's CLOSEOUT (read-only nudge from `pelizzai-finish`), present ONE grouped
-   proposal — never a per-task gate (the quoted shape below is REFERENCE content: emit it in the conversation's language, identifiers verbatim): "The task adopted <lib@lockfile version>, with no domain
+   proposal — never a per-task gate (the quoted shape below is REFERENCE content: emit it in the conversation's language, identifiers verbatim): "The task adopted <lib@version from the version rule>, with no domain
    skill covering it. Create one now, grounded in context7 or current official documentation?
    [create · defer · don't create]". Recommended: "create" for high-leverage libs; "defer" for a
    utility.
 4. Only after a "yes": create ONE skill (a mini bootstrap-write of one skill) reusing the
-   authoring engine, grounded in context7 or current official documentation for the pinned
-   version — with no current docs available, defer (never invent from memory). Catalog it and
+   authoring engine, grounded in context7 or current official documentation for the version
+   the version rule gives — with no current docs available, defer (never invent from memory). Catalog it and
    record it in the ledger with axis = adoption-driven.
 ```
 

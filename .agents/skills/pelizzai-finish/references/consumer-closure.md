@@ -244,7 +244,7 @@ is propose-and-confirm and coordinator action; a team member only flags the gap 
 - **New stack adoption (adoption-driven):** check in this task's closed range
   (`git diff <base-sha>..<validated-head>` over manifests/lockfiles) whether a significant
   dependency or service was adopted without a covering domain skill. If so, propose ONCE creating
-  the skill, grounded in context7/the official docs for the version pinned in the lockfile: "The
+  the skill, grounded in context7/the official docs for the version `pelizzai-skill-lab`'s version rule gives: "The
   task adopted `<lib@version>` with no covering domain skill. Create one now? [create · defer ·
   don't create]". Recommend `create` for high-leverage libs (auth, payments, ORM/data, framework,
   queue/sensitive infra) and `defer` for a trivial utility; the writing only happens after the
