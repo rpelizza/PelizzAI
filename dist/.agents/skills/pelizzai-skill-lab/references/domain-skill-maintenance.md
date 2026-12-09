@@ -114,7 +114,7 @@ changed skills, reviewed SHA and rollback. Never silently edit core `pelizzai-*`
 ### Version-driven (refresh)
 
 ```text
-1. Detect the drift: compare the current versions (manifests, lockfiles) against the ones recorded in the ledger/skill and against the **Stack baseline** in `pelizzai/profile.md` (written at bootstrap by `pelizzai-onboard`).
+1. Detect the drift: compare the current versions (manifests, lockfiles) against the ones recorded in the ledger/skill and against the **Stack baseline** in `pelizzai/profile.md` (written at bootstrap by `pelizzai-onboard`). With no lockfile pin, a manifest that moves past the ratified version leaves the version unresolved: ask the user to ratify the new one (`SKILL.md`'s version rule, step 3) before step 2.
 2. Re-read the current version's docs via `context7` (without it, current official documentation — never memory).
 3. Update the affected skill in refresh mode (see "Refresh never overwrites blindly").
 4. Record in the ledger (axis = version-driven, new commit/ref, date).
