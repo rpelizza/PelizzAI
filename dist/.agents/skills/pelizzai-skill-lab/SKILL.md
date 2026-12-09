@@ -115,7 +115,8 @@ Domain skills capture **this project's** patterns, stacks, and conventions, maki
   rule with no locatable source is not written, and existing code becomes a rule only when the
   user ratifies it.
 - In a CONSUMER, every domain skill created/updated enters the catalog `pelizzai/domain-skills.md`
-  and the ledger `pelizzai/data/review-domain-skills.md` (see Templates). In the PelizzAI source
+  and, when maintenance is armed, the ledger `pelizzai/data/review-domain-skills.md` (see
+  Templates; without armed maintenance there is no ledger to write). In the PelizzAI source
   repo (source mode, see `pelizzai-onboard`) that runtime does not exist: record the same
   facts in the native execution record and create no `pelizzai/` file.
 ```
@@ -237,7 +238,7 @@ Keeps the **domain** skills alive as the project evolves. Full detail in **[refe
 
 Every creation and every edit that changes a rule follows the Lifecycle in
 `references/domain-skill-maintenance.md`: written in the working tree, independent fact check
-scoped to the edited blocks, user approval, then commit with catalog and ledger. Retiring a skill is
+scoped to the edited blocks, user approval, then commit with catalog (and ledger, when armed). Retiring a skill is
 always proposed, needs approval, and is recorded in the ledger's `## Retired` table (the same
 reference). Besides the three axes, a task that contradicts a skill's rule, a user decision recorded
 in a task, and a recurring finding also trigger an update proposal.
@@ -292,7 +293,7 @@ exists: the native execution record takes their place and no `pelizzai/` runtime
 - **`pelizzai/domain-skills.md`** — catalog: what each domain skill does and when to use it. Template: [templates/domain-skills.md](templates/domain-skills.md).
 - **`pelizzai/data/review-domain-skills.md`** — ledger: per skill, creation date, last update, last commit/ref reviewed, the axis of the change, and the origin (repo-scan/interview); + global `last-review` and `last-full-scan`. Template: [templates/review-domain-skills.md](templates/review-domain-skills.md).
 
-In a consumer, seed the ledger with the **bootstrap date (today)**, in new and existing repos alike — the bootstrap just created the skills from the current HEAD, so "last review = now". In source mode there is no ledger to seed. Seeding with a mature repo's 1st commit makes `daysReview`/`commits` born already past the threshold and fires a spurious nudge on the first task. `count=0` on bootstrap day is correct (it climbs as new commits arrive). See `references/domain-skill-maintenance.md` → "Seeding".
+In a consumer with maintenance armed, seed the ledger with the **bootstrap date (today)**, in new and existing repos alike — the bootstrap just created the skills from the current HEAD, so "last review = now". In source mode there is no ledger to seed. Seeding with a mature repo's 1st commit makes `daysReview`/`commits` born already past the threshold and fires a spurious nudge on the first task. `count=0` on bootstrap day is correct (it climbs as new commits arrive). See `references/domain-skill-maintenance.md` → "Seeding".
 
 ---
 
@@ -313,7 +314,7 @@ Once a skill is ready, you can **optimize the `description`** to improve trigger
 - Bloating SKILL.md past ~500 lines instead of using `references/`.
 - Inventing domain skills with no real project pattern behind them.
 - Letting the cadence block the work, or repeating the nudge more than once.
-- Forgetting to update the catalog and the ledger after creating/changing a skill.
+- Forgetting to update the catalog and (when armed) the ledger after creating/changing a skill.
 - Correcting a skill's body and leaving its catalog entry announcing the old assertions
   (consumer; in source mode the native execution record carries that fact).
 - Making a behavioral edit without a baseline/eval/forward-test proportional to the risk.
@@ -332,10 +333,10 @@ Once a skill is ready, you can **optimize the `description`** to improve trigger
 ```text
 1. Identify the mode: Authoring (new skill) or Maintenance (update existing ones).
 2. AUTHORING: capture the intent → gather evidence → proportional baseline → write the minimal
-   skill → validate/forward-test → record in catalog and ledger when it is a domain skill.
+   skill → validate/forward-test → record in catalog (and ledger, when armed) when it is a domain skill.
 3. BOOTSTRAP: generously enumerate the true candidates → CONFIRM the list with the user
-   (gate 2.5) → write in parallel (team; a subagent when there is just one) → catalog and ledger entries
-   (seed the ledger) → fact check → sync roots → final user acceptance.
+   (gate 2.5) → write in parallel (team; a subagent when there is just one) → catalog entries
+   (and the ledger, seeded, when maintenance is armed) → fact check → sync roots → final user acceptance.
 4. MAINTENANCE: detect the axis (version/history/adoption) → version/rework read the existing
    skill and change only what is needed; adoption PROPOSES creating the new stack's skill
    (context7/current official docs) → confirm when the proposal is proactive → validate
@@ -372,7 +373,7 @@ Prefer:
 - references/ over a giant SKILL.md;
 - cataloging and recording over letting maintenance depend on human memory.
 
-Every domain skill enters the catalog and the ledger; updates follow the HARD-GATE above.
+Every domain skill enters the catalog, and the ledger when maintenance is armed; updates follow the HARD-GATE above.
 Incremental creation (the adoption axis) follows the same propose→confirm and never writes a
 stack skill without grounding in context7 or current official documentation.
 The cadence suggests; it never blocks.
