@@ -1232,12 +1232,12 @@ try {
     }
     Check ($cursorGitLines.Count -eq 0) 'no skill or README Git command line names the local cursor state.md' ($cursorGitLines -join ', ')
 
-    # (a2) static: the closure guards of pelizzai-finish (references/consumer-closure.md, section
-    # 2b, fenced blocks only) may not name the cursor in a `#` comment either - a guard written in
-    # prose counts as a guard. Delimited from the "## §2b" heading to the "## §5" heading; fences
-    # are tracked line by line.
-    function Get-CursorGuardComments([string]$FinishText) {
-        $section = [regex]::Match(($FinishText -replace "`r`n", "`n"), '(?s)## §2b .*?(?=\n## §5 )')
+    # (a2) static: the closure and destination guards of pelizzai-finish (section 2b in
+    # references/consumer-closure.md, from "## §2b" to "## §5"; section 3 in SKILL.md, from
+    # "## 3. Execute the destination" to "## 4."), fenced blocks only, may not name the cursor in a
+    # `#` comment either - a guard written in prose counts as a guard. Fences are tracked line by line.
+    function Get-CursorGuardComments([string]$FinishText, [string]$SectionPattern) {
+        $section = [regex]::Match(($FinishText -replace "`r`n", "`n"), $SectionPattern)
         if (-not $section.Success) { return $null }
         $hits = [System.Collections.Generic.List[string]]::new()
         $inFence = $false
@@ -1247,8 +1247,11 @@ try {
         }
         return , $hits
     }
-    $guardComments = Get-CursorGuardComments (Text '.claude/skills/pelizzai-finish/references/consumer-closure.md')
-    Check ($null -ne $guardComments -and $guardComments.Count -eq 0) 'finish closure guards (2b) do not name the cursor in a comment' $(if ($null -eq $guardComments) { 'section 2b not found' } else { $guardComments -join ' | ' })
+    $guardComments2b = Get-CursorGuardComments (Text '.claude/skills/pelizzai-finish/references/consumer-closure.md') '(?s)## §2b .*?(?=\n## §5 )'
+    $guardComments3 = Get-CursorGuardComments (Text '.claude/skills/pelizzai-finish/SKILL.md') '(?s)## 3\. Execute the destination.*?(?=\n## 4\.)'
+    $guardMissing = @(if ($null -eq $guardComments2b) { 'section 2b not found' }; if ($null -eq $guardComments3) { 'section 3 not found' })
+    $guardHits = @($guardComments2b) + @($guardComments3) | Where-Object { $_ }
+    Check ($guardMissing.Count -eq 0 -and $guardHits.Count -eq 0) 'finish closure guards (2b-3) do not name the cursor in a comment' (@($guardMissing) + @($guardHits) -join ' | ')
 
     # (b) executed: the real ignore block (pelizzai-onboard) plus the real `git add --` line of the
     # closure (pelizzai-finish references/consumer-closure.md 2b), run in a temporary repository

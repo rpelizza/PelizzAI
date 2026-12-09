@@ -3,11 +3,11 @@
 /**
  * PelizzAI — skill conformance validator.
  *
- * One kind of rule, from `skillLimits.spec` in scripts/harness-budget.json: the
+ * Two kinds of rule. From `skillLimits.spec` in scripts/harness-budget.json: the
  * published Agent Skills specification, as encoded in anthropics/skills
  * quick_validate.py, plus the two failure modes the platform does not report
  * but that silently disarm a skill (an unquoted colon in the description, an
- * H1 that names a skill that no longer exists), plus one integrity rule over the
+ * H1 that names a skill that no longer exists). And one integrity rule over the
  * skill's own text: a relative Markdown link to a file that does not exist. A
  * skill that breaks one can be rejected by the platform, sit in the catalogue
  * without a trigger, or send the agent to a page that is not there, so every

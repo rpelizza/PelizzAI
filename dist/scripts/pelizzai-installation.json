@@ -225,7 +225,7 @@
     "scripts/sync-harness.sh": "c3ea8f288f59f36d0154c81d07aea6580f51d919d6542fafe7c3ab6781f24012",
     "scripts/task-brief.ps1": "0711d1fe6dc887edbca2e4e5191ea5cc685316ea190269fa589432f4a12eed9c",
     "scripts/task-brief.sh": "aee66795ab846d57684fc4ac8589b841f6491170e377057043629f8e9fa5fd96",
-    "scripts/validate-skills.mjs": "9b63fdf12e0b9d274203346ed1b25277774bcf6f859ddb9c4b6358f09fef29eb",
+    "scripts/validate-skills.mjs": "31fe36eade2993b6115356ff7c76e08edc55726da4ca7e65b8f84a877078616e",
     "scripts/vendor/js-yaml-4.1.1.mjs": "efbc45850bf15f0c8ee3434983f512be656002d7507dc292c7ade4449b5d57fa",
     "scripts/vendor/js-yaml.LICENSE": "a07bc24468b9654ce76a547d47a2db282d07733b715db4c73a98bd63961f9550",
     "scripts/vendor/js-yaml.json": "e9d23edb83c611b10bb7f51e7dd65a09c40bed16eb922c5cd1107eb8ca991e05"

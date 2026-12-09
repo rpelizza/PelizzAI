@@ -951,8 +951,9 @@ stale anchors. They are gone.
   clean, and staging the cursor is refused), with no Git command or guard in the docs naming it;
   `node --check` / `bash -n` / `-Help` of every script. *Structural:* the manifest is an exact set
   with no duplicates; `.agents/` and `dist/` mirror `.claude/skills` by paths and hashes; every
-  `pelizzai-*` token in the skills, `CLAUDE.md`, and the Cursor adapter resolves to a skill, a
-  hook, or a known script; the head-skill set core announces is the set the router routes.
+  `pelizzai-*` token in the skills, `CLAUDE.md`, the Cursor adapter, and the community docs
+  (`.github/CONTRIBUTING.md`, `SECURITY.md`) resolves to a skill, a hook, or a known script; the
+  review skill and the task cycle carry no retired two-stage review vocabulary; the head-skill set core announces is the set the router routes.
 - **Reliability fixtures** (`node --test tests/reliability/*.test.mjs`): Codex patch targets,
   `cmd`/`workdir`, hook registration coverage, YAML failures, archived/legacy memory retrieval,
   incomplete or failed execution traces, and consumer ownership/conflict preservation.
@@ -976,8 +977,9 @@ stale anchors. They are gone.
 - **Mutation suite** (`tests/mutation`, Ubuntu): plants a defect in a disposable copy of the
   repo — a description that loses its trigger, a skill renamed in its frontmatter but not on
   disk, a reference linking a page that does not exist, a skill missing from the manifest, a
-  deleted managed-block marker — and asserts the named instrument **catches** it. A checker that no mutation can turn red is theater; a mutation whose
-  anchor drifted counts as a miss, never a pass.
+  deleted managed-block marker — and asserts the named instrument **catches** it. A checker that
+  no mutation can turn red is theater; a mutation whose anchor drifted counts as a miss, never a
+  pass.
 
 **Measured outside CI** (they cost tokens and need a real agent credential):
 
