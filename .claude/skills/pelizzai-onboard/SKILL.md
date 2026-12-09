@@ -104,7 +104,7 @@ The stack classification and the candidate list are computed, but they become a 
 ratify**, never a silent write. Pull the proposal at the high-value edges, without waiting for the
 user to type `bootstrap`:
 
-- **design→plan (new project):** after the spec/design is approved, detect the chosen stack;
+- **design→plan (new project):** after spec approval, read the decisions ratified in Discovery §9;
   propose domain skills grounded in `context7`/official docs before the plan.
   The plan does not start until the user chooses to create, trim, defer, or record zero skills.
 - **plan→execution (existing project):** before fixing the build lane, if a mutating task's stack is not covered by the catalog (absent, OR present but not covering that stack), propose all the domain skills that would close that gap and prevent agent error.
@@ -115,11 +115,13 @@ triggers it at the design→plan edge, as a numbered step of closing the design 
 coverage in the catalog (or the catalog is absent). At those two points, the `pelizzai-router`
 kickoff already announces in the Artifacts that the stack's skills come as a design-edge proposal.
 
-A one-question gate, with a recommendation:
+If `pelizzai-skill-lab`'s version rule does not settle a stack's version (no accepted source
+states it, a manifest range alone does not count, or accepted sources disagree), first ask the user, in the conversation's language, to
+ratify it so the proposal can cite it. Then a one-question gate, with a recommendation:
 
 ```text
 I detected the ratified stack <X, Y, Z>. I propose <N> domain skills: [name — decision/error it corrects],
-grounded in context7/official docs for the version pinned in the manifest.
+grounded in context7/official docs for the version that `pelizzai-skill-lab`'s version rule gives.
 Recommendation: <create all | subset> — <one-line reason>.
 Question: create the recommended ones, adjust the set, or proceed with none for now?
 ```
@@ -192,7 +194,7 @@ frameworks, languages, conventions, and extension points. From the observed patt
 proposal: the **maximum of useful domain skills** for the agent to work correctly in this project.
 Broad coverage is the target; the filter is "useful", not "few". `pelizzai-skill-lab` writes
 each candidate grounded in the `context7` MCP (real documentation of the libs/frameworks at the
-version pinned in the manifest) and in Anthropic's skill-creation rules. The scan reads beyond the
+version `pelizzai-skill-lab`'s version rule gives) and in Anthropic's skill-creation rules. The scan reads beyond the
 code — tests, business rules, contracts, authorization, design system, incident history and
 decisions — and each fact enters its skill with an origin marker; the inputs and the body standard
 are in `pelizzai-skill-lab` → `references/domain-skill-body.md`.
@@ -214,15 +216,17 @@ or generic tool is not coverage. The proposal grows with real project patterns, 
 
 Zero domain skills is a possible outcome WHEN the user ratifies it against the proposal — the decision not to create is the user's, not the classifier's.
 
-Present the candidates (name + error they prevent) and wait for confirmation before writing them. The proposal is presented in full, including when the recommended set is small or empty, because the user decides what exists and can only trim, defer, or decline what they can see. For an external stack/lib, the skill must be grounded in `context7` or current official documentation for the pinned version; for internal rules observed in the repo, `context7` is preferred, not a blocker.
+Present the candidates (name + error they prevent) and wait for confirmation before writing them. The proposal is presented in full, including when the recommended set is small or empty, because the user decides what exists and can only trim, defer, or decline what they can see. For an external stack/lib, the skill must be grounded in `context7` or current official documentation for the version `pelizzai-skill-lab`'s version rule gives; for internal rules observed in the repo, `context7` is preferred, not a blocker.
 
 ### 4. Create the artifacts
 
 The persistent bootstrap leaves:
 
 - `pelizzai/domain-skills.md` — the catalog, including `_none for now_` when applicable;
-- `pelizzai/data/review-domain-skills.md` — the ledger seeded with the current date/HEAD;
-- `pelizzai/profile.md` — real commands, package manager, **Stack baseline** (the drift anchor for the version/adoption axes), and skill roots; also record the **Ratified execution defaults** section with the execution defaults at `<unset>` and `collaboration-mode` at `solo` (`<solo|team>` / absent also reads as `solo`; only the user switches it to `team` with explicit confirmation) — the bootstrap never guesses policy: each default is written only if the user accepts it in the offer below, and stays `<unset>` otherwise;
+- `pelizzai/data/review-domain-skills.md` — the ledger, only when the user arms maintenance,
+  seeded (`last-review`/`last-full-scan`) with the current date/HEAD, or as the arm-only rule
+  below says when skills already exist;
+- `pelizzai/profile.md` — real commands, package manager, **Stack baseline** (the drift anchor for the version/adoption axes), **Ratified stack versions** (any version the user ratified because no lockfile pins it), and skill roots; also record the **Ratified execution defaults** section with the execution defaults at `<unset>` and `collaboration-mode` at `solo` (`<solo|team>` / absent also reads as `solo`; only the user switches it to `team` with explicit confirmation) — the bootstrap never guesses policy: each default is written only if the user accepts it in the offer below, and stays `<unset>` otherwise;
 - `pelizzai/.gitignore` and `pelizzai/.gitattributes` — scoped protection of the ephemerals; union merge for the append-shaped files;
 - `pelizzai/data/learnings.md` and `pelizzai/data/verification-standard.md` — seeded from the `pelizzai-evolve` templates.
 
@@ -287,13 +291,16 @@ afterwards — otherwise the pull deletes (or aborts over) that clone's cursor.
 
 Create on demand, not at bootstrap: `context.md`, `adr/`, `out-of-scope/`, `specs/`, `plans/`, `data/tasks/` (only in `collaboration-mode: team`), and the ephemeral directories.
 
-**Arming maintenance is a first-class outcome, even with zero skills.** The minimal initialization (arm-only) writes the profile (Stack baseline + skill roots + real commands), seeds the ledger with today's date, and offers the cadence hook — without requiring any skill to be created (`_none for now_` is a valid catalog). Treat "arm maintenance" as a ratifiable item distinct from "create skills": without the anchor (Stack baseline + ledger), the version/adoption/rework axes and the cadence have nowhere to fire later — the machinery dies at the origin.
+**Arming maintenance is a first-class outcome, even with zero skills.** The minimal initialization (arm-only) writes the profile (Stack baseline + skill roots + real commands), seeds the ledger with today's date (arming after skills already exist seeds it with the oldest last-commit
+date among those skill files instead, so the stalest skill sets the cadence), and offers the cadence hook — without requiring any skill to be created (`_none for now_` is a valid catalog). Treat "arm maintenance" as a ratifiable item distinct from "create skills": without the anchor (Stack baseline + ledger), the version/adoption/rework axes and the cadence have nowhere to fire later — the machinery dies at the origin.
 
 ### 5. New project
 
 With no code/patterns, use the greenfield cycle: `pelizzai-interview` one question at a time →
-full `pelizzai-discovery` → stress → approved spec. Then apply the **Proactive domain skills
-gate** before the plan, create only the ratified ones, and record them in the catalog/ledger. With
+full `pelizzai-discovery` → stress and N2 spec review or its recorded exception (Discovery §7) → approved spec → ratified stack,
+architecture and infrastructure ADRs (Discovery §9). Then apply the **Proactive domain skills
+gate** before the plan, create only the ratified ones, and record them in the catalog (and the
+ledger when maintenance is armed). With
 no code yet, their rules are born with a `decision:` marker and gain a `source:` once code
 implements them (`pelizzai-skill-lab` → `references/domain-skill-body.md`). If
 the original request includes building the product, continue to `pelizzai-plan`; if it

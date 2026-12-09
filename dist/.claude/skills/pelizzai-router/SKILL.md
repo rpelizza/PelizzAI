@@ -49,7 +49,10 @@ the first mutation. Effect, not size, decides whether the kickoff gate stops.
 | stress an existing design or plan; "interview me"; a flagged material gap | — | `pelizzai-interview` | one decision per turn → back to the phase that raised it |
 | "bootstrap", "reinitialize", or an accepted bootstrap proposal | — | `pelizzai-onboard` | catalog + profile + domain skills → the original request |
 
-When two rows fit, ask **one** question in plain language. A `standard` or `exploratory` route to `pelizzai-plan` still needs an approved spec or the user's recorded waiver (`pelizzai-plan` → Preconditions); without either, it goes through `pelizzai-discovery` first. `bounded` needs neither. Lines and files are signals of growth, never
+When two rows fit, ask **one** question in plain language. A `standard` or `exploratory` route to `pelizzai-plan` still needs an approved spec or the user's recorded waiver (`pelizzai-plan` → Preconditions); a waiver exists only at N1, so an N2 risk signal needs the spec, or a user-approved downgrade to N1 before any waiver (Discovery §Choosing depth); without an approved spec or a recorded waiver, it goes through `pelizzai-discovery` first. `bounded` needs neither, except
+that an N2 risk signal on a `bounded` route (a new public contract, say) is shown at kickoff and
+the user chooses: the N2 spec through `pelizzai-discovery` (the lane becomes `standard`), or keep `bounded` with the downgrade
+recorded (existing projects only; greenfield is always N2). Lines and files are signals of growth, never
 the criterion: a public surface, a new rule, or an open design decision is what promotes a tweak.
 
 ### Lanes for feature, refactor, and infra
@@ -130,6 +133,7 @@ native execution record in source mode), written BEFORE the first product write 
 **Kickoff gate — proposed route:**
 - Understanding: <X> as a <feature|tweak|bug|refactor|spike>
 - Lane: <bounded|standard|exploratory|—> — <one-line justification>
+- Spec depth, when a spec is in scope or a `bounded` route has an N2 signal: <N1|N2> — <observed risk signal per Discovery §Choosing depth>
 - Head + overlays: <head skill> + <overlays or "none">
 - Discovery: <"no material gaps" | numbered gaps → compact | full pelizzai-discovery | focused pelizzai-interview>
 - Artifacts: <spec/plan/ADR expected | "none beyond the native plan">; greenfield with a missing catalog or a new stack also lists "stack domain skills (proposed at the design edge)"
@@ -166,6 +170,10 @@ and leave `kickoff: pending`: the `kickoff: ratified <YYYY-MM-DD>` marker belong
 compact confirm or to the post-plan gate, before the first product write (the writegate's Rule B reads
 it; see `pelizzai-onboard` `references/hooks.md`). A new task never inherits `lane`, `kickoff`, `audience`, base, branch, or strategy from the
 previous one; the profile's ratified policy is a pre-selected recommendation, not inheritance.
+
+When a spec is in scope, or a `bounded` route kept with a downgrade, pass the ratified N1/N2
+depth, its risk signal and any downgrade reason to the head skill. Record them in the task's Progress (native execution record in source mode) when
+isolation permits the first write. Discovery carries the current decision into the spec.
 
 For a mutating task in Git, observe reality before proposing: `git status --short --branch`,
 `git log --oneline <base>..HEAD`, and `git fetch` + `HEAD..origin/<base>` when a remote exists. Re-read

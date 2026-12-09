@@ -35,8 +35,27 @@ state is mandatory only in the consumer.
 - Source mode follows the source repo's rules without `pelizzai/` runtime; a consumer uses catalog/profile.
 - Library/API facts that may have changed were verified in Context7 for the observed version;
   current official documentation is the fallback when the tool is unavailable.
-- Greenfield has an APPROVED spec — the waiver does not exist there; standard/exploratory has an
-  approved spec or the user's explicit waiver on record (spec: explicitly waived <date>).
+- Greenfield has an APPROVED spec, ratified stack/architecture/infrastructure ADRs and the
+  design-edge domain skills decision (Discovery §9). Send a missing decision back to that edge.
+  A spec waiver does not exist there; standard/exploratory has an
+  approved spec or the user's explicit waiver on record (spec: explicitly waived <date>). A
+  waiver exists only at N1: an N2 risk signal needs the spec, or a user-approved downgrade
+  to N1 before any waiver (Discovery §Choosing depth).
+- For an incoming spec, use the ratified depth (Discovery §Choosing depth). For an N2 spec,
+  check that the review record and the user's approval exist and that the design is unchanged
+  since their recorded revision (Discovery §7, §8). A missing, outdated or unfavorable
+  review record returns to Discovery §7; when the record is a current `Ready for user approval`
+  verdict or recorded exception and only the approval is missing or outdated, present the current design and ask the user for approval, in the conversation's language,
+  without repeating the review. An `Issues found` verdict returns to Discovery §7 even with no revision, unless every
+  finding has a recorded user acceptance; then, if the design is unchanged since the recorded
+  revision and no ADR the spec cites was superseded or reverted (Discovery §8), only the approval is checked (a changed design returns to Discovery §7; with no
+  revision, the next case applies). Any other record with no revision
+  (the user declined the draft commit) cannot be checked: present the current design to the user and, in the conversation's
+  language, offer a fresh review or the explicit acceptance of the gap; accepting the gap does not
+  approve the design, so either way ask for explicit approval of the final text. A fresh review
+  runs per Discovery §7, findings resolved and material revisions re-reviewed; the approval
+  covers only the final text it presents. Without a revision these decisions hold only for this planning run; a later run asks
+  again. Specs with legacy headings remain usable.
 ```
 
 If the technical question still cannot be stated precisely, go back to `pelizzai-discovery`. If the
@@ -107,7 +126,8 @@ Task 1, so the artifact and the record agree.
 with a rejected alternative, a boundary/contract that future work must honor, a durable rejection.
 Trigger `pelizzai-domain-modeling` (its §Effect and persistence gate and `templates/adr.md`) right after the
 ratification, while the why is fresh; a decision that only lives in a plan file stops being
-findable the day the plan is archived.
+findable the day the plan is archived. Cite the ADR's ID on that decision's line, so Execute's
+prerequisite can check it.
 
 When the plan is purely mechanical and introduces no material technical decision, write explicitly
 `no material technical decision — purely mechanical plan`. Never leave the section empty or omit
@@ -123,6 +143,11 @@ if the decision is not written in the plan or the spec, it is not approved — p
 An emergent technical decision interrupts the task and returns to the user **as a question with
 2–3 options and the recommended one** (with a one-line why); it is never filled in silently or
 handed back as an open question without options. Agreeing with the recommendation costs one word.
+
+Whether it surfaces while planning or during execution, a decision that brings an N2 risk signal,
+or materially changes an approved N2 design (Discovery §8), re-scores the depth: per Discovery §Choosing depth, it goes into the spec, through the N2 review (or the exception Discovery §7 records)
+and the user's approval before implementation. In an existing project the user may approve a
+downgrade, which waives only the N2 review; the spec and affected cards are still updated and approved.
 
 ## Applicable skills
 
@@ -231,7 +256,10 @@ or a requirement created by the LLM without ratification.
 
 Before presenting the plan for approval:
 
-1. Map every requirement to a task and every task to a requirement.
+1. Read coverage from the task cards. Check that each requirement, business rule, invariant,
+   applicable NFR and scenario has an owning task, each NFR's owner names its verification
+   method and expected evidence, and each task traces back to approved scope. Use headings for legacy specs and the
+   ratified request for an authorized no-spec track. Report gaps before approval.
 2. Confirm interfaces/naming between tasks and dependencies.
 3. Confirm overlays and the proof strategy per artifact.
 4. Hunt for placeholders and guessed commands.
@@ -242,7 +270,8 @@ Before presenting the plan for approval:
    missing validation, undefined state/error, missing authorization, and spec↔plan↔task
    contradictions.
 8. Check the Ready (DoR) checklist of **every** task: behavioral tasks have scenarios, each
-   scenario traces to a spec requirement, and no task carries an open decision.
+   scenario traces to the specific requirement or criterion it proves (the ratified request
+   when there is no spec), and no task carries an open decision.
 
 List residual assumptions **new to the plan**, without re-litigating the approved design. Every
 material gap leaves the edge resolved, accepted by the user, or converted into an investigation.
@@ -303,7 +332,7 @@ The decision tree is `pelizzai-continuity` → `references/phase-boundaries.md`.
 ```text
 - Writing the plan before the task branch.
 - Forcing discovery/interview on a clear bounded lane.
-- Planning greenfield without an approved spec or an explicit waiver.
+- Planning greenfield before spec approval and the ratified foundation decisions.
 - Skipping stress and plan approval to start implementing.
 - Duplicating in the plan all the code execution should write.
 - Omitting a detectable frontend/security overlay.

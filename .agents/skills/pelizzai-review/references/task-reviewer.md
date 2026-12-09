@@ -61,6 +61,12 @@ Read that code against the contract above, line by line, before you read the aut
 - Scope creep (a first-class finding category): behavior in the diff that was not asked for?
 - Line-level traceability (mechanical criterion): does every changed line trace directly to a
   requirement of the request? A line with no trace is a finding, not a detail.
+- List each covered scenario ID (or its title whenever no ID exists), qualified with its spec
+  path or record name (with no spec, the ratified request), beside the test or artifact
+  the plan or briefing names for it (for a legacy plan, the briefing's pointer counts). Mark a scenario with no named proof in the verdict; whether the proof
+  holds is confirmed in Verdict 2.
+- NFRs: for each NFR the card covers, does the task text name a verification method and expected
+  evidence? (Whether it ran is checked in Verdict 2.)
 - Scenarios: for each Given/When/Then scenario in the task text, is there the artifact its
   strategy demands (Definition of Done item 1 in `pelizzai-execute` → `references/task-cycle.md`
   §3)? A TDD/regression scenario needs a test named or structured after it, new in the diff or an
@@ -117,7 +123,8 @@ Then check the task's **Definition of Done** (owner: `pelizzai-execute` → `ref
   static scenario, the proof the plan recorded. Confirming a scenario test is the "run the check
   yourself" of the paragraph above: a run scoped to the task's tests (the whole suite only under the
   bounds in task-cycle §3), never a repeat beyond that confirmation. A task with no
-  scenarios skips this item;
+  scenario of its own or in its Coverage skips this item;
+- each NFR the card covers was verified by its named method, with the expected evidence;
 - the project's CI static checks (lint, format, typecheck — whichever the project's CI runs) pass
   on the files the task touched — run them and paste output + exit code;
 - the diff adds no TODO, debug output, or dead code.
@@ -162,7 +169,7 @@ DO NOT: accept a claim without running the check (for tests, without checking th
     did not read; skip either verdict; dodge the verdict.
 ````
 
-**Placeholders:** `{FULL_TASK_TEXT}` (pasted from the plan, with its scenarios and the Global Constraints) ·
+**Placeholders:** `{FULL_TASK_TEXT}` (the executor's expanded task contract, including the acceptance text, scenarios and Global Constraints) ·
 `{DOMAIN_SKILLS}` (operational points of the area's skills, or `none`) · `{VERIFICATION_STANDARD}`
 (the applicable acceptance criteria of `pelizzai/data/verification-standard.md`, or
 `none — source mode`) · `{LENSES}` (lens files by signal, or `none — no signal`) · `{FIX_DELTA}` (re-review only) · `{IMPLEMENTER_REPORT}` (the author's claims — placed after the spec rubric

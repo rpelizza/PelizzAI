@@ -86,6 +86,15 @@ version-driven = the version of an item in this baseline changed in the manifest
 adoption-driven = there is a new top-level entry in the manifests, absent from this baseline AND
 from the `pelizzai/domain-skills.md` catalog → proposal to CREATE a skill for the new stack._
 
+## Ratified stack versions
+
+_Versions the user ratified because no lockfile pins them (`pelizzai-skill-lab`'s version rule).
+Not part of the Stack baseline: listing a stack here does not mark it adopted._
+
+| Technology     | Version | Ratified on | Supersedes |
+| -------------- | ------- | ----------- | ---------- |
+| `<e.g.: Postgres>` | `<16>` | `YYYY-MM-DD` | `<none / earlier source>` |
+
 ## Available MCPs (optional)
 
 - `<e.g.: context7 — current documentation for libs/frameworks>`

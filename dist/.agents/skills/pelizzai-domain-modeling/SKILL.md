@@ -25,10 +25,8 @@ the task branch must already exist before documentation is edited.
 ADR/rejection recording follows the gate, never reflex:
 
 - **Decision already ratified at a design/plan gate**, inside an authorized write flow (task
-  branch open): RECORD the ADR automatically when the three criteria of §3 hold, and
-  announce it in one line, in the conversation's language: that ADR-000N `<title>` was recorded and
-  the user may ask to adjust or remove it (the `ADR-000N` identifier stays verbatim). The harness is
-  only recording a decision the user already made; it decides nothing new.
+  branch open): record the ADR under §3 and tell the user its ID and title in the conversation's
+  language. The user can adjust it. Keep its ID stable.
 - **Emergent architectural decision** — arising during execution, in a lane without a design gate, or
   in a debugging root cause: do not record it silently. Present it to the user at the
   validation/completion edge (which is already a gate) before writing the ADR.
@@ -72,15 +70,18 @@ new terms if the current vocabulary is already precise.
 ### 3. Update the smallest durable artifact
 
 - Glossary: definition, context, and the necessary distinction; no implementation details.
-- ADR: when the decision is hard to reverse, surprising without context, **and** the product of a
-  real trade-off (all three together). Use `templates/adr.md` — a numbered file (ADR-000N) with
+- ADR: record the ratified greenfield foundation decisions from Discovery §9. Elsewhere use
+  an ADR when the decision is hard to reverse, surprising without context, **and** the product
+  of a real trade-off (all three together). Use [the ADR template](templates/adr.md) with
   context, decision, rejected alternatives, and consequences, no frontmatter. In a consumer, write
   it in `pelizzai/adr/`; in source mode, record it in the execution record/native design artifact
   and **offer** to materialize it as a file at the repo's native ADR path when the user wants
   durability (default: keep it in the record), without creating `pelizzai/`.
 - Out-of-scope: durable rejection only; deferral/momentary capacity is not rejection.
 
-One concept updates the existing record; do not create a file per conversation. Something already
+One concept updates the existing record; do not create a file per conversation. An accepted ADR's
+decision is never edited in place: a changed decision is a new ADR that supersedes it, and the old ADR's
+`Status` becomes `superseded by <new ID>` (its decision text stays as recorded). Something already
 implemented does not become out-of-scope. A vocabulary change must propagate to the in-scope
 artifacts or leave an explicit migration — do not silently rename half the system.
 
@@ -95,8 +96,9 @@ Record in the plan/briefing the terms and invariants the implementation/review m
 propagates the invariants; `pelizzai-module-design` translates the boundaries into modules; useful
 reasoning is Constraint Satisfaction + Assumption Tracking.
 
-ADR recording points (all filtered by the triple criterion, all the coordinator's action):
-`pelizzai-discovery` when saving the spec of a ratified design (auto + one-line announcement);
+ADR recording points (the coordinator applies §3):
+`pelizzai-discovery` when saving the spec of a ratified design, and for the greenfield
+foundation ADRs recorded at Discovery §9 after spec approval (auto + one-line announcement);
 `pelizzai-execute` when consolidating a durable architectural decision — already ratified at
 the design gate (auto, pre-seal) or emergent (presents it to the user before writing);
 `pelizzai-diagnose` on a durable root cause (emergent → presents); `pelizzai-architecture`
@@ -105,8 +107,8 @@ only **offers**, being read-only.
 ## Red flags
 
 ```text
-- Creating `pelizzai/context.md` or an ADR in the source repo.
-- An ADR for an easy/reversible decision or one without a trade-off.
+- Creating consumer runtime files in the source repo.
+- An ADR for a routine choice outside the greenfield foundation.
 - Recording a rejection/ADR during read-only without authorization.
 - Using DDD as cosmetic renaming.
 - Duplicating the entire spec in the glossary.

@@ -59,7 +59,7 @@ text when the rule is edited:
 | Marker | Use for | Target |
 | --- | --- | --- |
 | `source: <path>#<symbol>` | a behavior the code or a test establishes | the file and the function, type or test name that proves it |
-| `docs: <lib>@<version>` | a fact about an external stack | the library's documentation at the version pinned in the lockfile |
+| `docs: <lib>@<version>` | a fact about an external stack | the library's documentation at the version the skill-lab version rule gives (lockfile pin, else the ratified version) |
 | `decision: <ADR/plan/task ref>` | something the user decided | the ADR, plan or task record where the decision was ratified |
 
 Why a marker next to the rule rather than a list at the end: an assertion that has no address
@@ -92,7 +92,7 @@ with a marker (§4); a fact with no locatable source is not written — ask the 
 | Design system | the components and tokens the interface must use | `source:` or `docs:` |
 | Incident history and learnings | why a rule exists, and what happened without it | the incident link, beside the rule's own marker |
 | ADRs and recorded decisions | what the user ratified | `decision:` |
-| External stack | the pinned version's documented behavior | `docs:` |
+| External stack | the documented behavior of the version the version rule gives | `docs:` |
 
 ## 7. From code to rule, and from decision to code
 

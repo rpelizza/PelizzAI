@@ -68,7 +68,7 @@ Four anchor questions:
 
 ### 2. Research
 
-Check the available MCPs. If useful (consulting docs, finding similar skills, checking best practices), research in parallel with `pelizzai-team`, delegate to a single subagent with `pelizzai-subagents`, or do it inline. **Prefer the `context7` MCP** to ground in the real documentation of the version pinned in the lockfile; without it, use current official documentation and state the limitation. Bring ready context to reduce the user's load.
+Check the available MCPs. If useful (consulting docs, finding similar skills, checking best practices), research in parallel with `pelizzai-team`, delegate to a single subagent with `pelizzai-subagents`, or do it inline. **Prefer the `context7` MCP** to ground in the real documentation of the version `SKILL.md`'s version rule gives (the lockfile pin first); without it, use current official documentation and state the limitation. Bring ready context to reduce the user's load.
 
 ## Skill TDD (RED-GREEN-REFACTOR)
 
@@ -136,7 +136,7 @@ Code and tests are **evidence** of behavior: they are what executes. Comments, i
 and commit messages are **clues** — unverified human assertions that age and that no gate ever
 re-validates. A clue may point the way, but the assertion that lands in a skill is confirmed
 against code, tests, an ADR, or the referenced discussion itself — and, for an external stack,
-against the pinned version's documentation (context7 or current official docs), which plays the
+against the documentation of the version the version rule gives (context7 or current official docs), which plays the
 code's role there: a comment attributing a
 decision to an issue is confirmed by READING the issue, not by trusting the comment (the field
 case: the issue said the opposite, and the skill propagated the comment's error toward every

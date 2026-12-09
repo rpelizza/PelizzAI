@@ -40,7 +40,14 @@ it is not a vague pause:
    mode: one question at a time, with real options and the recommended one (one-line why).
 4. The ratified decision is recorded in the plan (`## Technical decisions in this plan`, origin:
    execution interview; the gap leaves `## Exposed material gaps` as resolved) and the workstream
-   resumes where it stopped, with the briefing updated.
+   resumes where it stopped, with the briefing updated. If the decision brings an N2 risk signal
+   (Discovery §Choosing depth) or materially changes an approved N2 design (Discovery §8), the
+   work does not resume yet: write the decision into the spec
+   (create it if none exists), run Discovery §7 on that text (N2 review, or the exception §7
+   records) and the user's approval, then return to Plan to update and approve the affected task
+   cards. In an existing project the user may approve a downgrade, which waives only the N2
+   review: the spec and the affected task cards are still updated and approved. Greenfield is
+   always N2.
 ```
 
 **A DOMAIN SKILL gap is a different thing and follows a different path:** the member flags it
@@ -76,6 +83,10 @@ Each task's briefing includes:
   the gates each one requires. Propagate them to the implementer **and reviewers**; naming them is
   not enough.
 - The necessary conventions and contracts (paths, interfaces, decisions already made).
+- Give the task card verbatim to the executor and the task reviewer: paste it, or hand over the
+  `task-brief` file that holds it unchanged. For a legacy plan whose
+  task cites spec sections without the text, paste the cited text into both briefs. Keep each
+  scenario ID (or its title when no ID exists), qualified with its spec path or record name (with no spec, the ratified request), on its proof (test name/comment, or a pointer to an existing test or static artifact).
 - The **Active rules** of `pelizzai/data/learnings.md`, PASTED (the short section; never the
   Incident log). They are what this project already paid to learn, and the member has no other way
   to reach them — a rule the coordinator read but did not paste never reaches the code. Empty
@@ -89,7 +100,8 @@ Each task's briefing includes:
   says which case applies. For external APIs, ground it in Context7
   for the observed version; current official documentation is the fallback, never memory.
 - For a behavioral task, its Given/When/Then scenarios (they ride in the task text) as the source
-  of the RED tests under TDD/regression (otherwise the strategy's proof, DoD item 1), and the Definition of Done (§3) pasted — so the member works to the bar the
+  of the RED tests under TDD/regression (otherwise the strategy's proof, DoD item 1). For every task, behavioral or not, the
+  Definition of Done (§3) pasted — so the member works to the bar the
   reviewer applies, including running the project's CI static checks on the files the task
   touched and reporting each command with its exit code.
 - Reasoning: when the task involves uncertainty, a decision, or a diagnosis, the suggested
@@ -228,34 +240,35 @@ the code or the rule is right, that is a decision gap: ask the user (`pelizzai-i
 2. Approved → run the independent fact check on the edited blocks (`pelizzai-skill-lab` →
    `references/domain-skill-maintenance.md` "Lifecycle"), dispatched with the task reviewer's
    model and effort from the `role-models` map (§8). The approved, checked skill edit travels in
-   the task's commit, with the catalog entry and the ledger row (consumer; source mode: the native
-   execution record).
+   the task's commit, with the catalog entry and, when maintenance is armed, the ledger row
+   (consumer; source mode: the native execution record).
 3. Declined → the task's code or the skill stays as the user decides, and the divergence is
-   recorded under `## Pending divergences` in the ledger (consumer; source mode: the native
-   execution record).
+   recorded under `## Pending divergences` in the ledger (consumer with maintenance armed;
+   otherwise, and in source mode, in the task record).
 ```
 
 If instead the diff is wrong and the rule holds, it is an ordinary review finding to fix.
 
 ### Definition of Done (per task)
 
-A task is done when all four hold. The reviewer checks items 1–3; item 4 is its own two verdicts.
+A task is done when all five hold. The reviewer checks items 1–4; item 5 is its own two verdicts.
 A missing item makes Verdict 2 `No` or `With fixes` — otherwise "done" is the author's feeling,
 not something a second reader can verify.
 
 ```text
-1. Scenarios: every Given/When/Then scenario of the task has the proof its strategy in §2 demands,
+1. Scenarios: every Given/When/Then scenario of the task, or cited in its Coverage, has the proof its strategy in §2 demands,
    and that proof passes. A scenario under TDD/regression has a test whose RED was observed with a
    `kills:` line (the record `pelizzai-tdd` §1 defines) and which is now green. A visual or static
    scenario uses the proof its §2 row demands (minimum evidence: `pelizzai-verify` → Proof by effect), as recorded in the plan: a RED is not
-   fabricated for CSS or docs. A task without scenarios (config, docs, style) skips this item and
-   keeps the evidence its row in §2 demands.
+   fabricated for CSS or docs. A task with no scenario of its own or in its Coverage (config, docs,
+   style) skips this item and keeps the evidence its row in §2 demands.
 2. Static checks: the project's own CI static checks — lint, format, typecheck, whichever the CI
    actually runs — pass on the files the task touched. Discover them from the project's CI config,
    `pelizzai/profile.md`, or `pelizzai/data/verification-standard.md`; in source mode, from the
    repo's real scripts. A check the CI does not run is not invented here.
-3. Cleanliness: no new TODO, debug output, or dead code in the diff.
-4. Review: the task review returned both verdicts approved.
+3. NFRs: each NFR the card covers was verified by its named method, with the evidence recorded.
+4. Cleanliness: no new TODO, debug output, or dead code in the diff.
+5. Review: the task review returned both verdicts approved.
 ```
 
 Pipeline anti-corruption (full rules in `pelizzai-review`): do not instruct the reviewer on what NOT to flag nor pre-classify severity; a finding caused by the plan itself goes up to the human; Minors accumulate in a ledger triaged at the final review; the final review's findings are fixed by ONE single fixer.

@@ -26,7 +26,8 @@ Copy to `pelizzai/plans/YYYY-MM-DD-<topic>.md` and replace every bracketed text 
 **Approvals** (one line each; a marker without an explicit user answer stays `pending`):
 
 - Discovery: [ratified on YYYY-MM-DD | waived on YYYY-MM-DD | not applicable]
-- Spec: [`path` approved on YYYY-MM-DD | explicit waiver on YYYY-MM-DD | not applicable]
+- Spec: [`path` at revision <SHA | native record entry | `none` — current text re-approved per Plan preconditions; N2 gap acceptance, if any, on its own line> approved on YYYY-MM-DD | explicit waiver on YYYY-MM-DD | not applicable]
+- Foundation ADRs (greenfield, Discovery §9): [ADR IDs — ratified on YYYY-MM-DD | not applicable]
 - Domain skills: [chosen set, or `none` — ratified on YYYY-MM-DD]
 - Plan: [draft | approved on YYYY-MM-DD]
 
@@ -61,6 +62,15 @@ The post-plan setup gate presents this list: the already-ratified ones (spec/des
 ````markdown
 ### Task N: [vertical outcome]
 
+**Coverage:** T-N — [each ID covered, qualified with its spec path or native record, and its
+acceptance text, e.g. `spec-a.md` REQ-1, SC-2]. Include enough of each source criterion to execute this card on its own.
+Keep N stable across edits and never reuse a retired task number. For a legacy spec, cite its
+heading and acceptance text. With an authorized waiver or no spec, cite the ratified request.
+
+**Executor context and dependencies:** [only what the executor cannot infer from this card, such
+as a prior task whose result it relies on or a constraint it must respect; interface contracts
+go under Interfaces; `none` for an independent task].
+
 **Out of scope:** [files, behaviors, or decisions this task must NOT change; `none` only when the task truly has no boundary to state]
 
 **Files:**
@@ -82,7 +92,7 @@ _If self-contained, write `none`._
 
 **Scenarios (Given/When/Then)** — for a task that changes observable behavior; any other task writes `not applicable — [its strategy]`. Each scenario becomes one RED test (under TDD/regression; otherwise the strategy's proof, `task-cycle.md` Definition of Done item 1) and one line of the reviewer's checklist (rule in `pelizzai-plan`):
 
-- Scenario: [one observable behavior, one line]
+- Scenario: [spec path or record name + SC ID when present, or the ratified request when there is no spec; the requirement it proves] [one observable behavior, one line]
   - Given [starting state]
   - When [action or event]
   - Then [observable result]
@@ -91,9 +101,9 @@ _If self-contained, write `none`._
 
 - Predominant effect: [behavior | refactoring | config/IaC/migration | visual UI | documentation]
 - Implementation: [TDD red→green | characterization on green | validate/plan/dry-run | pelizzai-interface + visual QA | static check]
-- Oracle: [what proves the result]
+- Oracle: [for each covered scenario and NFR, name its test, measurement or other proof and expected result]
 - Command(s): `[complete canonical commands; the strategy's proof command scoped to this task's paths]`
-- Expected evidence: [exit code, delta, visual state, or exact output]
+- Expected evidence / Done when: [exit code, delta, visual state, or exact output; for a TDD or regression task, name the wrong implementation the test rejects]
 - Rollback: [when applicable; otherwise, `not applicable`]
 - Review depth: [which checks the task reviewer should actually run] — [justification by risk/surface]
 
@@ -101,6 +111,8 @@ _If self-contained, write `none`._
 
 ```text
 [ ] objective and out of scope
+[ ] coverage and acceptance text present
+[ ] each covered NFR has a verification method and expected evidence
 [ ] files and interfaces
 [ ] scenarios (behavioral task) or `not applicable`
 [ ] the strategy's proof command scoped to the touched paths (a general command when there is no per-file selection; `not applicable — <static check>` allowed)

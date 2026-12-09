@@ -6,6 +6,9 @@ proposal. An edit explicitly requested by the user skips the cadence proposal bu
 skip the anti-overwrite lock — reading the current skill, changing only what is needed, and
 showing the diff before the change becomes final (see the Lifecycle) applies in both cases.
 
+Every ledger write below assumes maintenance is armed; without it, follow `SKILL.md`'s ledger
+rule (skip the write, except a retirement or a declined divergence, which go to the task record).
+
 ## The three maintenance axes
 
 Two axes **update** skills that already exist; one axis **creates** the first skill for a newly adopted stack.
@@ -14,7 +17,7 @@ Two axes **update** skills that already exist; one axis **creates** the first sk
 | ------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | **Version-driven**  | The major version of a Stack baseline item changed in the manifests   | Re-read the current version's docs (`context7`) and **update** the existing skill (refresh) |
 | **Rework-driven**   | The same fix was made by hand several times in git history            | The repeated pattern becomes a **rule** inside the existing skill |
-| **Adoption-driven** | The task adopted a significant dependency/service NOT YET covered by a catalog skill (new top-level in the manifests/lockfiles, absent from the Stack baseline in `pelizzai/profile.md` AND from the catalog) | **PROPOSE CREATING** the first skill for that stack, grounded in context7 or current official documentation for the pinned version — not just updating |
+| **Adoption-driven** | The task adopted a significant dependency/service NOT YET covered by a catalog skill (new top-level in the manifests/lockfiles, absent from the Stack baseline in `pelizzai/profile.md` AND from the catalog) | **PROPOSE CREATING** the first skill for that stack, grounded in context7 or current official documentation for the version the version rule gives — not just updating |
 
 Detection is automatic within an authorized task; adoption follows the project's recorded
 maintenance authorization. Without that authorization, the harness proposes and the user decides.
@@ -86,7 +89,7 @@ Missing territory, invalid SHA or missing ledger row → `unknown`, never `clear
 
 For a due skill, record three verdicts (`clear`, `drifted`, `unknown`) with evidence:
 code (paths/contracts still exist), use (the skill actually reached work in its territory),
-and source (claims still hold for pinned versions). Absence of a skill name in history is not
+and source (claims still hold for the versions the version rule gives). Absence of a skill name in history is not
 proof of non-use when the execution trace is missing. Read only relevant history returned by
 `scripts/project-memory.mjs --query`; archived failures remain eligible evidence.
 
@@ -111,7 +114,7 @@ changed skills, reviewed SHA and rollback. Never silently edit core `pelizzai-*`
 ### Version-driven (refresh)
 
 ```text
-1. Detect the drift: compare the current versions (manifests, lockfiles) against the ones recorded in the ledger/skill and against the **Stack baseline** in `pelizzai/profile.md` (written at bootstrap by `pelizzai-onboard`).
+1. Detect the drift: compare the current versions (manifests, lockfiles) against the ones recorded in the ledger/skill and against the **Stack baseline** in `pelizzai/profile.md` (written at bootstrap by `pelizzai-onboard`). With no lockfile pin, a manifest that moves past the ratified version leaves the version unresolved: ask the user to ratify the new one (`SKILL.md`'s version rule, step 3) before step 2.
 2. Re-read the current version's docs via `context7` (without it, current official documentation — never memory).
 3. Update the affected skill in refresh mode (see "Refresh never overwrites blindly").
 4. Record in the ledger (axis = version-driven, new commit/ref, date).
@@ -129,13 +132,13 @@ Version-driven and rework-driven only **update** what already exists. Adoption-d
    auth, payments, queue/sensitive infra). A trivial utility does not become a skill — the filter
    here is real leverage, not scarcity.
 3. At the task's CLOSEOUT (read-only nudge from `pelizzai-finish`), present ONE grouped
-   proposal — never a per-task gate (the quoted shape below is REFERENCE content: emit it in the conversation's language, identifiers verbatim): "The task adopted <lib@lockfile version>, with no domain
+   proposal — never a per-task gate (the quoted shape below is REFERENCE content: emit it in the conversation's language, identifiers verbatim): "The task adopted <lib@version from the version rule, or "version unresolved">, with no domain
    skill covering it. Create one now, grounded in context7 or current official documentation?
    [create · defer · don't create]". Recommended: "create" for high-leverage libs; "defer" for a
    utility.
 4. Only after a "yes": create ONE skill (a mini bootstrap-write of one skill) reusing the
-   authoring engine, grounded in context7 or current official documentation for the pinned
-   version — with no current docs available, defer (never invent from memory). Catalog it and
+   authoring engine, grounded in context7 or current official documentation for the version
+   the version rule gives — with no current docs available, defer (never invent from memory). Catalog it and
    record it in the ledger with axis = adoption-driven.
 ```
 
