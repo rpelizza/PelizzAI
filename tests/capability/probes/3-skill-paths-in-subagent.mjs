@@ -60,6 +60,7 @@ async function once(runner, label, prompt) {
       lateListingInMain: lateListing(readText(main)),
       lateListingInSubagent: lateListing(readText(sub)),
       markerInMainTranscript: readText(main).includes(marker),
+      subagentTranscriptRead: readText(sub).trim().length > 0,
       markerInSubagentTranscript: readText(sub).includes(marker),
       // Loads the model asked for (a Skill call or a Read of SKILL.md), per side:
       // they put the body in the transcript without proving `paths` did.
@@ -99,7 +100,9 @@ export default async function probe(runner) {
   const subListed = inSub.observed.lateListingInSubagent;
   // A negative counts only when the scenario ran: the subagent touched the
   // file, and the control showed activation in the main session.
-  const exercised = inSub.observed.readBy.includes("subagent") && controlLoaded;
+  // Missing evidence is not negative evidence: the subagent transcript must
+  // have been copied and read.
+  const exercised = inSub.observed.readBy.includes("subagent") && controlLoaded && inSub.observed.subagentTranscriptRead;
   const verdict = subLoaded ? "works" : subListed ? "partial" : exercised ? "does not work" : "inconclusive — scenario not exercised";
   return {
     probe: 3,

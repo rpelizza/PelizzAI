@@ -36,7 +36,6 @@ function summary(run, heading) {
   return {
     auth,
     resultSubtype: run.result.subtype || null,
-    error: run.result.is_error ? String(run.result.result || run.result.subtype || "").slice(0, 120) : null,
     skills: Array.isArray(init.skills) ? init.skills.length : null,
     plugins: Array.isArray(init.plugins) ? init.plugins.length : null,
     mcpServers: Array.isArray(init.mcp_servers) ? init.mcp_servers.length : null,

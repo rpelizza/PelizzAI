@@ -61,12 +61,11 @@ export default async function probe(runner) {
     observed: { scenarios, rows, backgroundAgentIds: [...background], resultModels: Object.keys(run.result.modelUsage || {}), cost: run.cost },
     // "works" only when the subagent's own events carry the model; a model
     // reported back to the parent's tool event alone is "partial".
-    verdict:
-      withModel.length === 0
+    verdict: !bothTied
+      ? "inconclusive — events not tied to both launches"
+      : withModel.length === 0
         ? "does not work"
-        : !bothTied
-          ? "inconclusive — events not tied to both launches"
-          : withModel.some((r) => r.who !== "main")
+        : withModel.some((r) => r.who !== "main")
             ? "works"
             : "partial",
     evidence: [run.stream],

@@ -189,16 +189,28 @@ function writeEvidence(file, data) {
   fs.writeFileSync(file, data);
 }
 
+// The whole tree goes: on POSIX the child leads its own process group.
 function killTree(child) {
   if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true });
-  else child.kill("SIGKILL");
+  else {
+    try {
+      process.kill(-child.pid, "SIGKILL");
+    } catch {
+      child.kill("SIGKILL");
+    }
+  }
 }
 
 export function createRunner({ evidence: given, cap }) {
   fs.mkdirSync(given, { recursive: true });
   const evidence = assertEvidenceOutsideGit(given);
   const release = lockEvidence(evidence);
+  // The ledger accumulates across runs at the root; each run writes its
+  // artifacts to its own folder, named in every ledger line.
   const ledger = path.join(evidence, "ledger.jsonl");
+  const runId = new Date().toISOString().replace(/[:.]/g, "-");
+  const dir = path.join(evidence, runId);
+  fs.mkdirSync(dir);
   const claude = resolveClaude();
   const spent = () =>
     fs.existsSync(ledger)
@@ -229,7 +241,13 @@ export function createRunner({ evidence: given, cap }) {
     if (turns) full.push("--input-format", "stream-json");
     full.push(...args);
     const command = `claude ${full.join(" ")}`;
-    const child = spawn(claude, full, { cwd: project.root, env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    const child = spawn(claude, full, {
+      cwd: project.root,
+      env,
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
+      detached: process.platform !== "win32",
+    });
     let spawnError = null;
     child.on("error", (err) => (spawnError = err));
     child.stdin.on("error", () => {});
@@ -265,9 +283,12 @@ export function createRunner({ evidence: given, cap }) {
     child.stderr.on("data", (c) => (stderr += c));
     let timedOut = false;
     const code = await new Promise((resolve) => {
+      // A descendant holding a pipe open can delay "close": after the kill,
+      // give it a short grace period of its own and move on.
       const timer = setTimeout(() => {
         timedOut = true;
         killTree(child);
+        setTimeout(() => resolve(null), 10000).unref();
       }, timeoutMs);
       child.on("close", (c) => {
         clearTimeout(timer);
@@ -288,15 +309,19 @@ export function createRunner({ evidence: given, cap }) {
     const expected = turns ? turns.length : 1;
     const incomplete = timedOut || results.length < expected;
     const observed = callCost(results);
-    const estimated = incomplete || (results.length > 0 && !results.some(hasDelta));
-    const cost = incomplete ? Math.max(observed, budget) : observed;
+    // Mixed results (some without the delta) leave turns uncounted: charge at
+    // least the last cumulative total and mark the cost as an estimate.
+    const mixed = results.some(hasDelta) && !results.every(hasDelta);
+    const estimated = incomplete || mixed || (results.length > 0 && !results.some(hasDelta));
+    const lastTotal = results.length ? results[results.length - 1].total_cost_usd || 0 : 0;
+    const cost = incomplete ? Math.max(observed, budget) : mixed ? Math.max(observed, lastTotal) : observed;
     refuseLink(ledger);
-    fs.appendFileSync(ledger, JSON.stringify({ probe: label, cost, observed, estimated, timedOut, exit: code }) + "\n");
+    fs.appendFileSync(ledger, JSON.stringify({ run: runId, probe: label, cost, observed, estimated, timedOut, exit: code }) + "\n");
     // `redact` keeps strings the probe compares in memory out of the files.
     const scrub = (text) => redact.reduce((t, s) => (s ? t.split(s).join("<redacted>") : t), text);
-    const stream = path.join(evidence, `${label}.stream.jsonl`);
+    const stream = path.join(dir, `${label}.stream.jsonl`);
     writeEvidence(stream, scrub(lines.join("\n") + "\n"));
-    if (stderr) writeEvidence(path.join(evidence, `${label}.stderr.txt`), scrub(stderr));
+    if (stderr) writeEvidence(path.join(dir, `${label}.stderr.txt`), scrub(stderr));
     if (incomplete) {
       const why = timedOut ? "timed out" : `${results.length} of ${expected} result events`;
       throw new Error(`${label}: ${why} (exit ${code}); see ${stream}`);
@@ -305,7 +330,7 @@ export function createRunner({ evidence: given, cap }) {
     return { label, command, exit: code, events, results, result: last, cost, sessionId: last.session_id, stream };
   }
 
-  return { call, spent, evidence, release };
+  return { call, spent, evidence: dir, release };
 }
 
 export function copyEvidence(runner, label, file) {
