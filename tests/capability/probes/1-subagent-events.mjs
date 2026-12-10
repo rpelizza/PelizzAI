@@ -39,7 +39,7 @@ export default async function probe(runner) {
     command: run.command,
     observed,
     // No Agent/Task call: the hooks were never exercised.
-    verdict: works ? "works" : partial ? "partial" : subTool ? "does not work" : "inconclusive — no subagent call",
+    verdict: works ? "works" : partial ? "partial" : !subTool ? "inconclusive — no subagent call" : observed.resultError || run.exit !== 0 ? "inconclusive — the run ended in an error" : "does not work",
     evidence: [run.stream, copied].filter(Boolean),
   };
 }

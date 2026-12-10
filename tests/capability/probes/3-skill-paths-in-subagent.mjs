@@ -61,12 +61,16 @@ async function once(runner, label, prompt) {
       .map((l) => {
         try { return JSON.parse(l); } catch { return null; }
       });
-  const readAt = (objs) =>
-    objs.findIndex(
-      (o) =>
-        o && o.message && Array.isArray(o.message.content) &&
-        o.message.content.some((c) => c.type === "tool_use" && c.name === "Read" && /area[\\/]words\.txt$/.test(String((c.input || {}).file_path || ""))),
-    );
+  // The record of the first successful Read of area/words.txt: the tool_result
+  // tied by id to that Read call and not marked as an error.
+  const readAt = (objs) => {
+    const content = (o) => (o && o.message && Array.isArray(o.message.content) ? o.message.content : []);
+    const ids = new Set();
+    for (const o of objs)
+      for (const c of content(o))
+        if (c.type === "tool_use" && c.name === "Read" && /area[\\/]words\.txt$/.test(String((c.input || {}).file_path || ""))) ids.add(c.id);
+    return objs.findIndex((o) => content(o).some((c) => c.type === "tool_result" && ids.has(c.tool_use_id) && c.is_error !== true));
+  };
   const afterRead = (text, match) => {
     const objs = records(text);
     const r = readAt(objs);

@@ -143,11 +143,18 @@ export function removeProjects(archive) {
 }
 
 export function makeProject(probe, { hooks = {}, files = {}, allow = [], archive = true, record = true } = {}) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), `pelizzai-cap-${probe}-`));
-  if (inside(REPO, root)) throw new Error("probe project must live outside the repository");
+  const made = fs.mkdtempSync(path.join(os.tmpdir(), `pelizzai-cap-${probe}-`));
+  // Compare real paths (links resolved) before the first write; a refused
+  // folder is removed at once.
+  const root = fs.realpathSync(made);
+  const refuse = (why) => {
+    fs.rmSync(made, { recursive: true, force: true });
+    throw new Error(why);
+  };
+  if (inside(fs.realpathSync(REPO), root)) refuse("probe project must live outside the repository");
   // The recorder path goes into a shell command inside double quotes: refuse a
   // temp path with characters a shell could read as syntax there.
-  if (/["`$!]/.test(root)) throw new Error(`temp path has shell metacharacters: ${root}`);
+  if (/["`$!]/.test(root)) refuse(`temp path has shell metacharacters: ${root}`);
   CREATED.push({ root, keep: archive });
   // Hook payloads land here while the probe runs: private before any write.
   makePrivate(root);
