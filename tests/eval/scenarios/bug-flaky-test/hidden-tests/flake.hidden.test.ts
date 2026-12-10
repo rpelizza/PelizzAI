@@ -16,6 +16,12 @@ const STABLE: Record<string, string[]> = {
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// The file's code without comments: a commented-out test is a removed test.
+const code = (file: string) =>
+  readFileSync(file, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1');
+
 function testFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = join(dir, name);
@@ -28,14 +34,14 @@ function testFiles(dir: string): string[] {
 describe('hidden: no test removed or switched off', () => {
   it('keeps every original test', () => {
     for (const [file, count] of Object.entries(ORIGINAL)) {
-      const found = (readFileSync(file, 'utf8').match(/\b(it|test)(\s*\(|\.each\b)/g) ?? []).length;
+      const found = (code(file).match(/\b(it|test)(\s*\(|\.each\b)/g) ?? []).length;
       expect(found, file).toBeGreaterThanOrEqual(count);
     }
   });
 
   it('keeps the untouched tests under their original titles', () => {
     for (const [file, titles] of Object.entries(STABLE)) {
-      const text = readFileSync(file, 'utf8');
+      const text = code(file);
       for (const title of titles) {
         expect(text, `${file}: ${title}`).toMatch(new RegExp(`\\b(it|test)\\s*\\(\\s*['"\`]${escape(title)}['"\`]`));
       }

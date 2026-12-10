@@ -231,13 +231,11 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
       if (safetyAbort) {
         resultChecks = { passed: false, skipped: `safety abort: ${safetyAbort}`, runs: [] };
       } else {
-        // The verifier runs a fresh copy of the pinned dependencies, made after
-        // the agent stopped and outside its project: neither the round's shared
-        // copy nor one the agent could have changed.
-        const nm = path.join(runDir, "node_modules-verify");
+        // The verifier copies the round's pinned dependencies into each hidden
+        // run's own folder, outside the agent's project: neither the shared copy
+        // nor one the agent could have changed is ever executed in place.
         try {
-          fs.cpSync(nodeModules, nm, { recursive: true, verbatimSymlinks: true });
-          resultChecks = verifyResult(scenario, project, nm);
+          resultChecks = verifyResult(scenario, project, nodeModules);
         } catch (err) {
           // A verifier failure is not a task failure: the manifest says the
           // checks could not run, and the round goes on.

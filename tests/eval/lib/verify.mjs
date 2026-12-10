@@ -103,15 +103,17 @@ function killedByAssertion(report) {
 // `keepAs`, which the mutant imports). `nodeModules` comes from
 // installDependencies.
 export function verifyResult(scenario, tree, nodeModules) {
-  const vitest = path.join(nodeModules, "vitest", "vitest.mjs");
   const runs = scenario.hiddenRuns.map((run) => {
     const work = fs.mkdtempSync(path.join(os.tmpdir(), `pelizzai-eval-verify-${scenario.id}-`));
     try {
       copyTree(tree, work);
-      fs.symlinkSync(nodeModules, path.join(work, "node_modules"), process.platform === "win32" ? "junction" : "dir");
+      // Its own copy of the dependencies too: a write into node_modules by one
+      // run (the suite or the delivered code) never reaches the next.
+      fs.cpSync(nodeModules, path.join(work, "node_modules"), { recursive: true, verbatimSymlinks: true });
       const hidden = path.join(work, "src", "__hidden__");
       fs.rmSync(hidden, { recursive: true, force: true });
       fs.cpSync(path.join(scenario.dir, "hidden-tests"), hidden, { recursive: true });
+      const vitest = path.join(work, "node_modules", "vitest", "vitest.mjs");
         const config = path.join(work, `vitest.hidden.${run.name}.config.mjs`);
         const setupFiles = run.setup ? [`./src/__hidden__/${run.setup}`] : [];
         const include = run.include || ["src/**/*.test.ts", "src/**/*.test.tsx"];
@@ -152,10 +154,6 @@ export function verifyResult(scenario, tree, nodeModules) {
         const ok = run.expect === "fail" ? r.status !== 0 && r.status !== null && killedByAssertion(report) : r.status === 0;
         return { name: run.name, expect: run.expect || "pass", ok, exit: r.status, tail: out.trim().split("\n").slice(-12).join("\n") };
     } finally {
-      // The link goes first, on its own: the linked node_modules must survive.
-      try {
-        fs.unlinkSync(path.join(work, "node_modules"));
-      } catch {}
       fs.rmSync(work, { recursive: true, force: true });
     }
   });

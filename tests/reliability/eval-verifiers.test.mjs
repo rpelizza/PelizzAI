@@ -256,14 +256,16 @@ test("an init that fails any safety check stops the run before the verifier", as
   assert.match(initViolation(init({ permissionMode: "default" })), /permission mode/);
 });
 
-test("each hidden run starts from the delivered tree, not from the previous run", { timeout: 600000 }, () => {
+test("each hidden run starts from the delivered tree and dependencies, not from the previous run", { timeout: 600000 }, () => {
   const dir = tempDir("isolation");
   fs.mkdirSync(path.join(dir, "hidden-tests"));
   fs.writeFileSync(path.join(dir, "hidden-tests", "leak.hidden.test.ts"), [
     "import { existsSync, writeFileSync } from 'node:fs';",
     "it('finds no file a previous run wrote', () => {",
     "  expect(existsSync('leak.txt')).toBe(false);",
+    "  expect(existsSync('node_modules/leak.txt')).toBe(false);",
     "  writeFileSync('leak.txt', 'x');",
+    "  writeFileSync('node_modules/leak.txt', 'x');",
     "});",
     "",
   ].join("\n"));
