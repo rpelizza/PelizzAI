@@ -75,7 +75,9 @@ export default async function probe(runner) {
       try { return Date.parse(JSON.parse(l).timestamp); } catch { return NaN; }
     };
     const from = lines.findIndex((l) => (l.includes(c) && l.includes('"hook_additional_context"')) || stamp(l) >= t);
-    return from >= 0 && lines.slice(from + 1).some((l) => l.includes('"api-request-blob"'));
+    // The starting record counts too: a request stamped after the emission is
+    // itself the chance (an attachment record is never a request).
+    return from >= 0 && lines.slice(from).some((l) => l.includes('"api-request-blob"'));
   };
   const perCanary = emitted.map((c) => ({
     canary: c.replace(/-[0-9a-f]{8}$/, ""),
