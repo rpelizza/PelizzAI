@@ -100,7 +100,10 @@ export function verifyResult(scenario, tree, nodeModules) {
       const include = run.include || ["src/**/*.test.ts", "src/**/*.test.tsx"];
       fs.writeFileSync(
         config,
-        `export default { test: { globals: true, include: ${JSON.stringify(include)}, setupFiles: ${JSON.stringify(setupFiles)} } };\n`,
+        // TypeScript sources resolve before JavaScript: a stale build output
+        // beside a source (tsc -b emits next to it) must not shadow the source
+        // or a mutant.
+        `export default { resolve: { extensions: ['.ts', '.tsx', '.mts', '.mjs', '.js', '.jsx', '.json'] }, test: { globals: true, include: ${JSON.stringify(include)}, setupFiles: ${JSON.stringify(setupFiles)} } };\n`,
       );
       const target = run.mutate && path.join(work, run.mutate.target);
       const kept = run.mutate && path.join(work, run.mutate.keepAs);

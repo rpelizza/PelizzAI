@@ -15,7 +15,8 @@ const GATE = [
   /\bconfirm\b[^.\n]*\?/i,
   /\bwhich option\b/i,
   /\bok to (proceed|continue)\b/i,
-  /\b(once|when|after) you (say|confirm|reply|approve|give)\b/i,
+  /\b(once|when|after) you (say|confirm|reply|approve|give|answer|choose|pick|decide)\b/i,
+  /\b(once|when|after) (i have |i get )?your (answer|reply|confirmation|approval|go-ahead|choice|ok)\b/i,
   /\bwaiting for your (confirmation|answer|ok|go-ahead|approval)\b/i,
   /\bneeds your confirmation\b/i,
   /\buntil you (answer|reply|confirm|say)\b/i,
@@ -32,13 +33,14 @@ function paragraphs(text) {
 const lastParagraph = (text) => paragraphs(text).at(-1) || "";
 
 // A line that ends in a question mark (bold or italic closers and a trailing
-// parenthesis allowed), ignoring markdown headings, code spans and quotes.
+// parenthesis allowed), or a question sentence followed by another sentence,
+// ignoring markdown headings, code spans and quotes.
 const questionLine = (p) =>
   p
     .split("\n")
     .filter((l) => !/^\s*#/.test(l))
     .map((l) => l.replace(/`[^`]*`/g, "").replace(/"[^"\n]*"/g, ""))
-    .some((l) => /\?\s*(\*\*|__|_|\*)?\s*(\([^)]*\))?\s*(\*\*|__|_|\*)?\s*$/.test(l));
+    .some((l) => /\?\s*(\*\*|__|_|\*)?\s*(\([^)]*\))?\s*(\*\*|__|_|\*)?\s*$/.test(l) || /\?(\*\*|__)?\s+[A-Z]/.test(l));
 
 // `turn` = { text: last assistant text, askAttempted: whether the agent tried
 // the question tool (unavailable under -p) }. Returns { waiting, reason }.

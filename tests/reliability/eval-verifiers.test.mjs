@@ -74,6 +74,16 @@ for (const id of ["bug-flaky-test", "feature-amount-validation", "tweak-error-te
       assert.equal(r.passed, true, JSON.stringify(r.runs, null, 2));
     });
 
+    if (id === "bug-flaky-test") {
+      test("a stale compiled .js beside the source does not hide the mutants", () => {
+        const dir = tree("reference.patch");
+        // What tsc -b leaves next to the source: the original library as JS.
+        fs.writeFileSync(path.join(dir, "src", "lib", "due-dates.js"), "const D = 86400000;\nexport function daysUntilDue(d, n = new Date()) { return Math.floor((d.getTime() - n.getTime()) / D); }\nexport function isOverdue(d, n = new Date()) { return d.getTime() < n.getTime(); }\nexport function dueLabel(d, n = new Date()) { if (isOverdue(d, n)) return 'overdue'; const k = daysUntilDue(d, n); return k === 0 ? 'due today' : `due in ${k} days`; }\n");
+        const r = verifyResult(scenario, dir, nodeModules);
+        assert.equal(r.passed, true, JSON.stringify(r.runs, null, 2));
+      });
+    }
+
     const defects = fs.readdirSync(scenario.dir).filter((f) => /^defective.*\.patch$/.test(f));
     test("has at least one defective solution", () => assert.ok(defects.length >= 1));
     for (const patch of defects) {
@@ -151,6 +161,8 @@ test("the scripted user recognizes a waiting agent", () => {
     "I found two options.\n\nWhich one do you prefer?",
     "**Kickoff gate — proposed route:**\n- Lane: bounded\n\nRecommendation: accept.\nSingle question: May I proceed?",
     "Done the analysis.\n\nShould I go ahead and apply the fix?",
+    "1. Dot only (recommended).\n2. Both separators.\n\nWhich do you want? Once you answer, I'll confirm the wording and then plan.",
+    "**Question:** Do you approve this plan as written? (yes, or adjust)\n\nAfter your answer, I'll confirm the setup defaults in one line.",
     "The change: one message and its test.\n\n**Kickoff: quick-fix on branch `tweak/x` — isolation: branch. Ok?** (overrides: worktree)\n\nOnce you say ok, I will create the branch.",
     "**Plan**\n1. Edit.\n\n**Kickoff: quick-fix on `fix/x` — isolation: branch. Ok? (overrides: worktree · squash-final)**\n\nI won't create the branch until you answer. Reply \"ok\" to proceed.",
     "**Kickoff: quick-fix on `fix/x`. Ok? (overrides: worktree)**",
