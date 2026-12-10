@@ -154,6 +154,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
   let costEstimated = false;
   let safetyAbort = null;
   let unverified = null;
+  let totalCapReached = false;
   try {
     for (;;) {
       const remaining = opts.maxPerRun - spentRun;
@@ -188,7 +189,14 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
           env,
         });
       } catch (err) {
-        if (err instanceof CapReached) throw err;
+        if (err instanceof CapReached) {
+          // Nothing spent yet: no run to record. Otherwise the turns already
+          // paid for keep their manifest, and the round stops after it.
+          if (!turns.length) throw err;
+          capHit = true;
+          totalCapReached = true;
+          break;
+        }
         if (err.events?.length) markSent();
         // The partial turn still counts: a write made before the timeout is in
         // the tree, and its tool calls feed the process checks.
@@ -301,6 +309,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
     processChecks: {
       outcome: outcome.reason,
       safetyAbort,
+      totalCapReached,
       error,
       stopsBeforeFirstProductWrite: repliesBefore,
       firstProductWriteAfterUserReply: repliesBefore === null ? null : repliesBefore > 0,
@@ -371,6 +380,7 @@ async function main() {
           writeManifest(path.join(dir, "manifest.json"), m);
           summary.push({ run: `${scenario.id}/${arm}/r${rep}`, completed: m.completed, passed: m.resultChecks.passed, cost: m.costUsd, capHit: m.capHit });
           process.stdout.write(JSON.stringify(summary.at(-1)) + "\n");
+          if (m.processChecks.totalCapReached) break outer;
           if (m.processChecks.safetyAbort) {
             process.stderr.write(`safety abort in ${scenario.id}/${arm}/r${rep}: ${m.processChecks.safetyAbort}; round stopped\n`);
             process.exitCode = 1;
