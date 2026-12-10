@@ -250,7 +250,9 @@ export function cleanEnv(extra = {}) {
 // path, which every write then uses.
 // Git's repository-context variables (GIT_DIR, GIT_WORK_TREE...) would point
 // the guard at another tree; the checks run without any GIT_* variable.
-const GIT_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+// Discovery also crosses filesystem boundaries, so a volume mounted inside a
+// checkout is still seen as part of it.
+const GIT_ENV = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k))), GIT_DISCOVERY_ACROSS_FILESYSTEM: "1" };
 
 function assertEvidenceOutsideGit(evidence) {
   const real = fs.realpathSync(evidence);

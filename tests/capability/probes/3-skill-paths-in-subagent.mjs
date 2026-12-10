@@ -102,6 +102,9 @@ async function once(runner, label, prompt) {
       editedBy: edits.map((l) => (l.payload.agent_id ? "subagent" : "main")),
       lateListingInMain: lateListing(readText(main)),
       lateListingInSubagent: lateListing(readText(sub)),
+      // The subagent transcript itself must show the successful Read; without
+      // it, the missing activation is missing evidence.
+      successfulReadInSubagentTranscript: readAt(records(readText(sub))) >= 0,
       markerInMainTranscript: afterRead(readText(main), autoBody(readText(main))),
       subagentTranscriptRead: readText(sub).trim().length > 0,
       markerInSubagentTranscript: afterRead(readText(sub), autoBody(readText(sub))),
@@ -151,7 +154,7 @@ export default async function probe(runner) {
   // have been copied and read.
   // A call that ended in an error (e.g. the budget right after the Read) may
   // stop before the client injects or lists the skill.
-  const exercised = inSub.observed.readBy.includes("subagent") && controlLoaded && inSub.observed.subagentTranscriptRead && !inSub.observed.runFailed;
+  const exercised = inSub.observed.readBy.includes("subagent") && controlLoaded && inSub.observed.subagentTranscriptRead && inSub.observed.successfulReadInSubagentTranscript && !inSub.observed.runFailed;
   // Every verdict needs the subagent's read of the matching file, the event
   // that should trigger the rule; without it the scenario did not run.
   const subRead = inSub.observed.readBy.includes("subagent");

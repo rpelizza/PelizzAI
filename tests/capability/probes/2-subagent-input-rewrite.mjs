@@ -58,7 +58,8 @@ export default async function probe(runner) {
     : launches > 1
       ? "inconclusive — more than one subagent call"
     : !rewritten
-      ? runFailed ? "inconclusive — the run ended in an error" : "does not work"
+      ? // No emitted rewrite: the acceptance being measured never happened.
+        "inconclusive — the hook did not emit the rewrite"
     : observed.markerInSubagentPrompt
       ? "works"
       : observed.markerInSubagentPrompt === false && !runFailed

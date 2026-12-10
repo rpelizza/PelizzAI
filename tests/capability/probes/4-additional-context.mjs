@@ -54,16 +54,27 @@ export default async function probe(runner) {
   // judged on that side.
   const judgeable = (text) => text.includes('"api-request-blob"');
   const evidenceAvailable = { main: judgeable(main), subagent: judgeable(sub) };
+  // An undelivered canary is untested when Claude Code attached it but sent
+  // no request afterwards (e.g. the run stopped on the budget). With no
+  // attachment at all, Claude Code did not take the context: a negative.
+  const untested = (text, c) => {
+    const lines = text.split("\n");
+    const at = lines.findIndex((l) => l.includes(c) && l.includes('"hook_additional_context"'));
+    return at >= 0 && !lines.slice(at + 1).some((l) => l.includes('"api-request-blob"'));
+  };
   const perCanary = emitted.map((c) => ({
     canary: c.replace(/-[0-9a-f]{8}$/, ""),
     deliveredInMain: delivered(main, c),
     deliveredInSubagent: delivered(sub, c),
+    untestedInMain: !delivered(main, c) && untested(main, c),
+    untestedInSubagent: !delivered(sub, c) && untested(sub, c),
     listedByMain: finalText.includes(c),
     listedBySubagent: subReply.includes(c),
   }));
   // A canary is per event and side, not per tool call. An expected event that
   // never fired fails the probe.
   const reached = perCanary.filter((p) => (p.canary.endsWith("-main") ? p.deliveredInMain : p.deliveredInSubagent));
+  const notTested = perCanary.filter((p) => (p.canary.endsWith("-main") ? p.untestedInMain : p.untestedInSubagent));
   const missing = EXPECTED.filter((e) => !perCanary.some((p) => p.canary === `CTX4-${e}`));
   return {
     probe: 4,
@@ -73,6 +84,8 @@ export default async function probe(runner) {
     verdict:
       !evidenceAvailable.main || !evidenceAvailable.subagent
         ? "inconclusive — a transcript with request records is missing"
+        : notTested.length
+          ? `inconclusive — no request after: ${notTested.map((p) => p.canary).join(", ")}`
         : !missing.length && reached.length === perCanary.length
           ? "works"
           : reached.length
