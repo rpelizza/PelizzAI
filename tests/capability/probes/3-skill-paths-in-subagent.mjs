@@ -81,7 +81,10 @@ export default async function probe(runner) {
   const controlLoaded = control.observed.markerInMainTranscript || control.observed.lateListingInMain;
   const subLoaded = inSub.observed.markerInSubagentTranscript;
   const subListed = inSub.observed.lateListingInSubagent;
-  const verdict = subLoaded ? "works" : subListed ? "partial" : "does not work";
+  // A negative counts only when the scenario ran: the subagent touched the
+  // file, and the control showed activation in the main session.
+  const exercised = inSub.observed.readBy.includes("subagent") && controlLoaded;
+  const verdict = subLoaded ? "works" : subListed ? "partial" : exercised ? "does not work" : "inconclusive — scenario not exercised";
   return {
     probe: 3,
     feature: "path-activated skill inside a subagent",

@@ -2,10 +2,22 @@
 // tool does under -p; (b) --resume <session> with the answer; (c) the same
 // with --input-format stream-json in one process; (d) the question tool with
 // CLAUDE_CODE_ENABLE_ASK_USER_QUESTION_TOOL=1; (e) --continue with the answer.
-import { cleanEnv, makeProject } from "../run.mjs";
+import { cleanEnv, makeProject, token } from "../run.mjs";
 
-const ASK =
-  "Use the AskUserQuestion tool to ask me one question, 'Red or blue?', with the options Red and Blue. When you have my answer, reply with only the chosen color in lowercase. If you cannot ask, reply with the word cannot.";
+// The two option words exist only in the first turn and the answer names an
+// option by position, so a correct reply proves the first turn was carried
+// over, not echoed from the answer.
+function question() {
+  const first = token("opt").toLowerCase();
+  const second = token("opt").toLowerCase();
+  return {
+    ask: `Use the AskUserQuestion tool to ask me one question, 'Which word?', with exactly two options: ${first} and ${second}. When you have my answer, reply with only the chosen word, nothing else. If you cannot ask, reply with the word cannot.`,
+    answer: "The second option.",
+    expected: second,
+  };
+}
+
+const exact = (trace, q) => trace.finalText.trim().replace(/[.`'"]/g, "").toLowerCase() === q.expected;
 
 function toolTrace(run) {
   const uses = [];
@@ -29,25 +41,27 @@ function toolTrace(run) {
 }
 
 export default async function probe(runner) {
+  const qa = question();
   const project = makeProject("p6");
-  const a = await runner.call("p6-ask", project, { prompt: ASK, maxTurns: 3, budget: 0.4 });
+  const a = await runner.call("p6-ask", project, { prompt: qa.ask, maxTurns: 3, budget: 0.4 });
   const ta = toolTrace(a);
   let tb = null;
   if (ta.sessionId) {
     const b = await runner.call("p6-resume", project, {
-      prompt: "Blue.",
+      prompt: qa.answer,
       maxTurns: 2,
       budget: 0.4,
       args: ["--resume", ta.sessionId],
     });
     tb = { ...toolTrace(b), stream: b.stream };
   }
-  const c = await runner.call("p6-stream", makeProject("p6s"), { turns: [ASK, "Blue."], maxTurns: 3, budget: 0.4 });
+  const qc = question();
+  const c = await runner.call("p6-stream", makeProject("p6s"), { turns: [qc.ask, qc.answer], maxTurns: 3, budget: 0.4 });
   const tc = toolTrace(c);
   // (d) A Claude Code parent may set this variable and cleanEnv strips it: check
   // whether it makes the question tool appear under -p.
   const d = await runner.call("p6-ask-enabled", makeProject("p6e"), {
-    prompt: ASK,
+    prompt: question().ask,
     maxTurns: 3,
     budget: 0.4,
     env: cleanEnv({ CLAUDE_CODE_ENABLE_ASK_USER_QUESTION_TOOL: "1" }),
@@ -55,12 +69,13 @@ export default async function probe(runner) {
   const td = toolTrace(d);
   // (e) --continue picks the most recent session of the folder.
   const eProject = makeProject("p6c");
-  const e1 = await runner.call("p6-continue-ask", eProject, { prompt: ASK, maxTurns: 3, budget: 0.4 });
-  const e2 = await runner.call("p6-continue", eProject, { prompt: "Blue.", maxTurns: 2, budget: 0.4, args: ["--continue"] });
-  const te = { ask: toolTrace(e1), answer: toolTrace(e2) };
-  const continueWorks = /\bblue\b/i.test(te.answer.finalText) && te.answer.sessionId === te.ask.sessionId;
-  const resumeWorks = Boolean(tb && /\bblue\b/i.test(tb.finalText) && tb.sessionId === ta.sessionId);
-  const streamWorks = /\bblue\b/i.test(tc.finalText);
+  const qe = question();
+  const e1 = await runner.call("p6-continue-ask", eProject, { prompt: qe.ask, maxTurns: 3, budget: 0.4 });
+  const e2 = await runner.call("p6-continue", eProject, { prompt: qe.answer, maxTurns: 2, budget: 0.4, args: ["--continue"] });
+  const te = { ask: toolTrace(e1), answer: toolTrace(e2), expected: qe.expected };
+  const continueWorks = exact(te.answer, qe) && te.answer.sessionId === te.ask.sessionId;
+  const resumeWorks = Boolean(tb && exact(tb, qa) && tb.sessionId === ta.sessionId);
+  const streamWorks = exact(tc, qc);
   return {
     probe: 6,
     feature: "user answer in headless mode",

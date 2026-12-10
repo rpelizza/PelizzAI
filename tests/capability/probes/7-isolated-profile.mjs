@@ -36,6 +36,8 @@ function summary(run, heading) {
     skills: Array.isArray(init.skills) ? init.skills.length : null,
     plugins: Array.isArray(init.plugins) ? init.plugins.length : null,
     mcpServers: Array.isArray(init.mcp_servers) ? init.mcp_servers.length : null,
+    answered: /^\s*(yes|no)\b/i.test(text),
+    saysNo: /^\s*no\b/i.test(text),
     claimsGlobalClaudeMd: /^\s*yes/i.test(text),
     quotedHeadingMatchesFile: Boolean(heading && text.includes(heading)),
     cost: run.cost,
@@ -75,18 +77,22 @@ export default async function probe(runner) {
       feature: "isolated profile that keeps the login on Windows",
       command: runs.map((x) => x.command).join(" | "),
       observed: { globalClaudeMdPresent: false, variants },
-      verdict: "partial",
-      note: "no user-level CLAUDE.md on this machine: only the login column is meaningful",
+      verdict: "inconclusive — no user-level CLAUDE.md on this machine",
+      note: "only the login column is meaningful",
       evidence: runs.map((x) => x.stream),
     };
   }
-  const isolatedWithAuth = Object.values(variants).filter((v) => v.authOk && !v.quotedHeadingMatchesFile && !v.claimsGlobalClaudeMd);
+  // Isolation needs a positive answer: login kept, an explicit "no", and no
+  // quoted heading. The default launch is the control: if it does not
+  // recognize the heading, the question cannot tell anything apart.
+  const controlOk = variants.default.quotedHeadingMatchesFile;
+  const isolatedWithAuth = Object.values(variants).filter((v) => v.authOk && v.answered && v.saysNo && !v.quotedHeadingMatchesFile);
   return {
     probe: 7,
     feature: "isolated profile that keeps the login on Windows",
     command: runs.map((x) => x.command).join(" | "),
     observed: { globalClaudeMdPresent: true, variants, notChecked: "isolation of the user's own skills and plugins" },
-    verdict: isolatedWithAuth.length ? "works" : Object.values(variants).some((v) => v.authOk && !v.quotedHeadingMatchesFile) ? "partial" : "does not work",
+    verdict: !controlOk ? "inconclusive — the default launch did not recognize the global CLAUDE.md" : isolatedWithAuth.length ? "works" : "does not work",
     evidence: runs.map((x) => x.stream),
   };
 }

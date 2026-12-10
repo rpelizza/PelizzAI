@@ -131,12 +131,29 @@ export function cleanEnv(extra = {}) {
   return { ...env, ...extra };
 }
 
-// The evidence names the user's plugins, skills and home paths: inside the
-// repository it is accepted only when Git ignores it.
+// The evidence names the user's plugins, skills and home paths. Its real path
+// (links resolved) must be outside the repository, or a folder Git ignores as
+// a whole, so every file written into it is ignored too.
 function assertEvidenceOutsideGit(evidence) {
-  if (!inside(REPO, evidence)) return;
-  const probe = spawnSync("git", ["check-ignore", "-q", path.join(evidence, "ledger.jsonl")], { cwd: REPO });
-  if (probe.status !== 0) throw new Error("--evidence is inside the repository and not ignored by Git");
+  const real = fs.realpathSync(evidence);
+  if (!inside(fs.realpathSync(REPO), real)) return;
+  const probe = spawnSync("git", ["check-ignore", "-q", "--no-index", real], { cwd: REPO });
+  if (probe.status !== 0) throw new Error("--evidence is inside the repository and Git does not ignore the folder");
+}
+
+// One run per evidence folder: two runs reading the same ledger could each
+// pass the cap check and spend past it together.
+function lockEvidence(evidence) {
+  const lock = path.join(evidence, "run.lock");
+  try {
+    fs.writeFileSync(lock, String(process.pid), { flag: "wx" });
+  } catch (err) {
+    if (err.code === "EEXIST") throw new Error(`another run holds ${lock}; remove it only if no run is active`);
+    throw err;
+  }
+  const release = () => fs.rmSync(lock, { force: true });
+  process.once("exit", release);
+  return release;
 }
 
 // Each result carries the cost since the previous result of the same session;
@@ -157,8 +174,9 @@ function killTree(child) {
 }
 
 export function createRunner({ evidence, cap }) {
-  assertEvidenceOutsideGit(evidence);
   fs.mkdirSync(evidence, { recursive: true });
+  assertEvidenceOutsideGit(evidence);
+  const release = lockEvidence(evidence);
   const ledger = path.join(evidence, "ledger.jsonl");
   const claude = resolveClaude();
   const spent = () =>
@@ -237,10 +255,13 @@ export function createRunner({ evidence, cap }) {
       try { return JSON.parse(l); } catch { return { type: "unparsed", line: l }; }
     });
     const results = events.filter((e) => e.type === "result");
-    // Without a result the real cost is unknown: charge the whole budget so
-    // the cap never under-counts.
-    const cost = results.length ? callCost(results) : budget;
-    fs.appendFileSync(ledger, JSON.stringify({ probe: label, cost, estimated: !results.length, timedOut, exit: code }) + "\n");
+    // After a timeout or without a result the real cost is unknown: charge at
+    // least the whole budget, keeping any larger observed cost, so the cap
+    // never under-counts (a multi-turn call can time out after one result).
+    const observed = callCost(results);
+    const estimated = timedOut || !results.length;
+    const cost = estimated ? Math.max(observed, budget) : observed;
+    fs.appendFileSync(ledger, JSON.stringify({ probe: label, cost, observed, estimated, timedOut, exit: code }) + "\n");
     const stream = path.join(evidence, `${label}.stream.jsonl`);
     fs.writeFileSync(stream, lines.join("\n") + "\n");
     if (stderr) fs.writeFileSync(path.join(evidence, `${label}.stderr.txt`), stderr);
@@ -249,7 +270,7 @@ export function createRunner({ evidence, cap }) {
     return { label, command, exit: code, events, results, result: last, cost, sessionId: last.session_id, stream };
   }
 
-  return { call, spent, evidence };
+  return { call, spent, evidence, release };
 }
 
 export function copyEvidence(runner, label, file) {

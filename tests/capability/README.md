@@ -18,8 +18,10 @@ node tests/capability/run.mjs --evidence <dir out of Git> [--cap 5] [--only 1,3]
 - A call's cost is the sum of `model_usage_since_last_result` over its
   `result` events. `total_cost_usd` is cumulative per session, `--resume`
   included, so summing it over-counts. A call that times out or ends without a
-  `result` is charged its whole budget and fails the probe.
-- An evidence folder inside the repository is refused unless Git ignores it.
+  `result` is charged at least its whole budget and fails the probe.
+- An evidence folder whose real path is inside the repository is refused
+  unless Git ignores the whole folder. One run per evidence folder: a
+  `run.lock` file keeps a second run out until the first ends.
 - Each probe builds a throwaway project in the system temp folder with its own
   `.claude/settings.json`, whose hooks record every payload to `.probe/log/`.
   The child process runs without the parent's `CLAUDE*`/`ANTHROPIC*` variables
