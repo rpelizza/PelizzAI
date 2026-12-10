@@ -69,8 +69,19 @@ process.stdin.on("end", () => {
 // Throwaway projects hold raw hook payloads (.probe/log); the run removes them
 // all at the end, also after a failure, the cap or an interrupt.
 const CREATED = [];
-export function removeProjects() {
-  while (CREATED.length) fs.rmSync(CREATED.pop(), { recursive: true, force: true });
+// With an archive folder (the run's private evidence folder), each project's
+// hook payloads are copied there first, so the verdicts stay auditable.
+export function removeProjects(archive) {
+  while (CREATED.length) {
+    const root = CREATED.pop();
+    const log = path.join(root, ".probe", "log");
+    if (archive && fs.existsSync(log)) {
+      const dest = path.join(archive, "hook-logs", path.basename(root));
+      fs.mkdirSync(dest, { recursive: true, mode: 0o700 });
+      for (const f of fs.readdirSync(log)) writeEvidence(path.join(dest, f), fs.readFileSync(path.join(log, f)));
+    }
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 }
 
 export function makeProject(probe, { hooks = {}, files = {}, allow = [] } = {}) {
@@ -273,6 +284,7 @@ export function createRunner({ evidence: given, cap }) {
     child.on("error", (err) => (spawnError = err));
     child.stdin.on("error", () => {});
     const lines = [];
+    active.lines = lines;
     let buf = "";
     let stderr = "";
     let pending = turns ? [...turns] : null;
@@ -372,8 +384,18 @@ export function createRunner({ evidence: given, cap }) {
   const interrupt = () => {
     if (!active) return;
     killTree(active.child);
+    // A cost already reported above the budget is kept.
+    const seen = (active.lines || [])
+      .map((l) => {
+        try { return JSON.parse(l); } catch { return null; }
+      })
+      .filter((e) => e && e.type === "result");
+    const observed = callCost(seen);
     refuseLink(ledger);
-    fs.appendFileSync(ledger, JSON.stringify({ run: runId, probe: active.label, cost: active.budget, estimated: true, interrupted: true }) + "\n");
+    fs.appendFileSync(
+      ledger,
+      JSON.stringify({ run: runId, probe: active.label, cost: Math.max(active.budget, observed), observed, estimated: true, interrupted: true }) + "\n",
+    );
     active = null;
   };
 
@@ -422,14 +444,14 @@ async function main() {
   for (const sig of ["SIGINT", "SIGTERM"]) {
     process.once(sig, () => {
       runner.interrupt();
-      removeProjects();
+      removeProjects(runner.evidence);
       process.exit(130);
     });
   }
   try {
     await runAll(opts, runner);
   } finally {
-    removeProjects();
+    removeProjects(runner.evidence);
   }
 }
 

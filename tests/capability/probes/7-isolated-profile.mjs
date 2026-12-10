@@ -111,7 +111,15 @@ export default async function probe(runner) {
     feature: "isolated profile that keeps the login on Windows",
     command: runs.map((x) => x.command).join(" | "),
     observed: { globalClaudeMdPresent: true, variants, notChecked: "isolation of the user's own skills and plugins" },
-    verdict: !controlOk ? "inconclusive — the default launch did not recognize the global CLAUDE.md" : isolatedWithAuth.length ? "works" : "does not work",
+    // Variants that errored prove nothing either way: without an isolated
+    // variant, they make the verdict inconclusive.
+    verdict: !controlOk
+      ? "inconclusive — the default launch did not recognize the global CLAUDE.md"
+      : isolatedWithAuth.length
+        ? "works"
+        : Object.values(variants).some((v) => v.outcome === "error")
+          ? "inconclusive — some variants errored"
+          : "does not work",
     evidence: runs.map((x) => x.stream),
   };
 }

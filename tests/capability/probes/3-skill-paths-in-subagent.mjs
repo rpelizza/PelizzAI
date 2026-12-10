@@ -68,8 +68,9 @@ async function once(runner, label, prompt) {
         .filter(
           (l) =>
             l.event === "PreToolUse" &&
-            (l.payload.tool_name === "Skill" ||
-              (l.payload.tool_name === "Read" && /SKILL\.md$/i.test(String((l.payload.tool_input || {}).file_path || "")))),
+            // Only loads of probe-paths itself count; another skill does not.
+            ((l.payload.tool_name === "Skill" && /probe-paths/.test(JSON.stringify(l.payload.tool_input || {}))) ||
+              (l.payload.tool_name === "Read" && /probe-paths[\\/]SKILL\.md$/i.test(String((l.payload.tool_input || {}).file_path || "")))),
         )
         .map((l) => (l.payload.agent_id ? "subagent" : "main")),
       cost: run.cost,
