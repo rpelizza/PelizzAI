@@ -278,12 +278,20 @@ test('an edit whose absolute path resolves outside the project is ignored', () =
   }
 });
 
-test('a transcript symlink that leaves the folder is not read', () => {
+test('a transcript symlink that leaves the folder is not read', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'pelizzai-usage-link-'));
   const outside = join(tmpdir(), 'pelizzai-usage-linked.jsonl');
   try {
     writeFileSync(outside, `${JSON.stringify({ type: 'user', uuid: 'linked', timestamp: '2026-12-06T00:00:00.000Z', message: { role: 'user', content: SENTINEL } })}\n`);
-    symlinkSync(outside, join(dir, 'sneak.jsonl'));
+    try {
+      symlinkSync(outside, join(dir, 'sneak.jsonl'));
+    } catch (error) {
+      if (process.platform === 'win32' && ['EPERM', 'EACCES'].includes(error.code)) {
+        t.skip(`links unavailable here: ${error.code}`);
+        return;
+      }
+      throw error;
+    }
     const before = readdirSync(dir);
     const result = run(['usage', '--json', '--project', project, '--transcripts', dir]);
     assert.equal(result.status, 1, result.stdout + result.stderr);

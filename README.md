@@ -222,7 +222,9 @@ registered hook whose file was deleted or edited.
 
 A problem (exit 1, each with a one-line fix) is a registered hook whose file is missing, a hook
 file that differs from the receipt, a missing or unreadable receipt, a failing installer check, or
-an invalid `pelizzai/config.yml`. A hook that is not registered is optional, never a problem, and
+a `pelizzai/config.yml` that is not valid YAML (it does not parse, repeats a key, or the root is
+not a mapping). A `risk` section with an unknown key or a wrong type is not this check:
+`pelizzai risk` exits 2 and names the key. A hook that is not registered is optional, never a problem, and
 neither is `claude` missing from the PATH. Exit 2 means wrong usage or an unusable environment
 (Node below 18, Git missing or below 2.31, the first with `rev-parse --path-format`). A hook file, or `.claude/settings.json`, that leaves the project root
 through a link is reported and never read (the installer check is not run on such settings), and a
@@ -304,7 +306,7 @@ everything below; `*` and `?` stay inside a folder; a pattern is anchored at the
 `new-integration` compares the manifest before and after the change by the *names* it lists: a new
 name is a new dependency, a version bump, a moved or removed dependency, a script, a comment or an
 indirect Go requirement is not, and a manifest that was created from nothing adds all of its
-dependencies. A manifest that no longer parses is not assumed harmless: it fires. For
+dependencies. A manifest that no longer parses, or that exists but is too large to read (over 16 MiB), is not assumed harmless: it fires. For
 `pyproject.toml` and `Cargo.toml` the reading is line-based over the dependency tables and arrays
 (no TOML parser), so an unusual layout can be missed; declare it with `--signal new-integration`.
 
@@ -349,7 +351,8 @@ node scripts/pelizzai.mjs task set-seal --head <sha> --tree <hash>
 It keeps one JSON file per task at `<git common dir>/pelizzai/tasks/<slug>.json`: inside `.git`,
 shared by every worktree of the repository, outside the working tree. It never shows in
 `git status`, never reaches a commit, and survives a branch switch or the removal of a worktree.
-Nothing is created in the project folder. The record is the memory the harness can ask later
+Nothing is created in the project folder. A link that makes the task directory leave the Git
+directory is a problem (exit 1) and is not used, so the record cannot land in the working tree. The record is the memory the harness can ask later
 instead of trusting a conversation; for now it only stores and reads: no skill or hook consumes it
 yet, it does not replace `state.md`, and it computes neither the seal nor an approval (the caller
 passes the hashes).

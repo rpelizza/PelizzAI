@@ -270,7 +270,9 @@ function cargoNames(text) {
 
 function pomNames(text) {
   const names = new Set();
-  for (const block of text.matchAll(/<dependency>([\s\S]*?)<\/dependency>/g)) {
+  // A comment is not a dependency, even when it quotes a `<dependency>` block.
+  const source = text.replace(/<!--[\s\S]*?-->/g, '');
+  for (const block of source.matchAll(/<dependency>([\s\S]*?)<\/dependency>/g)) {
     const group = /<groupId>\s*([^<\s]+)\s*<\/groupId>/.exec(block[1]);
     const artifact = /<artifactId>\s*([^<\s]+)\s*<\/artifactId>/.exec(block[1]);
     if (artifact) names.add(`${group ? group[1] : ''}:${artifact[1]}`);
@@ -438,6 +440,12 @@ function filePath(root, raw) {
 function collectChanges(root, repository, { files, diff }) {
   if (diff !== null) {
     if (!repository.isRepo) throw new RiskUsageError('--diff needs a Git repository; this directory is not inside one.');
+    // `..` inside one revision (`HEAD^{/release..notes}`) is still one revision. Git would then
+    // compare it with the working tree, which is what a single revision must not do.
+    const single = git(root, ['rev-parse', '--verify', '--quiet', '--end-of-options', diff]);
+    if (single.status === 0) {
+      throw new RiskUsageError(`--diff needs a range with .. or ... (for example main..HEAD): "${diff}" is a single revision, and Git would compare it with the working tree.`);
+    }
     return { changes: parseNumstat(gitOrFail(root, ['diff', '--numstat', '-z', '--no-ext-diff', '--no-color', '--no-renames', '--relative', diff, '--'])), revision: diff };
   }
   if (files !== null) {
@@ -493,7 +501,18 @@ function manifestAddsDependency(root, revision, change) {
   if (extract === null) return false;
   if (change.origin === 'untracked') {
     const buffer = readSmallFile(root, change.path);
-    return buffer !== null && addsDependency(extract, '', buffer.toString('utf8').replace(/^\uFEFF/, ''));
+    if (buffer === null) {
+      // Missing is nothing. A manifest that exists but was not read (too large, unreadable) is not
+      // assumed harmless: the same rule as a manifest that no longer parses.
+      const full = resolveInside(root, change.path);
+      if (full === null) return false;
+      try {
+        return statSync(full).isFile();
+      } catch (error) {
+        return error?.code !== 'ENOENT';
+      }
+    }
+    return addsDependency(extract, '', buffer.toString('utf8').replace(/^\uFEFF/, ''));
   }
   if (change.origin !== 'tracked' || revision === null) return false;
   const { before, after } = sidesOf(root, revision, change.path);
@@ -535,7 +554,7 @@ export function classify({ root, files = null, diff = null, declared = [] }) {
   const rules = [];
   for (const id of new Set([...Object.keys(BUILTIN_SIGNALS), ...config.signals.keys()])) {
     const custom = config.signals.get(id);
-    if (BUILTIN_SIGNALS[id] && enabled(id)) rules.push({ id, origin: 'path', ...BUILTIN_SIGNALS[id] });
+    if (Object.hasOwn(BUILTIN_SIGNALS, id) && enabled(id)) rules.push({ id, origin: 'path', ...BUILTIN_SIGNALS[id] });
     if (custom) rules.push({ id, origin: 'config', keywords: custom.keywords, paths: custom.paths });
   }
   for (const rule of rules) {
@@ -558,7 +577,7 @@ export function classify({ root, files = null, diff = null, declared = [] }) {
   }
   if (enabled('greenfield') && repository.isRepo && !repository.hasCommit) note('greenfield', 'manifest', '(no commit)');
 
-  const order = [...Object.keys(BUILTIN_SIGNALS), ...[...new Set([...found.keys(), ...declaredIds])].filter((id) => !(id in BUILTIN_SIGNALS)).sort()];
+  const order = [...Object.keys(BUILTIN_SIGNALS), ...[...new Set([...found.keys(), ...declaredIds])].filter((id) => !Object.hasOwn(BUILTIN_SIGNALS, id)).sort()];
   const signals = [];
   for (const id of order) {
     const seen = found.get(id);

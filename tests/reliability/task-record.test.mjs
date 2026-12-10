@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,rmSync,writeFileSync,readFileSync,readdirSync,existsSync,statSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,rmSync,writeFileSync,readFileSync,readdirSync,existsSync,statSync,symlinkSync} from 'node:fs';
 import {join,dirname,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync,spawn} from 'node:child_process';
@@ -374,8 +374,12 @@ test('the downgrade trail stays until the level is back to where it started',()=
  assert.equal(json(dir,'set-level','--level','N2').level.downgrade,null);
  assert.equal(json(dir,'set-level','--level','N0','--downgrade-from','N2','--justification','again').level.downgrade.from,'N2');
  assert.equal(json(dir,'set-level','--level','N1').level.downgrade.from,'N2');
- // a higher level than the one it was lowered from also clears it
- assert.equal(json(dir,'set-level','--level','N2').level.downgrade,null);
+ assert.equal(json(dir,'set-level','--level','N2').level.downgrade,null,'back to the origin: cleared');
+ // above the origin, not equal to it: a task that starts at N1, goes to N0, then to N2
+ json(dir,'init','--slug','beta');
+ json(dir,'set-level','--slug','beta','--level','N1');
+ json(dir,'set-level','--slug','beta','--level','N0','--downgrade-from','N1','--justification','below N1');
+ assert.equal(json(dir,'set-level','--slug','beta','--level','N2').level.downgrade,null,'N1 to N0 to N2 is above the origin, so the trail is cleared');
 });
 
 test('signals can be cleared with none, which is not a signal id',()=>{
@@ -466,6 +470,37 @@ test('inits of one slug at the same time: one wins and the others are refused',a
   assert.equal(readRecord(dir,slug).slug,slug);
  }
  assert.deepEqual(readdirSync(tasksDir(dir)),['alpha.json','beta.json','gamma.json'],'no temporary file is left');
+});
+
+test('a short write is retried until every byte is stored, and a stalled write publishes nothing',async()=>{
+ const {writeAll}=await import(pathToFileURL(join(root,'scripts/pelizzai/task.mjs')).href);
+ const parts=[];
+ writeAll((buffer,offset,length)=>{const n=Math.min(1,length);parts.push(buffer.subarray(offset,offset+n).toString());return n;},Buffer.from('abc'));
+ assert.deepEqual(parts,['a','b','c']);
+ assert.throws(()=>writeAll(()=>0,Buffer.from('abc')),/not written completely/);
+});
+
+test('show without a slug still finds the branch when a tag has the same name',()=>{
+ const dir=repo();
+ git(dir,'checkout','-q','-b','release');
+ json(dir,'init','--slug','alpha');
+ git(dir,'tag','release');
+ assert.equal(json(dir,'show').slug,'alpha');
+ assert.equal(json(dir,'show').branch,'release');
+});
+
+test('a task directory that is a link out of the Git directory is not used',t=>{
+ const dir=repo();
+ const leak=temp();
+ const link=tasksDir(dir);mkdirSync(dirname(link));
+ try{symlinkSync(leak,link,process.platform==='win32'?'junction':'dir');}
+ catch(error){if(['EPERM','EACCES'].includes(error.code)){t.skip(`links unavailable here: ${error.code}`);return;}throw error;}
+ const result=task(dir,'init','--slug','alpha');
+ assert.equal(result.status,1,result.stdout+result.stderr);
+ assert.match(result.stderr,/leaves the Git directory/);
+ assert.deepEqual(readdirSync(leak),[],'the record was not written through the link');
+ clean(dir);
+ assert.equal(task(dir,'list').status,1);
 });
 
 test('an exclusive write creates the file whole or refuses, and never leaves a temporary file',async()=>{

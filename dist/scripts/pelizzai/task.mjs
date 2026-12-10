@@ -10,11 +10,12 @@
 // Exit codes: 0 done; 1 a problem was found (a task that `show` cannot find, a record that is
 // malformed); 2 wrong usage or an unusable environment (not a Git repository, a refused input).
 // A write is atomic (a temporary file in the same folder, then a rename): a reader sees the old
-// record or the new one, never half of one. Two commands changing the same record at the same
-// moment are not serialized: the last one wins, and the file is still whole.
+// record or the new one, never half of one. `writeSync` may report a short write, so the temporary
+// file is not published until every byte has been written. Two commands changing the same record
+// at the same moment are not serialized: the last one wins, and the file is still whole.
 import { randomBytes } from 'node:crypto';
-import { closeSync, existsSync, fsyncSync, linkSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, writeSync } from 'node:fs';
-import { join } from 'node:path';
+import { closeSync, existsSync, fsyncSync, linkSync, mkdirSync, openSync, readdirSync, realpathSync, renameSync, rmSync, writeSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { capture, gitCommonDir, printJson, readText } from './lib.mjs';
 
 export const SCHEMA = 1;
@@ -204,12 +205,27 @@ function renameWithRetry(from, to) {
 
 export class FileExistsError extends Error {}
 
+// `writeSync` returns how many bytes the operating system accepted, which can be fewer than asked.
+// Node's own writeFileSync loops for that reason. A short count must not be published.
+export function writeAll(write, buffer) {
+  let offset = 0;
+  while (offset < buffer.length) {
+    const written = write(buffer, offset, buffer.length - offset);
+    if (!Number.isInteger(written) || written <= 0 || written > buffer.length - offset) {
+      const error = new Error('the temporary file was not written completely');
+      error.code = 'EIO';
+      throw error;
+    }
+    offset += written;
+  }
+}
+
 function writeTemp(file, text) {
   const temp = `${file}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   let descriptor;
   try {
     descriptor = openSync(temp, 'wx');
-    writeSync(descriptor, text);
+    writeAll((buffer, offset, length) => writeSync(descriptor, buffer, offset, length), Buffer.from(text));
     fsyncSync(descriptor);
     closeSync(descriptor);
     descriptor = undefined;
@@ -254,15 +270,49 @@ const serialize = (record) => `${JSON.stringify(record, null, 2)}\n`;
 function tasksDirectory(root) {
   const common = gitCommonDir(root);
   if (common === null) throw new TaskUsageError('this directory is not inside a Git repository: the task record lives in its Git directory.');
-  return join(common, 'pelizzai', 'tasks');
+  return { common, directory: join(common, 'pelizzai', 'tasks') };
+}
+
+function nearestExisting(path) {
+  let current = path;
+  for (;;) {
+    if (existsSync(current)) return current;
+    const parent = dirname(current);
+    if (parent === current) return current;
+    current = parent;
+  }
+}
+
+function outsideCommon(common, target) {
+  const from = relative(realpathSync.native(common), realpathSync.native(target));
+  return from === '..' || from.startsWith(`..${sep}`) || isAbsolute(from);
+}
+
+// The logical path is under the Git common dir. A link planted there would write the record into
+// the working tree (it would show in `git status`) or outside the repository. Refuse before use.
+function guardTasksDirectory(common, directory, { create }) {
+  const problem = `the task directory ${directory} leaves the Git directory through a link; it was not used.`;
+  const check = (target) => {
+    try {
+      if (outsideCommon(common, target)) throw new TaskProblemError(problem);
+    } catch (error) {
+      if (error instanceof TaskProblemError) throw error;
+      throw new TaskProblemError(`the task directory could not be resolved (${directory}): ${String(error?.message ?? error).split('\n')[0]}`);
+    }
+  };
+  check(nearestExisting(directory));
+  if (create) mkdirSync(directory, { recursive: true });
+  if (existsSync(directory)) check(directory);
 }
 
 const recordFile = (directory, slug) => join(directory, `${slug}.json`);
 
 function currentBranch(root) {
-  const result = capture('git', ['-C', root, 'symbolic-ref', '--short', '-q', 'HEAD']);
+  // `--short` is ambiguous: when a tag has the same name, Git 2.56 prints `heads/<name>`.
+  const result = capture('git', ['-C', root, 'symbolic-ref', '-q', 'HEAD']);
   const name = result.status === 0 ? result.stdout.trim() : '';
-  return name === '' ? null : name;
+  const prefix = 'refs/heads/';
+  return name.startsWith(prefix) ? name.slice(prefix.length) : null;
 }
 
 // Every record: { slug, file, record } or { slug, file, problem } for one that cannot be read.
@@ -422,7 +472,8 @@ export function run({ root, json, args = {} }) {
     if (!Object.hasOwn(SUBCOMMANDS, subcommand)) throw new TaskUsageError(`unknown subcommand "${subcommand}" (${SUBCOMMAND_NAMES.join(', ')}).`);
     checkOptions(subcommand, args);
     const options = validated(root, args);
-    const directory = tasksDirectory(root);
+    const { common, directory } = tasksDirectory(root);
+    guardTasksDirectory(common, directory, { create: subcommand !== 'list' && subcommand !== 'show' });
     const now = new Date().toISOString();
 
     if (subcommand === 'list') {

@@ -70,7 +70,12 @@ test('glob: ** crosses folders, **/ is zero or more folders, * and ? stay inside
  assert.equal(matchGlob('**/Dockerfile*','docker/dockerfile.dev'),true,'case-insensitive');
  assert.equal(matchGlob('src/*.ts','src\\a.ts'),true,'a Windows separator is a separator');
  assert.equal(matchGlob('./src/*.ts','src/a.ts'),true);
- assert.equal(matchGlob('**','a/b/c'),true);
+  assert.equal(matchGlob('**','a/b/c'),true);
+  assert.equal(matchGlob('**/*.sql','dir\nname/x.sql'),true,'a newline inside a folder name still crosses');
+  assert.equal(matchGlob('**','a\nb'),true,'** matches a newline');
+  assert.equal(matchGlob('.github/workflows/**','.github/workflows/a\nb.yml'),true);
+  assert.equal(matchGlob('a/**/b','a/x\ny/b'),true);
+  assert.equal(matchGlob('src/*.sql','src/a\nb.sql'),true,'* matches a newline inside one segment and still not a slash');
 });
 
 // ---------------------------------------------------------------- one test per signal
@@ -132,6 +137,11 @@ test('signal new-integration: only a dependency that is ADDED to a manifest coun
  }
  put(dir,'package.json','{ not json');
  assert.ok(ids(await classify(dir,{})).includes('new-integration'),'an unreadable manifest is not assumed harmless');
+ const huge=repo(t);
+ put(huge,'package.json',Buffer.concat([Buffer.from('{"dependencies":{"left-pad":"1.0.0"},"pad":"'),Buffer.alloc(16*1024*1024,'x'),Buffer.from('"}')]));
+ const oversized=await classify(huge,{files:['package.json']});
+ assert.equal(oversized.level,'N2');
+ assert.deepEqual(signalOf(oversized,'new-integration').evidence,['package.json'],'a manifest over the read limit is not assumed harmless');
 });
 
 const MANIFESTS=[
@@ -144,9 +154,9 @@ const MANIFESTS=[
   add2:'[project]\nname = "app"\nversion = "1.0.0"\ndependencies = [\n  "flask>=2.0",\n  "requests",\n]\n\n[project.optional-dependencies]\ndev = ["pytest>=7"]\n\n[tool.poetry.dependencies]\npython = "^3.11"\nhttpx = "^0.27"\npydantic = "^2"\n',
   add3:'[project]\nname = "app"\nversion = "1.0.0"\ndependencies = [\n  "flask>=2.0",\n  "requests",\n]\n\n[project.optional-dependencies]\ndev = ["pytest>=7", "ruff"]\n\n[tool.poetry.dependencies]\npython = "^3.11"\nhttpx = "^0.27"\n',
   bump:'[project]\nname = "app"\nversion = "1.1.0"\ndependencies = [\n  "flask>=2.3",\n  "requests",\n]\n\n[project.optional-dependencies]\ndev = ["pytest>=8"]\n\n[tool.poetry.dependencies]\npython = "^3.12"\nhttpx = "^0.28"\n'},
- {file:'go.mod',before:'module example.test/app\n\ngo 1.21\n\nrequire (\n\tgithub.com/a/one v1.0.0\n\tgithub.com/b/two v1.2.0 // indirect\n)\n',add:'module example.test/app\n\ngo 1.21\n\nrequire (\n\tgithub.com/a/one v1.0.0\n\tgithub.com/b/two v1.2.0 // indirect\n\tgithub.com/c/three v0.1.0\n)\n',bump:'module example.test/app\n\ngo 1.22\n\nrequire (\n\tgithub.com/a/one v1.1.0\n\tgithub.com/b/two v1.2.0 // indirect\n)\n',indirect:'module example.test/app\n\ngo 1.21\n\nrequire (\n\tgithub.com/a/one v1.0.0\n\tgithub.com/b/two v1.2.0 // indirect\n\tgithub.com/d/four v0.1.0 // indirect\n)\n'},
+ {file:'go.mod',before:'module example.test/app\n\ngo 1.21\n\nrequire (\n\tgithub.com/a/one v1.0.0\n\tgithub.com/b/two v1.2.0 // indirect\n)\n',add:'module example.test/app\n\ngo 1.21\n\nrequire (\n\tgithub.com/a/one v1.0.0\n\tgithub.com/b/two v1.2.0 // indirect\n\tgithub.com/c/three v0.1.0\n)\n',bump:'module example.test/app\n\ngo 1.22\n\nrequire (\n\tgithub.com/a/one v1.1.0\n\tgithub.com/b/two v1.2.0 // indirect\n)\n',indirect:'module example.test/app\n\ngo 1.21\n\nrequire (\n\tgithub.com/a/one v1.0.0\n\tgithub.com/b/two v1.2.0 // indirect\n\tgithub.com/d/four v0.1.0 // indirect\n)\n',replace:'module example.test/app\n\ngo 1.21\n\nrequire (\n\tgithub.com/a/one v1.0.0\n\tgithub.com/b/two v1.2.0 // indirect\n)\n\nreplace (\n\tgithub.com/a/one v1.0.0 => ../local\n)\n'},
  {file:'Cargo.toml',before:'[package]\nname = "app"\nversion = "0.1.0"\n\n[dependencies]\nserde = "1.0"\n\n[dev-dependencies]\ncriterion = { version = "0.5" }\n',add:'[package]\nname = "app"\nversion = "0.1.0"\n\n[dependencies]\nserde = "1.0"\ntokio = "1"\n\n[dev-dependencies]\ncriterion = { version = "0.5" }\n',add2:'[package]\nname = "app"\nversion = "0.1.0"\n\n[dependencies]\nserde = "1.0"\n\n[dependencies.rand]\nversion = "0.8"\n\n[dev-dependencies]\ncriterion = { version = "0.5" }\n',bump:'[package]\nname = "app"\nversion = "0.2.0"\n\n[dependencies]\nserde = "1.0.200"\n\n[dev-dependencies]\ncriterion = { version = "0.6" }\n'},
- {file:'pom.xml',before:'<project>\n  <dependencies>\n    <dependency>\n      <groupId>org.example</groupId>\n      <artifactId>one</artifactId>\n      <version>1.0</version>\n    </dependency>\n  </dependencies>\n</project>\n',add:'<project>\n  <dependencies>\n    <dependency>\n      <groupId>org.example</groupId>\n      <artifactId>one</artifactId>\n      <version>1.0</version>\n    </dependency>\n    <dependency>\n      <groupId>org.example</groupId>\n      <artifactId>two</artifactId>\n      <version>2.0</version>\n    </dependency>\n  </dependencies>\n</project>\n',bump:'<project>\n  <dependencies>\n    <dependency>\n      <groupId>org.example</groupId>\n      <artifactId>one</artifactId>\n      <version>1.1</version>\n    </dependency>\n  </dependencies>\n</project>\n'},
+ {file:'pom.xml',before:'<project>\n  <dependencies>\n    <dependency>\n      <groupId>org.example</groupId>\n      <artifactId>one</artifactId>\n      <version>1.0</version>\n    </dependency>\n  </dependencies>\n</project>\n',add:'<project>\n  <dependencies>\n    <dependency>\n      <groupId>org.example</groupId>\n      <artifactId>one</artifactId>\n      <version>1.0</version>\n    </dependency>\n    <dependency>\n      <groupId>org.example</groupId>\n      <artifactId>two</artifactId>\n      <version>2.0</version>\n    </dependency>\n  </dependencies>\n</project>\n',bump:'<project>\n  <dependencies>\n    <dependency>\n      <groupId>org.example</groupId>\n      <artifactId>one</artifactId>\n      <version>1.1</version>\n    </dependency>\n  </dependencies>\n</project>\n',comment:'<project>\n  <dependencies>\n    <dependency>\n      <groupId>org.example</groupId>\n      <artifactId>one</artifactId>\n      <version>1.0</version>\n    </dependency>\n    <!-- <dependency><groupId>org.example</groupId><artifactId>sample</artifactId></dependency> -->\n  </dependencies>\n</project>\n'},
  {file:'src/App/App.csproj',before:'<Project>\n  <ItemGroup>\n    <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />\n  </ItemGroup>\n</Project>\n',add:'<Project>\n  <ItemGroup>\n    <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />\n    <PackageReference Include="Serilog" Version="3.0.0" />\n  </ItemGroup>\n</Project>\n',bump:'<Project>\n  <ItemGroup>\n    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />\n  </ItemGroup>\n</Project>\n'},
 ];
 for(const manifest of MANIFESTS){
@@ -159,7 +169,7 @@ for(const manifest of MANIFESTS){
    assert.deepEqual(signalOf(result,'new-integration'),{id:'new-integration',source:'manifest',evidence:[manifest.file]},key);
    assert.equal(result.level,'N2',key);
   }
-  for(const key of ['bump','indirect','comment']){
+  for(const key of ['bump','indirect','comment','replace']){
    if(!manifest[key])continue;
    put(dir,manifest.file,manifest[key]);
    const result=await classify(dir,{});
@@ -533,7 +543,8 @@ test('real-world paths that are not risk are not N2',async()=>{
 test('--diff needs a range: a single revision would compare the working tree, so it is exit 2',async t=>{
  const dir=repo(t);
  edit(dir,2);put(dir,'src/auth.ts','x\n');
- for(const single of ['HEAD','HEAD~0','main']){
+ git(dir,'commit','--allow-empty','-q','-m','release..notes');
+ for(const single of ['HEAD','HEAD~0','main','HEAD^{/release..notes}']){
   const result=cli(dir,'--diff',single);
   assert.equal(result.status,2,`${single}: ${result.stdout}`);assert.equal(result.stdout,'');
   assert.match(result.stderr,/range/);assert.match(result.stderr,/\.\./);
@@ -541,6 +552,16 @@ test('--diff needs a range: a single revision would compare the working tree, so
  assert.throws(()=>risk.classify({root:dir,diff:'HEAD'}),/range/);
  assert.equal(cli(dir,'--diff','HEAD..HEAD').status,0,'an empty range is still a range');
  assert.equal(cli(dir,'--diff','HEAD...HEAD').status,0);
+});
+
+test('a signal id inherited from Object.prototype is an ordinary signal, not a crash',async t=>{
+ const dir=repo(t,{...BASE,'pelizzai/config.yml':'risk:\n  signals:\n    constructor:\n      keywords: [audit]\n','src/audit.ts':'x\n'});
+ const result=await classify(dir,{files:['src/audit.ts']});
+ assert.equal(result.level,'N2');
+ assert.deepEqual(signalOf(result,'constructor'),{id:'constructor',source:'config',evidence:['src/audit.ts']});
+ const declared=cliReport(dir,'--signal','constructor','--files','README.md');
+ assert.equal(declared.level,'N2');
+ assert.equal(declared.signals.some(signal=>signal.id==='constructor'&&signal.source==='declared'),true);
 });
 
 test('a big untracked file is counted by streaming, never as zero lines; a big binary one is a file with none',async t=>{

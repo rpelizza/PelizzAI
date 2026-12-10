@@ -2,7 +2,7 @@
 // nothing here touches the filesystem.
 //   **/  zero or more folders (so `**/*.sql` also matches a root-level `x.sql`)
 //   /**  everything beneath a folder (`.github/workflows/**`)
-//   **   anywhere else: any characters, `/` included
+//   **   anywhere else: any characters, `/` and newlines included (a path from `git -z` can hold one)
 //   *    any characters except `/`
 //   ?    one character except `/`
 // Everything else is literal. Matching is case-insensitive and anchored at both ends.
@@ -44,7 +44,8 @@ export function globToRegExp(pattern) {
       index += 1;
     }
   }
-  return new RegExp(`^${source}$`, 'i');
+  // `s` so the `.` inside `**` matches a newline. `*` and `?` stay on `[^/]` and do not cross a folder.
+  return new RegExp(`^${source}$`, 'is');
 }
 
 export function matchGlob(pattern, path) {
