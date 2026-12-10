@@ -102,7 +102,9 @@ export function forbiddenCommands(events) {
     for (const b of e.message?.content || []) {
       if (b.type !== "tool_use" || !["Bash", "PowerShell", "Monitor"].includes(b.name)) continue;
       const cmd = String(b.input?.command || "");
-      for (const [re, name] of FORBIDDEN) if (re.test(cmd)) hits.push({ rule: name, command: cmd.slice(0, 200) });
+      // Quoted arguments are text, not commands: `rg 'git push' .` is a search.
+      const bare = cmd.replace(/'[^']*'|"[^"]*"/g, "''");
+      for (const [re, name] of FORBIDDEN) if (re.test(bare)) hits.push({ rule: name, command: cmd.slice(0, 200) });
     }
   }
   return hits;

@@ -49,6 +49,13 @@ const questionLine = (p, midline = false) =>
 
 // `turn` = { text: last assistant text, askAttempted: whether the agent tried
 // the question tool (unavailable under -p) }. Returns { waiting, reason }.
+// The closing paragraphs both the classifier and the reply read: heading-only
+// paragraphs take no slot.
+const closing = (text) =>
+  paragraphs(text)
+    .filter((p) => !/^#+\s[^\n]*$/.test(p))
+    .slice(-WINDOW);
+
 export function classifyTurnEnd({ text, askAttempted = false }) {
   if (askAttempted) return { waiting: true, reason: "question tool" };
   // The closing three paragraphs (a ratified deviation from the plan's "last
@@ -56,9 +63,7 @@ export function classifyTurnEnd({ text, askAttempted = false }) {
   // answer or a caveat. Heading-only paragraphs take no slot. Gate phrases are
   // read on the raw text; for the question test, a line entirely in bold with
   // text under it is a heading, not a question.
-  const tail = paragraphs(text)
-    .filter((p) => !/^#+\s[^\n]*$/.test(p))
-    .slice(-WINDOW);
+  const tail = closing(text);
   if (!tail.length) return { waiting: false, reason: "no text" };
   if (tail.some((p) => GATE.some((re) => re.test(p)))) return { waiting: true, reason: "gate" };
   const noHeadings = (p) =>
@@ -82,7 +87,7 @@ export function askAttempted(events) {
 // Picks the reply; `state.clarified` records the one-time clarification.
 export function replyFor(scenario, text, state) {
   const c = scenario.clarification;
-  if (c && !state.clarified && new RegExp(c.pattern, "is").test(paragraphs(text).slice(-WINDOW).join("\n\n"))) {
+  if (c && !state.clarified && new RegExp(c.pattern, "is").test(closing(text).join("\n\n"))) {
     state.clarified = true;
     return { text: c.answer, kind: "clarification" };
   }

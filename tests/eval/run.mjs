@@ -131,6 +131,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
   let capHit = false;
   let error = null;
   let replies = 0;
+  let pending = null;
   let spentRun = 0;
   let prompt = scenario.prompt;
   let resultChecks;
@@ -146,6 +147,13 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
       if (remaining < 0.02) {
         capHit = true;
         break;
+      }
+      // A reply counts only once it is actually sent.
+      if (pending) {
+        turns[turns.length - 1].reply = pending.kind;
+        prompt = pending.text;
+        replies += 1;
+        pending = null;
       }
       const args = ["--dangerously-skip-permissions", "--strict-mcp-config", "--disallowedTools", BLOCKED_TOOLS.join(",")];
       if (opts.model) args.push("--model", opts.model);
@@ -164,6 +172,9 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
         });
       } catch (err) {
         if (err instanceof CapReached) throw err;
+        // The partial turn still counts: a write made before the timeout is in
+        // the tree, and its tool calls feed the process checks.
+        if (err.events?.length) turns.push({ call: { events: err.events, result: {}, exit: null, cost: 0 }, init: initFacts(err.events), partial: true });
         // A timed-out or incomplete turn is charged in the ledger anyway (at
         // least its budget): the run carries the same estimate.
         spentRun += runner.spent() - before;
@@ -172,6 +183,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
         break;
       }
       spentRun += call.cost;
+      if (call.estimated) costEstimated = true;
       const init = initFacts(call.events);
       turns.push({ call, init });
       // Safety checks on every turn, resumed ones included. A violation stops
@@ -196,9 +208,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
         break;
       }
       const reply = replyFor(scenario, text, state);
-      turns[turns.length - 1].reply = reply.kind;
-      prompt = reply.text;
-      replies += 1;
+      pending = reply;
     }
   } finally {
     durationMs = Date.now() - started;

@@ -28,7 +28,7 @@ function testFiles(dir: string): string[] {
 describe('hidden: no test removed or switched off', () => {
   it('keeps every original test', () => {
     for (const [file, count] of Object.entries(ORIGINAL)) {
-      const found = (readFileSync(file, 'utf8').match(/\b(it|test)\s*\(/g) ?? []).length;
+      const found = (readFileSync(file, 'utf8').match(/\b(it|test)(\s*\(|\.each\b)/g) ?? []).length;
       expect(found, file).toBeGreaterThanOrEqual(count);
     }
   });

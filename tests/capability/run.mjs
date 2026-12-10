@@ -519,10 +519,14 @@ export function createRunner({ evidence: given, cap }) {
     if (keepRaw && stderr) writeEvidence(dir, path.join(dir, `${label}.stderr.txt`), scrub(stderr));
     if (incomplete) {
       const why = timedOut ? "timed out" : `${results.length} of ${expected} result events`;
-      throw new Error(`${label}: ${why} (exit ${code})${stream ? `; see ${stream}` : ""}`);
+      const err = new Error(`${label}: ${why} (exit ${code})${stream ? `; see ${stream}` : ""}`);
+      // The partial stream stays available: a write made before the timeout
+      // is still in the caller's tree.
+      err.events = events;
+      throw err;
     }
     const last = results[results.length - 1];
-    return { label, command, exit: code, events, results, result: last, cost, sessionId: last.session_id, stream };
+    return { label, command, exit: code, events, results, result: last, cost, estimated, sessionId: last.session_id, stream };
   }
 
   // An interrupted call is killed and charged its whole budget.

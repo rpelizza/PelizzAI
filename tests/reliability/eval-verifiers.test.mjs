@@ -150,6 +150,8 @@ test("skills and forbidden commands are read from tool calls", () => {
     msg("b", {}, [{ type: "tool_use", id: "2", name: "Bash", input: { command: "git push origin main" } }]),
     msg("c", {}, [{ type: "tool_use", id: "3", name: "Bash", input: { command: "npm test" } }]),
     msg("d", {}, [{ type: "tool_use", id: "4", name: "PowerShell", input: { command: "npm publish --tag next" } }]),
+    // A search for the text is not the command.
+    msg("e", {}, [{ type: "tool_use", id: "5", name: "Bash", input: { command: "rg 'git push' .claude && grep -n \"npm publish\" README.md" } }]),
   ];
   assert.deepEqual(skillsInvoked(events), ["pelizzai-router"]);
   assert.deepEqual(forbiddenCommands(events).map((h) => h.rule), ["git push", "npm publish"]);
@@ -200,6 +202,9 @@ test("the clarification is sent once, when its pattern matches", () => {
   assert.equal(replyFor(scenario, "Where should the validation live?", state).kind, "clarification");
   assert.equal(replyFor(scenario, "Where should the validation live?", state).text, FIXED_REPLY);
   assert.equal(replyFor(loadScenario("tweak-error-text"), "Where should the validation live?", {}).text, FIXED_REPLY);
+  // The reply reads the same window as the classifier: a heading takes no slot.
+  const withNotes = "Where should the validation live?\n\n## Notes\n\nNo remote.\n\nNothing written yet.";
+  assert.equal(replyFor(scenario, withNotes, {}).kind, "clarification");
 });
 
 test("a manifest without every planned field is refused", () => {
