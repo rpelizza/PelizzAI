@@ -66,9 +66,20 @@ process.stdin.on("end", () => {
 });
 `;
 
+// Throwaway projects hold raw hook payloads (.probe/log); the run removes them
+// all at the end, also after a failure, the cap or an interrupt.
+const CREATED = [];
+export function removeProjects() {
+  while (CREATED.length) fs.rmSync(CREATED.pop(), { recursive: true, force: true });
+}
+
 export function makeProject(probe, { hooks = {}, files = {}, allow = [] } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), `pelizzai-cap-${probe}-`));
   if (inside(REPO, root)) throw new Error("probe project must live outside the repository");
+  // The recorder path goes into a shell command inside double quotes: refuse a
+  // temp path with characters a shell could read as syntax there.
+  if (/["`$!]/.test(root)) throw new Error(`temp path has shell metacharacters: ${root}`);
+  CREATED.push(root);
   fs.mkdirSync(path.join(root, ".probe", "log"), { recursive: true });
   fs.mkdirSync(path.join(root, ".claude"), { recursive: true });
   const nonce = randomBytes(4).toString("hex");
@@ -217,6 +228,7 @@ export function createRunner({ evidence: given, cap }) {
   const dir = path.join(evidence, runId);
   fs.mkdirSync(dir, { mode: 0o700 });
   const claude = resolveClaude();
+  let active = null;
   const spent = () =>
     fs.existsSync(ledger)
       ? fs
@@ -253,6 +265,7 @@ export function createRunner({ evidence: given, cap }) {
       windowsHide: true,
       detached: process.platform !== "win32",
     });
+    active = { child, label, budget };
     let spawnError = null;
     child.on("error", (err) => (spawnError = err));
     child.stdin.on("error", () => {});
@@ -300,6 +313,7 @@ export function createRunner({ evidence: given, cap }) {
         resolve(c);
       });
     });
+    active = null;
     if (spawnError) throw spawnError;
     if (buf.trim()) lines.push(buf.trim());
     const events = lines.map((l) => {
@@ -344,7 +358,16 @@ export function createRunner({ evidence: given, cap }) {
     return { label, command, exit: code, events, results, result: last, cost, sessionId: last.session_id, stream };
   }
 
-  return { call, spent, evidence: dir, release };
+  // An interrupted call is killed and charged its whole budget.
+  const interrupt = () => {
+    if (!active) return;
+    killTree(active.child);
+    refuseLink(ledger);
+    fs.appendFileSync(ledger, JSON.stringify({ run: runId, probe: active.label, cost: active.budget, estimated: true, interrupted: true }) + "\n");
+    active = null;
+  };
+
+  return { call, spent, evidence: dir, release, interrupt };
 }
 
 export function copyEvidence(runner, label, file, sessionId) {
@@ -384,6 +407,23 @@ function parseArgs(argv) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const runner = createRunner(opts);
+  // Ctrl+C or a kill: stop the running call's tree, charge its budget, and
+  // remove the throwaway projects.
+  for (const sig of ["SIGINT", "SIGTERM"]) {
+    process.once(sig, () => {
+      runner.interrupt();
+      removeProjects();
+      process.exit(130);
+    });
+  }
+  try {
+    await runAll(opts, runner);
+  } finally {
+    removeProjects();
+  }
+}
+
+async function runAll(opts, runner) {
   const files = fs.readdirSync(path.join(HERE, "probes")).filter((f) => /^\d+-.*\.mjs$/.test(f)).sort();
   const report = [];
   for (const file of files) {

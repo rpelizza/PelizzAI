@@ -14,7 +14,7 @@ const QUESTION =
 function globalHeading() {
   const file = path.join(os.homedir(), ".claude", "CLAUDE.md");
   if (!fs.existsSync(file)) return null;
-  const line = fs.readFileSync(file, "utf8").split(/\r?\n/).find((l) => /^#\s/.test(l));
+  const line = fs.readFileSync(file, "utf8").split(/\r?\n/).find((l) => /^#{1,6}\s/.test(l));
   return line ? line.replace(/^#+\s*/, "").trim() : null;
 }
 
