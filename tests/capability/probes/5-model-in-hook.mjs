@@ -80,7 +80,9 @@ export default async function probe(runner) {
         ? "does not work"
         : withModel.some((r) => r.who === "sub" || r.who === "sub-bg")
             ? "works"
-            : "partial",
+            : scenarios.foreground.modelOnLaunch || scenarios.background.modelOnLaunch
+              ? "partial"
+              : "does not work — model only outside the tied agents and launches",
     evidence: [run.stream],
   };
 }

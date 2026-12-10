@@ -29,8 +29,8 @@ node tests/capability/run.mjs --evidence <dir out of Git> [--cap 5] [--only 1,3]
   own timestamped subfolder, named in every ledger line.
 - Copied transcripts hold the context Claude Code loaded, the user's global
   CLAUDE.md included; that is why the evidence folder stays out of Git. Probe 7
-  compares the global heading in memory and redacts it from what the runner
-  writes.
+  compares the global heading in memory, runs with `--no-session-persistence`,
+  and writes no raw stream: only its structured summary is kept.
 - Each probe builds a throwaway project in the system temp folder with its own
   `.claude/settings.json`, whose hooks record every payload to `.probe/log/`.
   The child process runs without the parent's `CLAUDE*`/`ANTHROPIC*` variables

@@ -162,7 +162,8 @@ function resolveClaude() {
 export function cleanEnv(extra = {}) {
   const env = {};
   for (const [k, v] of Object.entries(process.env)) {
-    if (/^(CLAUDE|ANTHROPIC)/.test(k)) continue;
+    // Windows variable names ignore case, so the filter does too.
+    if (/^(CLAUDE|ANTHROPIC)/i.test(k)) continue;
     env[k] = v;
   }
   return { ...env, ...extra };
@@ -298,6 +299,8 @@ export function createRunner({ evidence: given, cap }) {
       env = cleanEnv(),
       settingSources = "project,local",
       redact = [],
+      // false: no raw stream or stderr file, only what the probe returns.
+      keepRaw = true,
     } = opts;
     // The ledger is checked before any paid work: a link there would feed a
     // false balance and then refuse the charge.
@@ -417,12 +420,12 @@ export function createRunner({ evidence: given, cap }) {
     // the serialized stream.
     const forms = redact.filter(Boolean).flatMap((s) => [s, JSON.stringify(s).slice(1, -1)]);
     const scrub = (text) => forms.reduce((t, s) => t.split(s).join("<redacted>"), text);
-    const stream = path.join(dir, `${label}.stream.jsonl`);
-    writeEvidence(stream, scrub(lines.join("\n") + "\n"));
-    if (stderr) writeEvidence(path.join(dir, `${label}.stderr.txt`), scrub(stderr));
+    const stream = keepRaw ? path.join(dir, `${label}.stream.jsonl`) : null;
+    if (keepRaw) writeEvidence(stream, scrub(lines.join("\n") + "\n"));
+    if (keepRaw && stderr) writeEvidence(path.join(dir, `${label}.stderr.txt`), scrub(stderr));
     if (incomplete) {
       const why = timedOut ? "timed out" : `${results.length} of ${expected} result events`;
-      throw new Error(`${label}: ${why} (exit ${code}); see ${stream}`);
+      throw new Error(`${label}: ${why} (exit ${code})${stream ? `; see ${stream}` : ""}`);
     }
     const last = results[results.length - 1];
     return { label, command, exit: code, events, results, result: last, cost, sessionId: last.session_id, stream };
@@ -487,7 +490,7 @@ function parseArgs(argv) {
     else throw new Error(`unknown argument: ${a}`);
   }
   if (!out.evidence) throw new Error("--evidence <dir> is required");
-  if (!(out.cap > 0)) throw new Error("--cap must be a positive number");
+  if (!(Number.isFinite(out.cap) && out.cap > 0)) throw new Error("--cap must be a finite positive number");
   return out;
 }
 

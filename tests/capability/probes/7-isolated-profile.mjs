@@ -54,10 +54,11 @@ export default async function probe(runner) {
   const heading = globalHeading();
   const variants = {};
   const project = makeProject("p7", { archive: false });
-  // The answer may quote the global heading: keep it out of the native
-  // session transcript (the comparison uses only in-memory events).
+  // The answer may quote the global CLAUDE.md: keep it out of the native
+  // session transcript and out of the evidence. Only the structured summary
+  // is kept (the comparison uses in-memory events).
   const NO_PERSIST = ["--no-session-persistence"];
-  const base = { prompt: QUESTION, maxTurns: 1, budget: 0.4, redact: heading ? [heading] : [], args: NO_PERSIST };
+  const base = { prompt: QUESTION, maxTurns: 1, budget: 0.4, redact: heading ? [heading] : [], args: NO_PERSIST, keepRaw: false };
   const runs = [];
   // One failed launch (e.g. no result without a login) is that variant's
   // outcome, recorded with auth unknown; the others are kept. The cap still
@@ -102,7 +103,7 @@ export default async function probe(runner) {
       observed: { globalClaudeMdPresent: false, variants },
       verdict: "inconclusive — no user-level CLAUDE.md on this machine",
       note: "only the login column is meaningful",
-      evidence: runs.map((x) => x.stream),
+      evidence: runs.map((x) => x.stream).filter(Boolean),
     };
   }
   // Isolation needs a positive answer: login kept, an explicit "no", and no
@@ -126,6 +127,6 @@ export default async function probe(runner) {
         : Object.values(variants).some((v) => v.outcome === "error")
           ? "inconclusive — some variants errored"
           : "does not work",
-    evidence: runs.map((x) => x.stream),
+    evidence: runs.map((x) => x.stream).filter(Boolean),
   };
 }

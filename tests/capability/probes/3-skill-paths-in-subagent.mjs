@@ -74,7 +74,9 @@ async function once(runner, label, prompt) {
     return r >= 0 && a > r && !objs.slice(0, r).some((o) => o && match(o));
   };
   const isLate = (o) => o.attachment && o.attachment.type === "skill_listing" && o.attachment.isInitial === false && String(o.attachment.content || "").includes("probe-paths");
-  const hasMarker = (o) => JSON.stringify(o).includes(marker);
+  // Only a body Claude Code injected counts: a meta user record. A tool result
+  // (e.g. a shell `cat` of SKILL.md) is not an injection.
+  const hasMarker = (o) => o.type === "user" && o.isMeta === true && JSON.stringify(o.message || {}).includes(marker);
   const lateListing = (text) => lateListingAny(text) && afterRead(text, isLate);
   return {
     run,
