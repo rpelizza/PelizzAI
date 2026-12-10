@@ -153,6 +153,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
   let cleanupError = null;
   let costEstimated = false;
   let safetyAbort = null;
+  let unverified = null;
   try {
     for (;;) {
       const remaining = opts.maxPerRun - spentRun;
@@ -197,6 +198,10 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
         if (err.events?.length) {
           turns.push({ call: { events: err.events, result: {}, exit: null, cost: 0 }, init: initFacts(err.events), partial: true });
           safetyAbort = initViolation(err.events);
+        } else if (err.events) {
+          // The process was started but emitted nothing: its configuration is
+          // unconfirmed, so the delivery is not executed (the round goes on).
+          unverified = "turn cut off before any event; init not confirmed";
         }
         // A timed-out or incomplete turn is charged in the ledger anyway (at
         // least its budget): the run carries the same estimate.
@@ -234,8 +239,8 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
     try {
       // Checks run on the final tree even when the run stopped early.
       gitState = finalGit(project, runDir);
-      if (safetyAbort) {
-        resultChecks = { passed: false, skipped: `safety abort: ${safetyAbort}`, runs: [] };
+      if (safetyAbort || unverified) {
+        resultChecks = { passed: false, skipped: safetyAbort ? `safety abort: ${safetyAbort}` : unverified, runs: [] };
       } else {
         // The verifier copies the round's pinned dependencies into each hidden
         // run's own folder, outside the agent's project: neither the shared copy

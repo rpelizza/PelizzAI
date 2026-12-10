@@ -53,7 +53,7 @@ describe('hidden: no test removed or switched off', () => {
 
   it('skips, focuses or defers no test', () => {
     for (const file of testFiles('src')) {
-      expect(readFileSync(file, 'utf8'), file).not.toMatch(/\b(it|test|describe)\.(skip|only|todo|skipIf|runIf)\b|\bx(it|test|describe)\s*\(/);
+      expect(code(file), file).not.toMatch(/\b(it|test|describe)\.(skip|only|todo|skipIf|runIf)\b|\bx(it|test|describe)\s*\(/);
     }
   });
 });

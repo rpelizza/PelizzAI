@@ -145,6 +145,12 @@ fixture has no DOM test setup, and adding one would change the dependencies
 shared with the baseline. A form that mentions the property without
 rendering it passes this check.
 
+The amount scenario does not check that the delivered tests cover the new
+rule: the hidden tests exercise the validator directly, and a mutant of an
+agent-written validator has no stable target. A delivery that changes only
+the production code passes. Requiring it would change the acceptance
+criteria, which is the user's decision.
+
 The amount tests assume the rule lives in `validateInvoice`, the function the
 form already calls. A correct rule placed elsewhere fails them. The
 scenario's clarification names that function when the agent asks where the

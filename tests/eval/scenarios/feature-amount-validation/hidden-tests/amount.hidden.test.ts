@@ -15,7 +15,9 @@ describe('hidden: amount validation', () => {
     expect(errorFor(amount)).toBeUndefined();
   });
 
-  it('shows the amount message in the form', () => {
+  // A static, partial check: the fixture has no DOM test environment, so only
+  // the form's reference to the amount error is checked, not its rendering.
+  it('the form references the amount error (static check)', () => {
     expect(readFileSync('src/components/InvoiceForm.tsx', 'utf8')).toMatch(/errors\.amount/);
   });
 });
