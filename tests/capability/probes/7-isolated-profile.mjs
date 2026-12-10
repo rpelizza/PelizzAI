@@ -54,7 +54,10 @@ export default async function probe(runner) {
   const heading = globalHeading();
   const variants = {};
   const project = makeProject("p7", { archive: false });
-  const base = { prompt: QUESTION, maxTurns: 1, budget: 0.4, redact: heading ? [heading] : [] };
+  // The answer may quote the global heading: keep it out of the native
+  // session transcript (the comparison uses only in-memory events).
+  const NO_PERSIST = ["--no-session-persistence"];
+  const base = { prompt: QUESTION, maxTurns: 1, budget: 0.4, redact: heading ? [heading] : [], args: NO_PERSIST };
   const runs = [];
   // One failed launch (e.g. no result without a login) is that variant's
   // outcome, recorded with auth unknown; the others are kept. The cap still
@@ -74,7 +77,7 @@ export default async function probe(runner) {
   try {
     await variant("default", "p7-default", "(none)", { ...base, settingSources: null });
     await variant("projectLocal", "p7-project-local", "--setting-sources project,local", base);
-    await variant("bare", "p7-bare", "--bare", { ...base, settingSources: null, args: ["--bare"] });
+    await variant("bare", "p7-bare", "--bare", { ...base, settingSources: null, args: ["--bare", ...NO_PERSIST] });
     await variant("freshConfigDir", "p7-config-dir", "CLAUDE_CONFIG_DIR=<empty dir>", {
       ...base,
       settingSources: null,

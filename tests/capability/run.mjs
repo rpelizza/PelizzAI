@@ -82,7 +82,14 @@ export function removeProjects(archive) {
       if (archive && keep && fs.existsSync(log)) {
         const dest = path.join(archive, "hook-logs", path.basename(root));
         fs.mkdirSync(dest, { recursive: true, mode: 0o700 });
-        for (const f of fs.readdirSync(log)) writeEvidence(path.join(dest, f), fs.readFileSync(path.join(log, f)));
+        // Only regular files inside the real project, never through a link.
+        const realLog = fs.realpathSync(log);
+        if (!inside(fs.realpathSync(root), realLog)) throw new Error("log folder leaves the project");
+        for (const f of fs.readdirSync(realLog)) {
+          const src = path.join(realLog, f);
+          if (!fs.lstatSync(src).isFile()) continue;
+          writeEvidence(path.join(dest, f), fs.readFileSync(src));
+        }
       }
     } catch (err) {
       process.stderr.write(`hook logs of ${root} not archived: ${err.message}\n`);
@@ -167,11 +174,15 @@ export function cleanEnv(extra = {}) {
 // of Git. A folder whose files are ignored one by one (e.g. `/ev/*`) is refused
 // on purpose: a later negation rule could bring a file back. Returns the real
 // path, which every write then uses.
+// Git's repository-context variables (GIT_DIR, GIT_WORK_TREE...) would point
+// the guard at another tree; the checks run without any GIT_* variable.
+const GIT_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+
 function assertEvidenceOutsideGit(evidence) {
   const real = fs.realpathSync(evidence);
   // The same rule holds for any Git work tree that contains the folder, not
   // only this repository.
-  const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: real, encoding: "utf8" });
+  const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: real, encoding: "utf8", env: GIT_ENV });
   // Only Git's own "not a git repository" answer means outside Git; a missing
   // Git or any other failure refuses the folder.
   if (top.error) throw new Error(`cannot check --evidence with Git: ${top.error.message}`);
@@ -181,9 +192,9 @@ function assertEvidenceOutsideGit(evidence) {
   }
   if (!top.stdout.trim()) throw new Error("cannot check --evidence with Git: empty work tree path");
   const tree = fs.realpathSync(top.stdout.trim());
-  const probe = spawnSync("git", ["check-ignore", "-q", "--no-index", real], { cwd: tree });
+  const probe = spawnSync("git", ["check-ignore", "-q", "--no-index", real], { cwd: tree, env: GIT_ENV });
   if (probe.status !== 0) throw new Error(`--evidence is inside the Git work tree ${tree} and Git does not ignore the folder`);
-  const tracked = spawnSync("git", ["ls-files", "--", real], { cwd: tree, encoding: "utf8" });
+  const tracked = spawnSync("git", ["ls-files", "--", real], { cwd: tree, encoding: "utf8", env: GIT_ENV });
   if (tracked.status !== 0 || tracked.stdout.trim()) throw new Error("--evidence holds files tracked by Git");
   return real;
 }
@@ -264,14 +275,15 @@ export function createRunner({ evidence: given, cap }) {
   fs.mkdirSync(dir, { mode: 0o700 });
   const claude = resolveClaude();
   let active = null;
-  const spent = () =>
-    fs.existsSync(ledger)
-      ? fs
-          .readFileSync(ledger, "utf8")
-          .split("\n")
-          .filter(Boolean)
-          .reduce((sum, line) => sum + (JSON.parse(line).cost || 0), 0)
-      : 0;
+  // A call reserves its budget in the ledger before it starts; its final line
+  // settles the reservation. A reservation never settled (the runner died
+  // mid-call) keeps counting its budget.
+  const spent = () => {
+    if (!fs.existsSync(ledger)) return 0;
+    const rows = fs.readFileSync(ledger, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+    const settled = new Set(rows.filter((r) => r.settles).map((r) => r.settles));
+    return rows.reduce((sum, r) => sum + (r.reserve ? (settled.has(r.reserve) ? 0 : r.budget || 0) : r.cost || 0), 0);
+  };
 
   // One `claude -p` call. `prompt` goes through stdin; `turns` (stream-json
   // input) sends each message after the previous result event.
@@ -296,6 +308,8 @@ export function createRunner({ evidence: given, cap }) {
     if (turns) full.push("--input-format", "stream-json");
     full.push(...args);
     const command = `claude ${full.join(" ")}`;
+    const reserve = `${runId}:${label}:${randomBytes(4).toString("hex")}`;
+    fs.appendFileSync(ledger, JSON.stringify({ run: runId, probe: label, reserve, budget }) + "\n");
     const child = spawn(claude, full, {
       cwd: project.root,
       env,
@@ -303,7 +317,7 @@ export function createRunner({ evidence: given, cap }) {
       windowsHide: true,
       detached: process.platform !== "win32",
     });
-    active = { child, label, budget };
+    active = { child, label, budget, reserve };
     let spawnError = null;
     child.on("error", (err) => (spawnError = err));
     child.stdin.on("error", () => {});
@@ -359,7 +373,11 @@ export function createRunner({ evidence: given, cap }) {
       });
     });
     active = null;
-    if (spawnError) throw spawnError;
+    if (spawnError) {
+      // The process never started: nothing was spent.
+      fs.appendFileSync(ledger, JSON.stringify({ run: runId, probe: label, settles: reserve, cost: 0, spawnError: true }) + "\n");
+      throw spawnError;
+    }
     if (buf.trim()) lines.push(buf.trim());
     const events = lines.map((l) => {
       try { return JSON.parse(l); } catch { return { type: "unparsed", line: l }; }
@@ -393,7 +411,7 @@ export function createRunner({ evidence: given, cap }) {
           ? Math.max(observed, lastTotal)
           : observed;
     refuseLink(ledger);
-    fs.appendFileSync(ledger, JSON.stringify({ run: runId, probe: label, cost, observed, estimated, timedOut, exit: code }) + "\n");
+    fs.appendFileSync(ledger, JSON.stringify({ run: runId, probe: label, settles: reserve, cost, observed, estimated, timedOut, exit: code }) + "\n");
     // `redact` keeps strings the probe compares in memory out of the files.
     // Each string is also redacted in its JSON-escaped form, as it appears in
     // the serialized stream.
@@ -426,7 +444,7 @@ export function createRunner({ evidence: given, cap }) {
     refuseLink(ledger);
     fs.appendFileSync(
       ledger,
-      JSON.stringify({ run: runId, probe: active.label, cost: Math.max(active.budget, observed, maxTotal), observed, estimated: true, interrupted: true }) + "\n",
+      JSON.stringify({ run: runId, probe: active.label, settles: active.reserve, cost: Math.max(active.budget, observed, maxTotal), observed, estimated: true, interrupted: true }) + "\n",
     );
     active = null;
   };

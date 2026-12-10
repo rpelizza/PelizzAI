@@ -30,9 +30,10 @@ export default async function probe(runner) {
       for (const line of readText(copied).split("\n")) {
         let o;
         try { o = JSON.parse(line); } catch { continue; }
-        if (o && o.type === "user" && o.message) return JSON.stringify(o.message.content).includes(marker);
+        if (o && o.type === "user" && o.message && o.message.content) return JSON.stringify(o.message.content).includes(marker);
       }
-      return false;
+      // No first user record: the prompt received was not observed.
+      return null;
     })(),
     markerInSubagentTranscript: readText(copied).includes(marker),
     markerInSubagentLastMessage: Boolean(stop && String(stop.payload.last_assistant_message || "").includes(marker)),
@@ -52,9 +53,9 @@ export default async function probe(runner) {
       ? "does not work"
     : observed.markerInSubagentPrompt
       ? "works"
-      : transcriptUsable
+      : observed.markerInSubagentPrompt === false
         ? "does not work"
-        : "inconclusive — subagent transcript missing";
+        : "inconclusive — subagent prompt not observed";
   return {
     probe: 2,
     feature: "rewrite of the subagent tool input",
