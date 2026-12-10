@@ -202,7 +202,7 @@ function killTree(child) {
 }
 
 export function createRunner({ evidence: given, cap }) {
-  fs.mkdirSync(given, { recursive: true });
+  fs.mkdirSync(given, { recursive: true, mode: 0o700 });
   const evidence = assertEvidenceOutsideGit(given);
   // POSIX: the evidence is private to the user. Windows keeps the folder's
   // inherited ACL (the user profile by default); mode bits do not apply there.
@@ -323,7 +323,9 @@ export function createRunner({ evidence: given, cap }) {
     const noMetric = !results.some(hasDelta) && !(results.length && typeof results[results.length - 1].total_cost_usd === "number");
     const estimated = incomplete || mixed || noMetric || !results.some(hasDelta);
     const lastTotal = results.length ? results[results.length - 1].total_cost_usd || 0 : 0;
-    const cost = incomplete || noMetric ? Math.max(observed, budget) : mixed ? Math.max(observed, lastTotal) : observed;
+    // Mixed results whose last one has no total leave the cost unknown too.
+    const mixedUnknown = mixed && typeof results[results.length - 1].total_cost_usd !== "number";
+    const cost = incomplete || noMetric || mixedUnknown ? Math.max(observed, budget) : mixed ? Math.max(observed, lastTotal) : observed;
     refuseLink(ledger);
     fs.appendFileSync(ledger, JSON.stringify({ run: runId, probe: label, cost, observed, estimated, timedOut, exit: code }) + "\n");
     // `redact` keeps strings the probe compares in memory out of the files.

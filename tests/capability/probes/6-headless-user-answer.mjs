@@ -2,7 +2,7 @@
 // tool does under -p; (b) --resume <session> with the answer; (c) the same
 // with --input-format stream-json in one process; (d) the question tool with
 // CLAUDE_CODE_ENABLE_ASK_USER_QUESTION_TOOL=1; (e) --continue with the answer.
-import { cleanEnv, makeProject, token } from "../run.mjs";
+import { CapReached, cleanEnv, makeProject, token } from "../run.mjs";
 
 // The two option words exist only in the first turn and the answer names an
 // option by position, so a correct reply proves the first turn was carried
@@ -41,47 +41,68 @@ function toolTrace(run) {
 }
 
 export default async function probe(runner) {
+  // A scenario that fails (e.g. no second result) is recorded and the
+  // independent ones still run; only the cap stops the probe.
+  const errors = {};
+  const attempt = async (key, ...args) => {
+    try {
+      return await runner.call(...args);
+    } catch (err) {
+      if (err instanceof CapReached) throw err;
+      errors[key] = String(err.message).slice(0, 200);
+      return null;
+    }
+  };
   const qa = question();
   const project = makeProject("p6");
-  const a = await runner.call("p6-ask", project, { prompt: qa.ask, maxTurns: 3, budget: 0.4 });
-  const ta = toolTrace(a);
+  const a = await attempt("ask", "p6-ask", project, { prompt: qa.ask, maxTurns: 3, budget: 0.4 });
+  const ta = a ? toolTrace(a) : null;
   let tb = null;
-  if (ta.sessionId) {
-    const b = await runner.call("p6-resume", project, {
+  if (ta && ta.sessionId) {
+    const b = await attempt("resume", "p6-resume", project, {
       prompt: qa.answer,
       maxTurns: 2,
       budget: 0.4,
       args: ["--resume", ta.sessionId],
     });
-    tb = { ...toolTrace(b), stream: b.stream };
+    tb = b ? { ...toolTrace(b), stream: b.stream } : null;
   }
   const qc = question();
-  const c = await runner.call("p6-stream", makeProject("p6s"), { turns: [qc.ask, qc.answer], maxTurns: 3, budget: 0.4 });
-  const tc = toolTrace(c);
+  const c = await attempt("stream", "p6-stream", makeProject("p6s"), { turns: [qc.ask, qc.answer], maxTurns: 3, budget: 0.4 });
+  const tc = c ? toolTrace(c) : null;
   // (d) A Claude Code parent may set this variable and cleanEnv strips it: check
   // whether it makes the question tool appear under -p.
-  const d = await runner.call("p6-ask-enabled", makeProject("p6e"), {
+  const d = await attempt("askEnabled", "p6-ask-enabled", makeProject("p6e"), {
     prompt: question().ask,
     maxTurns: 3,
     budget: 0.4,
     env: cleanEnv({ CLAUDE_CODE_ENABLE_ASK_USER_QUESTION_TOOL: "1" }),
   });
-  const td = toolTrace(d);
+  const td = d ? toolTrace(d) : null;
   // (e) --continue picks the most recent session of the folder.
   const eProject = makeProject("p6c");
   const qe = question();
-  const e1 = await runner.call("p6-continue-ask", eProject, { prompt: qe.ask, maxTurns: 3, budget: 0.4 });
-  const e2 = await runner.call("p6-continue", eProject, { prompt: qe.answer, maxTurns: 2, budget: 0.4, args: ["--continue"] });
-  const te = { ask: toolTrace(e1), answer: toolTrace(e2), expected: qe.expected };
-  const continueWorks = exact(te.answer, qe) && te.answer.sessionId === te.ask.sessionId;
-  const resumeWorks = Boolean(tb && exact(tb, qa) && tb.sessionId === ta.sessionId);
-  const streamWorks = exact(tc, qc);
+  const e1 = await attempt("continueAsk", "p6-continue-ask", eProject, { prompt: qe.ask, maxTurns: 3, budget: 0.4 });
+  const e2 = e1 ? await attempt("continue", "p6-continue", eProject, { prompt: qe.answer, maxTurns: 2, budget: 0.4, args: ["--continue"] }) : null;
+  const te = e1 && e2 ? { ask: toolTrace(e1), answer: toolTrace(e2), expected: qe.expected } : null;
+  const continueWorks = Boolean(te && exact(te.answer, qe) && te.answer.sessionId === te.ask.sessionId);
+  const resumeWorks = Boolean(ta && tb && exact(tb, qa) && tb.sessionId === ta.sessionId);
+  const streamWorks = Boolean(tc && exact(tc, qc));
+  const any = resumeWorks || streamWorks || continueWorks;
+  const failed = Object.keys(errors);
   return {
     probe: 6,
     feature: "user answer in headless mode",
-    command: a.command,
-    observed: { ask: ta, resume: tb, streamInput: tc, askEnabled: td, continue: te, resumeWorks, streamWorks, continueWorks },
-    verdict: resumeWorks && streamWorks && continueWorks ? "works" : resumeWorks || streamWorks || continueWorks ? "partial" : "does not work",
-    evidence: [a.stream, tb ? tb.stream : null, c.stream, d.stream, e1.stream, e2.stream].filter(Boolean),
+    command: a ? a.command : null,
+    observed: { ask: ta, resume: tb, streamInput: tc, askEnabled: td, continue: te, resumeWorks, streamWorks, continueWorks, errors },
+    verdict:
+      resumeWorks && streamWorks && continueWorks
+        ? "works"
+        : any
+          ? "partial"
+          : failed.length
+            ? `inconclusive — scenarios failed: ${failed.join(", ")}`
+            : "does not work",
+    evidence: [a && a.stream, tb && tb.stream, c && c.stream, d && d.stream, e1 && e1.stream, e2 && e2.stream].filter(Boolean),
   };
 }
