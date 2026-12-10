@@ -1,0 +1,92 @@
+// Probe 7: is there a launch that isolates the user's global CLAUDE.md, skills
+// and plugins and keeps the login, on Windows? Never reads or copies
+// credentials. The global CLAUDE.md check compares the first heading the model
+// quotes with the file's first heading locally; only the match is reported.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { cleanEnv, makeProject } from "../run.mjs";
+
+const QUESTION =
+  "Answer in one line: does your context include instructions loaded from a user-level CLAUDE.md file (the one in the home configuration folder)? Reply 'no' or 'yes: <its first markdown heading, verbatim>'.";
+
+function globalHeading() {
+  const file = path.join(os.homedir(), ".claude", "CLAUDE.md");
+  if (!fs.existsSync(file)) return null;
+  const line = fs.readFileSync(file, "utf8").split(/\r?\n/).find((l) => /^#\s/.test(l));
+  return line ? line.replace(/^#+\s*/, "").trim() : null;
+}
+
+function summary(run, heading) {
+  const init = run.events.find((e) => e.type === "system" && e.subtype === "init") || {};
+  // The answer may sit only in an assistant message when the result is an
+  // error such as error_max_budget_usd; only a login failure means no auth.
+  const assistant = run.events
+    .filter((e) => e.type === "assistant" && e.message && Array.isArray(e.message.content))
+    .flatMap((e) => e.message.content.filter((c) => c.type === "text").map((c) => c.text))
+    .join("\n");
+  const text = String(run.result.result || "") || assistant;
+  const authFailed = run.result.is_error === true && /log ?in|authenticat/i.test(String(run.result.result || ""));
+  // Plugin counts include plugins bundled with Claude Code, not only the
+  // user's; the isolation verdict rests on the global CLAUDE.md match.
+  return {
+    authOk: !authFailed,
+    resultSubtype: run.result.subtype || null,
+    error: run.result.is_error ? String(run.result.result || run.result.subtype || "").slice(0, 120) : null,
+    skills: Array.isArray(init.skills) ? init.skills.length : null,
+    plugins: Array.isArray(init.plugins) ? init.plugins.length : null,
+    mcpServers: Array.isArray(init.mcp_servers) ? init.mcp_servers.length : null,
+    claimsGlobalClaudeMd: /^\s*yes/i.test(text),
+    quotedHeadingMatchesFile: Boolean(heading && text.includes(heading)),
+    cost: run.cost,
+  };
+}
+
+export default async function probe(runner) {
+  const heading = globalHeading();
+  const variants = {};
+  const project = makeProject("p7");
+  const base = { prompt: QUESTION, maxTurns: 1, budget: 0.4 };
+  const runs = [];
+
+  let r = await runner.call("p7-default", project, { ...base, settingSources: null });
+  runs.push(r);
+  variants.default = { flags: "(none)", ...summary(r, heading) };
+
+  r = await runner.call("p7-project-local", project, base);
+  runs.push(r);
+  variants.projectLocal = { flags: "--setting-sources project,local", ...summary(r, heading) };
+
+  r = await runner.call("p7-bare", project, { ...base, settingSources: null, args: ["--bare"] });
+  runs.push(r);
+  variants.bare = { flags: "--bare", ...summary(r, heading) };
+
+  const fresh = fs.mkdtempSync(path.join(os.tmpdir(), "pelizzai-cap-config-"));
+  r = await runner.call("p7-config-dir", project, { ...base, settingSources: null, env: cleanEnv({ CLAUDE_CONFIG_DIR: fresh }) });
+  runs.push(r);
+  variants.freshConfigDir = { flags: "CLAUDE_CONFIG_DIR=<empty dir>", ...summary(r, heading) };
+
+  // Without a user-level CLAUDE.md there is nothing to leak, so the check has
+  // no negative case. The user's own skills and plugins are not isolated by
+  // this check: bundled ones make the init counts unusable for that.
+  if (!heading) {
+    return {
+      probe: 7,
+      feature: "isolated profile that keeps the login on Windows",
+      command: runs.map((x) => x.command).join(" | "),
+      observed: { globalClaudeMdPresent: false, variants },
+      verdict: "partial",
+      note: "no user-level CLAUDE.md on this machine: only the login column is meaningful",
+      evidence: runs.map((x) => x.stream),
+    };
+  }
+  const isolatedWithAuth = Object.values(variants).filter((v) => v.authOk && !v.quotedHeadingMatchesFile && !v.claimsGlobalClaudeMd);
+  return {
+    probe: 7,
+    feature: "isolated profile that keeps the login on Windows",
+    command: runs.map((x) => x.command).join(" | "),
+    observed: { globalClaudeMdPresent: true, variants, notChecked: "isolation of the user's own skills and plugins" },
+    verdict: isolatedWithAuth.length ? "works" : Object.values(variants).some((v) => v.authOk && !v.quotedHeadingMatchesFile) ? "partial" : "does not work",
+    evidence: runs.map((x) => x.stream),
+  };
+}

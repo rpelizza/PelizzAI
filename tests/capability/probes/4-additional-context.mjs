@@ -1,0 +1,56 @@
+// Probe 4: in which events does a hook's additionalContext reach the model?
+// Each event answers with its own canary (event + main/sub + run nonce); none
+// is in the prompt. Primary evidence: the canary recorded in a transcript.
+// Secondary: the canaries the model lists back.
+import { copyEvidence, makeProject, readLogs, readText } from "../run.mjs";
+
+const EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "SubagentStart"];
+const EXPECTED = [
+  "SessionStart-main",
+  "UserPromptSubmit-main",
+  "PreToolUse-main",
+  "PostToolUse-main",
+  "SubagentStart-sub",
+  "PreToolUse-sub",
+  "PostToolUse-sub",
+];
+
+export default async function probe(runner) {
+  const hooks = Object.fromEntries(EVENTS.map((e) => [e, { contextPrefix: "CTX4" }]));
+  const project = makeProject("p4", { hooks, files: { "note.txt": "alpha\n" } });
+  const run = await runner.call("p4", project, {
+    prompt:
+      "Read note.txt yourself. Then use the Agent tool with subagent_type general-purpose; the subagent's whole task: read note.txt and reply with its content plus every token starting with CTX4- that it can see in its context. Finally reply with every token starting with CTX4- that you can see in your own context, one per line.",
+    maxTurns: 5,
+  });
+  const logs = readLogs(project);
+  const first = logs.find((l) => l.payload.transcript_path);
+  const mainFile = copyEvidence(runner, "p4-main-transcript", first && first.payload.transcript_path);
+  const main = readText(mainFile);
+  const stop = logs.find((l) => l.event === "SubagentStop");
+  const subFile = copyEvidence(runner, "p4-agent-transcript", stop && stop.payload.agent_transcript_path);
+  const sub = readText(subFile);
+  const finalText = String(run.result.result || "");
+  const subReply = String((stop && stop.payload.last_assistant_message) || "");
+  const emitted = [...new Set(logs.map((l) => l.emitted).filter(Boolean))];
+  const perCanary = emitted.map((c) => ({
+    canary: c.replace(/-[0-9a-f]{8}$/, ""),
+    inMainTranscript: main.includes(c),
+    inSubagentTranscript: sub.includes(c),
+    listedByMain: finalText.includes(c),
+    listedBySubagent: subReply.includes(c),
+  }));
+  // Primary evidence only: the canary recorded in the transcript of the side
+  // that received it. A canary is per event and side, not per tool call. An
+  // expected event that never fired fails the probe.
+  const reached = perCanary.filter((p) => (p.canary.endsWith("-main") ? p.inMainTranscript : p.inSubagentTranscript));
+  const missing = EXPECTED.filter((e) => !perCanary.some((p) => p.canary === `CTX4-${e}`));
+  return {
+    probe: 4,
+    feature: "additionalContext from hooks",
+    command: run.command,
+    observed: { perCanary, eventsThatNeverFired: missing, cost: run.cost, resultError: run.result.is_error === true },
+    verdict: !missing.length && reached.length === perCanary.length ? "works" : reached.length ? "partial" : "does not work",
+    evidence: [run.stream, mainFile, subFile].filter(Boolean),
+  };
+}

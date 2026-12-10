@@ -1,0 +1,309 @@
+#!/usr/bin/env node
+// Capability probes for the installed Claude Code (E1 task 5). Paid: every
+// probe calls `claude -p`. Not part of the gate. Usage:
+//   node tests/capability/run.mjs --evidence <dir> [--cap 5] [--only 1,2]
+// Raw output (stream, hook payloads, transcripts) goes to the evidence dir,
+// which must stay out of Git: it names the user's plugins/paths. Inside the
+// repository it is refused unless Git ignores it.
+import { spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, "..", "..");
+
+export const RECORDED_EVENTS = [
+  "SessionStart",
+  "UserPromptSubmit",
+  "PreToolUse",
+  "PostToolUse",
+  "SubagentStart",
+  "SubagentStop",
+  "Stop",
+];
+const TOOL_EVENTS = new Set(["PreToolUse", "PostToolUse"]);
+
+export class CapReached extends Error {}
+
+export function token(prefix) {
+  return `${prefix}-${randomBytes(4).toString("hex")}`;
+}
+
+// Hook recorder written into each throwaway project. It saves the payload and,
+// when .probe/hooks.json asks, answers with additionalContext or a rewrite of
+// the subagent tool input.
+const RECORDER = `import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const event = process.argv[2];
+const dir = path.dirname(fileURLToPath(import.meta.url));
+let raw = "";
+process.stdin.on("data", (c) => (raw += c));
+process.stdin.on("end", () => {
+  let payload;
+  try { payload = JSON.parse(raw); } catch { payload = { unparsed: raw }; }
+  const spec = JSON.parse(fs.readFileSync(path.join(dir, "hooks.json"), "utf8"));
+  const rule = spec[event] || {};
+  const where = payload.agent_id ? "sub" : "main";
+  let out = null;
+  let emitted = null;
+  if (rule.contextPrefix) {
+    emitted = rule.contextPrefix + "-" + event + "-" + where + "-" + spec.nonce;
+    out = { hookSpecificOutput: { hookEventName: event, additionalContext: emitted } };
+  }
+  if (rule.rewriteSubagent && /^(Agent|Task)$/.test(payload.tool_name || "")) {
+    const input = { ...(payload.tool_input || {}) };
+    input.prompt = String(input.prompt || "") + "\\n\\n" + rule.rewriteSubagent;
+    emitted = rule.rewriteSubagent;
+    out = { hookSpecificOutput: { hookEventName: event, permissionDecision: "allow", updatedInput: input } };
+  }
+  const name = Date.now() + "-" + process.hrtime.bigint() + "-" + event + ".json";
+  fs.writeFileSync(path.join(dir, "log", name), JSON.stringify({ event, emitted, payload }, null, 2));
+  if (out) process.stdout.write(JSON.stringify(out));
+});
+`;
+
+export function makeProject(probe, { hooks = {}, files = {}, allow = [] } = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), `pelizzai-cap-${probe}-`));
+  if (inside(REPO, root)) throw new Error("probe project must live outside the repository");
+  fs.mkdirSync(path.join(root, ".probe", "log"), { recursive: true });
+  fs.mkdirSync(path.join(root, ".claude"), { recursive: true });
+  const nonce = randomBytes(4).toString("hex");
+  fs.writeFileSync(path.join(root, ".probe", "recorder.mjs"), RECORDER);
+  fs.writeFileSync(path.join(root, ".probe", "hooks.json"), JSON.stringify({ nonce, ...hooks }));
+  const recorder = path.join(root, ".probe", "recorder.mjs").replace(/\\/g, "/");
+  const settingsHooks = {};
+  for (const event of RECORDED_EVENTS) {
+    const entry = { hooks: [{ type: "command", command: `node "${recorder}" ${event}` }] };
+    if (TOOL_EVENTS.has(event)) entry.matcher = "*";
+    settingsHooks[event] = [entry];
+  }
+  const settings = {
+    permissions: { allow: ["Read", "Edit", "Write", "Glob", "Grep", "Agent", "Task", ...allow] },
+    hooks: settingsHooks,
+  };
+  fs.writeFileSync(path.join(root, ".claude", "settings.json"), JSON.stringify(settings, null, 2));
+  for (const [rel, body] of Object.entries(files)) {
+    const full = path.join(root, rel);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, body);
+  }
+  return { root, nonce };
+}
+
+export function readLogs(project) {
+  const dir = path.join(project.root, ".probe", "log");
+  return fs
+    .readdirSync(dir)
+    .sort()
+    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")));
+}
+
+// Case-insensitive on Windows, and only on a path-segment boundary.
+function inside(parent, child) {
+  const rel = path.relative(parent, child);
+  return rel === "" || (rel !== ".." && !rel.startsWith(".." + path.sep) && !path.isAbsolute(rel));
+}
+
+// spawn without a shell cannot run a .cmd shim on Windows: require the .exe.
+function resolveClaude() {
+  const names = process.platform === "win32" ? ["claude.exe"] : ["claude"];
+  for (const dir of (process.env.PATH || "").split(path.delimiter)) {
+    for (const name of names) {
+      const full = path.join(dir, name);
+      if (fs.existsSync(full)) return full;
+    }
+  }
+  throw new Error(process.platform === "win32" ? "claude.exe not found in PATH" : "claude not found in PATH");
+}
+
+// The parent may be a Claude Code session: its CLAUDE*/ANTHROPIC* variables
+// would make the child depend on the parent's auth and configuration.
+export function cleanEnv(extra = {}) {
+  const env = {};
+  for (const [k, v] of Object.entries(process.env)) {
+    if (/^(CLAUDE|ANTHROPIC)/.test(k)) continue;
+    env[k] = v;
+  }
+  return { ...env, ...extra };
+}
+
+// The evidence names the user's plugins, skills and home paths: inside the
+// repository it is accepted only when Git ignores it.
+function assertEvidenceOutsideGit(evidence) {
+  if (!inside(REPO, evidence)) return;
+  const probe = spawnSync("git", ["check-ignore", "-q", path.join(evidence, "ledger.jsonl")], { cwd: REPO });
+  if (probe.status !== 0) throw new Error("--evidence is inside the repository and not ignored by Git");
+}
+
+// Each result carries the cost since the previous result of the same session;
+// total_cost_usd is cumulative per session, across --resume too.
+export function callCost(results) {
+  return results.reduce((sum, r) => {
+    const since = r.model_usage_since_last_result;
+    if (since && typeof since === "object") {
+      return sum + Object.values(since).reduce((s, m) => s + ((m && m.costUSD) || 0), 0);
+    }
+    return sum;
+  }, 0) || (results.length ? results[results.length - 1].total_cost_usd || 0 : 0);
+}
+
+function killTree(child) {
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true });
+  else child.kill("SIGKILL");
+}
+
+export function createRunner({ evidence, cap }) {
+  assertEvidenceOutsideGit(evidence);
+  fs.mkdirSync(evidence, { recursive: true });
+  const ledger = path.join(evidence, "ledger.jsonl");
+  const claude = resolveClaude();
+  const spent = () =>
+    fs.existsSync(ledger)
+      ? fs
+          .readFileSync(ledger, "utf8")
+          .split("\n")
+          .filter(Boolean)
+          .reduce((sum, line) => sum + (JSON.parse(line).cost || 0), 0)
+      : 0;
+
+  // One `claude -p` call. `prompt` goes through stdin; `turns` (stream-json
+  // input) sends each message after the previous result event.
+  async function call(label, project, opts) {
+    const {
+      prompt,
+      turns,
+      args = [],
+      maxTurns = 4,
+      budget = 0.6,
+      timeoutMs = 240000,
+      env = cleanEnv(),
+      settingSources = "project,local",
+    } = opts;
+    if (spent() + budget > cap) throw new CapReached(`cap ${cap} would be passed by ${label}`);
+    const full = ["-p", "--output-format", "stream-json", "--verbose", "--max-turns", String(maxTurns), "--max-budget-usd", String(budget)];
+    if (settingSources) full.push("--setting-sources", settingSources);
+    if (turns) full.push("--input-format", "stream-json");
+    full.push(...args);
+    const command = `claude ${full.join(" ")}`;
+    const child = spawn(claude, full, { cwd: project.root, env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    let spawnError = null;
+    child.on("error", (err) => (spawnError = err));
+    child.stdin.on("error", () => {});
+    const lines = [];
+    let buf = "";
+    let stderr = "";
+    let pending = turns ? [...turns] : null;
+    const send = (text) =>
+      child.stdin.write(JSON.stringify({ type: "user", message: { role: "user", content: text } }) + "\n");
+    if (pending) send(pending.shift());
+    else child.stdin.end(prompt);
+    child.stdout.on("data", (chunk) => {
+      buf += chunk;
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        if (!line) continue;
+        lines.push(line);
+        if (pending) {
+          let ev;
+          try { ev = JSON.parse(line); } catch { continue; }
+          if (ev.type === "result") {
+            if (pending.length) send(pending.shift());
+            else child.stdin.end();
+          }
+        }
+      }
+    });
+    child.stderr.on("data", (c) => (stderr += c));
+    let timedOut = false;
+    const code = await new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        timedOut = true;
+        killTree(child);
+      }, timeoutMs);
+      child.on("close", (c) => {
+        clearTimeout(timer);
+        resolve(c);
+      });
+    });
+    if (spawnError) throw spawnError;
+    if (buf.trim()) lines.push(buf.trim());
+    const events = lines.map((l) => {
+      try { return JSON.parse(l); } catch { return { type: "unparsed", line: l }; }
+    });
+    const results = events.filter((e) => e.type === "result");
+    // Without a result the real cost is unknown: charge the whole budget so
+    // the cap never under-counts.
+    const cost = results.length ? callCost(results) : budget;
+    fs.appendFileSync(ledger, JSON.stringify({ probe: label, cost, estimated: !results.length, timedOut, exit: code }) + "\n");
+    const stream = path.join(evidence, `${label}.stream.jsonl`);
+    fs.writeFileSync(stream, lines.join("\n") + "\n");
+    if (stderr) fs.writeFileSync(path.join(evidence, `${label}.stderr.txt`), stderr);
+    if (timedOut || !results.length) throw new Error(`${label}: ${timedOut ? "timed out" : "no result event"} (exit ${code}); see ${stream}`);
+    const last = results[results.length - 1];
+    return { label, command, exit: code, events, results, result: last, cost, sessionId: last.session_id, stream };
+  }
+
+  return { call, spent, evidence };
+}
+
+export function copyEvidence(runner, label, file) {
+  if (!file || !fs.existsSync(file)) return null;
+  const dest = path.join(runner.evidence, `${label}${path.extname(file) || ".txt"}`);
+  fs.copyFileSync(file, dest);
+  return dest;
+}
+
+export function readText(file) {
+  return file && fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+}
+
+function parseArgs(argv) {
+  const out = { cap: 5, only: null, evidence: null };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--cap") out.cap = Number(argv[++i]);
+    else if (a === "--only") out.only = new Set(argv[++i].split(",").map(Number));
+    else if (a === "--evidence") out.evidence = path.resolve(argv[++i]);
+    else throw new Error(`unknown argument: ${a}`);
+  }
+  if (!out.evidence) throw new Error("--evidence <dir> is required");
+  if (!(out.cap > 0)) throw new Error("--cap must be a positive number");
+  return out;
+}
+
+async function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  const runner = createRunner(opts);
+  const files = fs.readdirSync(path.join(HERE, "probes")).filter((f) => /^\d+-.*\.mjs$/.test(f)).sort();
+  const report = [];
+  for (const file of files) {
+    const n = Number(file.split("-")[0]);
+    if (opts.only && !opts.only.has(n)) continue;
+    const mod = await import(pathToFileURL(path.join(HERE, "probes", file)).href);
+    let row;
+    try {
+      row = await mod.default(runner);
+    } catch (err) {
+      row = err instanceof CapReached
+        ? { probe: n, verdict: "not tested — cap reached", observed: err.message }
+        : { probe: n, verdict: "error", observed: String(err && err.stack ? err.stack : err) };
+    }
+    report.push(row);
+    fs.writeFileSync(path.join(runner.evidence, `probe-${n}.result.json`), JSON.stringify(row, null, 2));
+    process.stdout.write(JSON.stringify(row, null, 2) + "\n");
+  }
+  process.stdout.write(`spent so far: ${runner.spent().toFixed(4)} of ${opts.cap}\n`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((err) => {
+    process.stderr.write(String(err && err.message ? err.message : err) + "\n");
+    process.exit(2);
+  });
+}

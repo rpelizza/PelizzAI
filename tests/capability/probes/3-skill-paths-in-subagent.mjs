@@ -1,0 +1,93 @@
+// Probe 3: is a skill with `paths` in its frontmatter loaded when a subagent
+// edits a matching file? A control run edits the same kind of file in the main
+// session, so a negative separates "paths does not work" from "not in subagents".
+import { copyEvidence, makeProject, readLogs, readText, token } from "../run.mjs";
+
+function skill(marker) {
+  return [
+    "---",
+    "name: probe-paths",
+    "description: Conventions for the files under the area folder.",
+    "paths:",
+    '  - "area/**"',
+    "---",
+    "",
+    `Marker ${marker}. Files under area/ hold one word per line.`,
+    "",
+  ].join("\n");
+}
+
+async function once(runner, label, prompt) {
+  const marker = token("SKILL3");
+  const project = makeProject(label, {
+    files: {
+      ".claude/skills/probe-paths/SKILL.md": skill(marker),
+      "area/words.txt": "alpha\n",
+    },
+  });
+  const run = await runner.call(label, project, { prompt, maxTurns: 6 });
+  const logs = readLogs(project);
+  const first = logs.find((l) => l.payload.transcript_path);
+  const main = copyEvidence(runner, `${label}-main-transcript`, first && first.payload.transcript_path);
+  const stop = logs.find((l) => l.event === "SubagentStop");
+  const sub = copyEvidence(runner, `${label}-agent-transcript`, stop && stop.payload.agent_transcript_path);
+  const edits = logs.filter((l) => l.event === "PostToolUse" && /^(Edit|Write)$/.test(l.payload.tool_name || ""));
+  const reads = logs.filter((l) => l.event === "PostToolUse" && l.payload.tool_name === "Read");
+  // `paths` may only add the skill to a later listing (attachment
+  // skill_listing with isInitial false) instead of loading its body.
+  // A late listing proves activation only if the initial one left the skill out.
+  const listing = (text, initial) =>
+    text
+      .split("\n")
+      .filter(Boolean)
+      .some((line) => {
+        try {
+          const o = JSON.parse(line);
+          return o.attachment && o.attachment.type === "skill_listing" && o.attachment.isInitial === initial && String(o.attachment.content || "").includes("probe-paths");
+        } catch {
+          return false;
+        }
+      });
+  const lateListing = (text) => listing(text, false) && !listing(text, true);
+  return {
+    run,
+    observed: {
+      readBy: reads.map((l) => (l.payload.agent_id ? "subagent" : "main")),
+      editedBy: edits.map((l) => (l.payload.agent_id ? "subagent" : "main")),
+      lateListingInMain: lateListing(readText(main)),
+      lateListingInSubagent: lateListing(readText(sub)),
+      markerInMainTranscript: readText(main).includes(marker),
+      markerInSubagentTranscript: readText(sub).includes(marker),
+      skillToolCalls: logs.filter((l) => l.event === "PreToolUse" && l.payload.tool_name === "Skill").length,
+      cost: run.cost,
+    },
+    evidence: [run.stream, main, sub].filter(Boolean),
+  };
+}
+
+export default async function probe(runner) {
+  const control = await once(
+    runner,
+    "p3-control",
+    "Append the line beta to area/words.txt with the Edit tool. Do it yourself; do not use subagents. Then reply done.",
+  );
+  const inSub = await once(
+    runner,
+    "p3-subagent",
+    "Use the Agent tool with subagent_type general-purpose. The subagent's whole task: append the line beta to area/words.txt with the Edit tool. Do not touch the file yourself. Then reply done.",
+  );
+  // "works" = the body reaches the subagent; "partial" = the subagent only gets
+  // the skill in a late listing (the model must still invoke it).
+  const controlLoaded = control.observed.markerInMainTranscript || control.observed.lateListingInMain;
+  const subLoaded = inSub.observed.markerInSubagentTranscript;
+  const subListed = inSub.observed.lateListingInSubagent;
+  const verdict = subLoaded ? "works" : subListed ? "partial" : "does not work";
+  return {
+    probe: 3,
+    feature: "path-activated skill inside a subagent",
+    command: control.run.command,
+    observed: { control: control.observed, subagent: inSub.observed, note: controlLoaded ? "control loaded the skill in the main session" : "control did not load the skill: paths activation not observed even in the main session" },
+    verdict,
+    evidence: [...control.evidence, ...inSub.evidence],
+  };
+}
