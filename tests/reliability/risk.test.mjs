@@ -496,6 +496,8 @@ test('config: an invalid config.yml is exit 2 with a message naming the file and
   ['key: [unclosed\n',/config\.yml/],
   ['version: 1\nversion: 2\n',/config\.yml/],
   ['- a\n- list\n',/config\.yml/],
+  ['null\n',/mapping/],
+  ['~\n',/mapping/],
   ['risk: 5\n',/risk/],
   ['risk: [a]\n',/risk/],
   ['risk:\n  signal: {}\n',/risk\.signal/],

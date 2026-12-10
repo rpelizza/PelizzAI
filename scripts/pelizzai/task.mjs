@@ -14,7 +14,7 @@
 // file is not published until every byte has been written. Two commands changing the same record
 // at the same moment are not serialized: the last one wins, and the file is still whole.
 import { randomBytes } from 'node:crypto';
-import { closeSync, existsSync, fsyncSync, linkSync, mkdirSync, openSync, readdirSync, realpathSync, renameSync, rmSync, writeSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync, readdirSync, realpathSync, renameSync, rmSync, writeSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { capture, gitCommonDir, printJson, readText } from './lib.mjs';
 
@@ -170,6 +170,17 @@ function checkRecord(record, slug, file) {
 
 function readRecord(file, slug) {
   const firstLine = (error) => String(error?.message ?? error).split('\n')[0];
+  // `readFileSync` follows a link, and a JSON error quotes a piece of the target. Look at the
+  // directory entry itself: a link or a special file is refused before any byte is read.
+  let info;
+  try {
+    info = lstatSync(file);
+  } catch (error) {
+    throw new TaskProblemError(`${file}: could not be read (${firstLine(error)}).`);
+  }
+  if (info.isSymbolicLink() || !info.isFile()) {
+    throw new TaskProblemError(`the task record ${file} is a link or not a regular file; it was not read.`);
+  }
   let text;
   try {
     text = readText(file);

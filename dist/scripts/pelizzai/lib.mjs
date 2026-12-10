@@ -115,6 +115,15 @@ export function resolveInside(root, ...parts) {
   return target;
 }
 
+// js-yaml uses null both for an explicit `null`/`~` and for a document with no value (only
+// comments, or a bare `---`). The text is what separates them.
+function blankYaml(text) {
+  return text
+    .replace(/(^|\n)[ \t]*#[^\n]*/g, '$1')
+    .replace(/(^|\n)[ \t]*---[ \t]*(?=\n|$)/g, '$1')
+    .trim() === '';
+}
+
 // `pelizzai/config.yml`: absent, valid ({ok:true, config}) or invalid ({ok:false, error}).
 // CORE_SCHEMA only: no implicit dates, binary or merge tags, and duplicate keys are an error.
 export function readConfig(root) {
@@ -122,10 +131,11 @@ export function readConfig(root) {
   if (path === null) return { present: true, ok: false, error: 'pelizzai/config.yml resolves outside the project root.' };
   if (!existsSync(path)) return { present: false };
   try {
-    const parsed = load(readText(path), { schema: CORE_SCHEMA });
-    const config = parsed ?? {};
-    if (typeof config !== 'object' || Array.isArray(config)) throw new Error('the root must be a mapping');
-    return { present: true, ok: true, config };
+    const text = readText(path);
+    const parsed = load(text, { schema: CORE_SCHEMA });
+    if (parsed === undefined || (parsed === null && blankYaml(text))) return { present: true, ok: true, config: {} };
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('the root must be a mapping');
+    return { present: true, ok: true, config: parsed };
   } catch (error) {
     return { present: true, ok: false, error: String(error?.message ?? error).split('\n')[0] };
   }

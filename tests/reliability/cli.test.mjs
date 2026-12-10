@@ -123,6 +123,13 @@ test('an invalid pelizzai/config.yml is a problem; a valid one is not',t=>{
  assert.ok(JSON.parse(result.stdout).problems.some(p=>p.code==='config-invalid'));
  writeFileSync(join(dir,'pelizzai/config.yml'),'- just\n- a list\n');
  result=doctor(dir);assert.equal(result.status,1);
+ writeFileSync(join(dir,'pelizzai/config.yml'),'# only a comment\n');
+ assert.equal(doctor(dir).status,0);
+ for(const text of ['null\n','~\n']){
+  writeFileSync(join(dir,'pelizzai/config.yml'),text);
+  result=doctor(dir);assert.equal(result.status,1,text);
+  assert.ok(JSON.parse(result.stdout).problems.some(p=>p.code==='config-invalid'&&/mapping/.test(p.message)));
+ }
  writeFileSync(join(dir,'pelizzai/config.yml'),'key: [unclosed\n');
  result=doctor(dir);assert.equal(result.status,1);
  assert.ok(JSON.parse(result.stdout).problems.every(p=>p.fix&&!p.fix.includes('\n')));
@@ -311,6 +318,14 @@ test('lib: resolveInside refuses paths that leave the root and reads config with
   assert.equal(typeof config.config.when,'string','CORE_SCHEMA keeps dates as strings');
   writeFileSync(join(dir,'pelizzai/config.yml'),'');
   assert.deepEqual(readConfig(dir).config,{});
+  writeFileSync(join(dir,'pelizzai/config.yml'),'# only a comment\n');
+  assert.deepEqual(readConfig(dir).config,{});
+  writeFileSync(join(dir,'pelizzai/config.yml'),'---\n');
+  assert.deepEqual(readConfig(dir).config,{});
+  for(const text of ['null\n','~\n']){
+   writeFileSync(join(dir,'pelizzai/config.yml'),text);
+   const rejected=readConfig(dir);assert.equal(rejected.ok,false,text);assert.match(rejected.error,/mapping/);
+  }
   writeFileSync(join(dir,'pelizzai/config.yml'),'a: 1\na: 2\n');
   assert.equal(readConfig(dir).ok,false);
  }finally{rmSync(dir,{recursive:true,force:true});}

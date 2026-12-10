@@ -223,7 +223,8 @@ registered hook whose file was deleted or edited.
 A problem (exit 1, each with a one-line fix) is a registered hook whose file is missing, a hook
 file that differs from the receipt, a missing or unreadable receipt, a failing installer check, or
 a `pelizzai/config.yml` that is not valid YAML (it does not parse, repeats a key, or the root is
-not a mapping). A `risk` section with an unknown key or a wrong type is not this check:
+not a mapping). An empty file, or one with only comments, is an empty mapping; an explicit null
+(`null` or `~`) is not. A `risk` section with an unknown key or a wrong type is not this check:
 `pelizzai risk` exits 2 and names the key. A hook that is not registered is optional, never a problem, and
 neither is `claude` missing from the PATH. Exit 2 means wrong usage or an unusable environment
 (Node below 18, Git missing or below 2.31, the first with `rev-parse --path-format`). A hook file, or `.claude/settings.json`, that leaves the project root
@@ -352,7 +353,9 @@ It keeps one JSON file per task at `<git common dir>/pelizzai/tasks/<slug>.json`
 shared by every worktree of the repository, outside the working tree. It never shows in
 `git status`, never reaches a commit, and survives a branch switch or the removal of a worktree.
 Nothing is created in the project folder. A link that makes the task directory leave the Git
-directory is a problem (exit 1) and is not used, so the record cannot land in the working tree. The record is the memory the harness can ask later
+directory is a problem (exit 1) and is not used, so the record cannot land in the working tree.
+A record that is itself a link, or not a regular file, is a problem (exit 1) and is not read.
+The record is the memory the harness can ask later
 instead of trusting a conversation; for now it only stores and reads: no skill or hook consumes it
 yet, it does not replace `state.md`, and it computes neither the seal nor an approval (the caller
 passes the hashes).

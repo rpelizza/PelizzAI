@@ -426,7 +426,7 @@ test('a record that cannot be read is reported as unreadable, not as invalid JSO
  mkdirSync(recordPath(dir,'alpha')); // a folder where the file should be: reading it fails with EISDIR
  const result=task(dir,'show','--slug','alpha');
  assert.equal(result.status,1,result.stdout+result.stderr);
- assert.match(result.stderr,/alpha\.json/);assert.match(result.stderr,/could not be read/);assert.doesNotMatch(result.stderr,/not valid JSON/);
+ assert.match(result.stderr,/alpha\.json/);assert.match(result.stderr,/not a regular file/);assert.doesNotMatch(result.stderr,/not valid JSON/);
  assert.equal(task(dir,'list').status,1);
 });
 
@@ -501,6 +501,33 @@ test('a task directory that is a link out of the Git directory is not used',t=>{
  assert.deepEqual(readdirSync(leak),[],'the record was not written through the link');
  clean(dir);
  assert.equal(task(dir,'list').status,1);
+});
+
+test('a task record that is a link is not read',t=>{
+ const dir=repo();
+ json(dir,'init','--slug','alpha');
+ const outside=temp();
+ const record=recordPath(dir,'alpha');
+ const planted=JSON.parse(readFileSync(record,'utf8'));
+ planted.branch='outside-marker';
+ writeFileSync(join(outside,'valid.json'),JSON.stringify(planted));
+ writeFileSync(join(outside,'secret.txt'),'not-json-SECRET-VALUE\n');
+ rmSync(record);
+ try{symlinkSync(join(outside,'valid.json'),record);}
+ catch(error){if(['EPERM','EACCES'].includes(error.code)){t.skip(`links unavailable here: ${error.code}`);return;}throw error;}
+ const shown=task(dir,'show','--slug','alpha','--json');
+ assert.equal(shown.status,1,shown.stdout+shown.stderr);
+ assert.match(shown.stderr,/link or not a regular file/);
+ assert.equal(shown.stdout.includes('outside-marker'),false);
+ const listed=task(dir,'list','--json');
+ assert.equal(listed.status,1,listed.stdout+listed.stderr);
+ assert.equal(listed.stdout.includes('outside-marker'),false);
+ rmSync(record);
+ symlinkSync(join(outside,'secret.txt'),record);
+ const leaked=task(dir,'show','--slug','alpha');
+ assert.equal(leaked.status,1);
+ assert.equal(`${leaked.stdout}${leaked.stderr}`.includes('SECRET'),false);
+ clean(dir);
 });
 
 test('an exclusive write creates the file whole or refuses, and never leaves a temporary file',async()=>{
