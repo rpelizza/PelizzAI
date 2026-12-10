@@ -386,8 +386,9 @@ The slug is lower-case letters, digits and dashes (not empty, not starting with 
 characters, and not a Windows device name such as `con`). Every command but `init` and `list` acts
 on `--slug`, or, without it, on the one task whose `branch` is the current branch (a detached HEAD
 or two tasks on one branch must name the slug). `init` on an existing slug is refused, never
-overwritten, and two `init`s of one slug at once cannot both win (the file is created with a hard
-link, which fails if the name exists). `--json` prints the record (`list` prints `{ tasks: [{ slug, branch, level,
+overwritten. Where the filesystem supports hard links, two `init`s of one slug at once cannot both
+win: the name is created with a hard link, which fails if it exists. A filesystem without hard
+links falls back to a check and a rename, and a very close race there can let both succeed. `--json` prints the record (`list` prints `{ tasks: [{ slug, branch, level,
 updatedAt }] }`, plus `problems` when a file cannot be read).
 
 Exit codes: 0 done; **1** for a problem found: `show` of a task that does not exist, or a record
