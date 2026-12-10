@@ -46,7 +46,7 @@ export default async function probe(runner) {
   });
   // Every model key stays in the rows for diagnosis; the verdict counts only
   // a resolved, non-empty model outside tool_input (the requested one).
-  const resolved = (r) => r.modelKeys.some((k, i) => !/^tool_input./.test(k) && typeof r.model[i] === "string" && r.model[i].trim());
+  const resolved = (r) => r.modelKeys.some((k, i) => !/^tool_input\./.test(k) && typeof r.model[i] === "string" && r.model[i].trim());
   const withModel = rows.filter(resolved);
   // Each launch is tied to its events separately: the foreground one by the
   // Agent tool call without run_in_background, the background one by the
