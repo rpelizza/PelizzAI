@@ -26,7 +26,9 @@ node tests/capability/run.mjs --evidence <dir out of Git> [--cap 5] [--only 1,3]
   uses the real path. One run per evidence folder: a
   `run.lock` file keeps a second run out until the first ends. The ledger stays at the
   folder's root and adds up across runs; each run writes its artifacts to its
-  own timestamped subfolder, named in every ledger line.
+  own timestamped subfolder, named in every ledger line. That subfolder is
+  private to the current user: mode 0700 on POSIX, and on Windows a new ACL,
+  not inherited, with full control for the current user only.
 - Copied transcripts hold the context Claude Code loaded, the user's global
   CLAUDE.md included; that is why the evidence folder stays out of Git. Probe 7
   compares the global heading in memory, runs with `--no-session-persistence`,

@@ -71,6 +71,33 @@ process.stdin.on("end", () => {
 const CREATED = [];
 // With an archive folder (the run's private evidence folder), each project's
 // hook payloads are copied there first, so the verdicts stay auditable.
+// A temp folder a probe creates outside makeProject (e.g. an empty config
+// dir) joins the same cleanup, so an interrupt removes it too; never archived.
+export function registerTemp(dir) {
+  CREATED.push({ root: dir, keep: false });
+  return dir;
+}
+
+// On Windows the mode bits do nothing: the run folder gets a new ACL, not
+// inherited, whose only entry is full control for the current user.
+export function makePrivate(dir) {
+  if (process.platform !== "win32") return;
+  const script =
+    "$ErrorActionPreference='Stop';" +
+    "$u=[System.Security.Principal.WindowsIdentity]::GetCurrent().User;" +
+    "$a=New-Object System.Security.AccessControl.DirectorySecurity;" +
+    "$a.SetAccessRuleProtection($true,$false);" +
+    "$a.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($u,'FullControl','ContainerInherit,ObjectInherit','None','Allow')));" +
+    "Set-Acl -LiteralPath $env:PELIZZAI_PRIVATE_DIR -AclObject $a";
+  const ps = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  const r = spawnSync(ps, ["-NoProfile", "-NonInteractive", "-Command", script], {
+    encoding: "utf8",
+    windowsHide: true,
+    env: { ...process.env, PELIZZAI_PRIVATE_DIR: dir },
+  });
+  if (r.error || r.status !== 0) throw new Error(`cannot make ${dir} private: ${(r.stderr || String(r.error)).trim()}`);
+}
+
 export function removeProjects(archive) {
   // A project made with archive: false (probe 7, whose payloads may hold the
   // global heading) is removed without copying. A failed copy never stops the
@@ -150,8 +177,16 @@ function resolveClaude() {
   const names = process.platform === "win32" ? ["claude.exe"] : ["claude"];
   for (const dir of (process.env.PATH || "").split(path.delimiter)) {
     for (const name of names) {
-      const full = path.join(dir, name);
-      if (fs.existsSync(full)) return full;
+      // Skip a directory or, on POSIX, a file without execute permission;
+      // return an absolute path, since the call changes its working folder.
+      const full = path.resolve(dir, name);
+      try {
+        if (!fs.statSync(full).isFile()) continue;
+        if (process.platform !== "win32") fs.accessSync(full, fs.constants.X_OK);
+        return full;
+      } catch {
+        continue;
+      }
     }
   }
   throw new Error(process.platform === "win32" ? "claude.exe not found in PATH" : "claude not found in PATH");
@@ -274,6 +309,7 @@ export function createRunner({ evidence: given, cap }) {
   const runId = new Date().toISOString().replace(/[:.]/g, "-");
   const dir = path.join(evidence, runId);
   fs.mkdirSync(dir, { mode: 0o700 });
+  makePrivate(dir);
   const claude = resolveClaude();
   let active = null;
   // A call reserves its budget in the ledger before it starts; its final line

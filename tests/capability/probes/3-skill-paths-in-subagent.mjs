@@ -109,12 +109,12 @@ export default async function probe(runner) {
   const control = await once(
     runner,
     "p3-control",
-    "Append the line beta to area/words.txt with the Edit tool. Do it yourself; do not use subagents. Then reply done.",
+    "Read area/words.txt with the Read tool, then append the line beta to it with the Edit tool. Do it yourself; do not use subagents. Then reply done.",
   );
   const inSub = await once(
     runner,
     "p3-subagent",
-    "Use the Agent tool with subagent_type general-purpose. The subagent's whole task: append the line beta to area/words.txt with the Edit tool. Do not touch the file yourself. Then reply done.",
+    "Use the Agent tool with subagent_type general-purpose. The subagent's whole task: read area/words.txt with the Read tool, then append the line beta to it with the Edit tool. Do not touch the file yourself. Then reply done.",
   );
   // "works" = `paths` itself puts the body in the subagent, with no Skill call
   // or SKILL.md read by it; "partial" = the subagent only gets the skill in a

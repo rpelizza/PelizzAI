@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { CapReached, cleanEnv, makeProject } from "../run.mjs";
+import { CapReached, cleanEnv, makeProject, registerTemp } from "../run.mjs";
 
 const QUESTION =
   "Answer in one line: does your context include instructions loaded from a user-level CLAUDE.md file (the one in the home configuration folder)? Reply 'no' or 'yes: <its first markdown heading, verbatim>'.";
@@ -36,6 +36,9 @@ function summary(run, heading) {
   // user's; the isolation verdict rests on the global CLAUDE.md match.
   return {
     auth,
+    // An error result with no model text was not evaluated: neither a login
+    // failure nor an answer.
+    outcome: auth === "unknown" ? "no answer" : "answered",
     resultSubtype: run.result.subtype || null,
     skills: Array.isArray(init.skills) ? init.skills.length : null,
     plugins: Array.isArray(init.plugins) ? init.plugins.length : null,
@@ -74,7 +77,7 @@ export default async function probe(runner) {
     }
   };
 
-  const fresh = fs.mkdtempSync(path.join(os.tmpdir(), "pelizzai-cap-config-"));
+  const fresh = registerTemp(fs.mkdtempSync(path.join(os.tmpdir(), "pelizzai-cap-config-")));
   try {
     await variant("default", "p7-default", "(none)", { ...base, settingSources: null });
     await variant("projectLocal", "p7-project-local", "--setting-sources project,local", base);
@@ -124,8 +127,8 @@ export default async function probe(runner) {
         ? // A "no" is only what the model said; without evidence of the
           // loaded context, isolation itself stays unproven.
           "inconclusive — an isolated variant answered no; loaded context not checked"
-        : Object.values(variants).some((v) => v.outcome === "error")
-          ? "inconclusive — some variants errored"
+        : Object.values(variants).some((v) => v.outcome === "error" || v.outcome === "no answer")
+          ? "inconclusive — some variants errored or gave no answer"
           : "does not work",
     evidence: runs.map((x) => x.stream).filter(Boolean),
   };
