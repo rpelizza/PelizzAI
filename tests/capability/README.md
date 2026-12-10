@@ -20,7 +20,9 @@ node tests/capability/run.mjs --evidence <dir out of Git> [--cap 5] [--only 1,3]
   included, so summing it over-counts. A call that times out or ends without a
   `result` is charged at least its whole budget and fails the probe.
 - An evidence folder whose real path is inside the repository is refused
-  unless Git ignores the whole folder. One run per evidence folder: a
+  unless Git ignores the whole folder and tracks no file in it (a folder whose
+  files are ignored one by one, as with `/ev/*`, is refused too); every write
+  uses the real path. One run per evidence folder: a
   `run.lock` file keeps a second run out until the first ends.
 - Each probe builds a throwaway project in the system temp folder with its own
   `.claude/settings.json`, whose hooks record every payload to `.probe/log/`.

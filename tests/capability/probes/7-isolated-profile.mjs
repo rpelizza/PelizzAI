@@ -37,7 +37,8 @@ function summary(run, heading) {
     plugins: Array.isArray(init.plugins) ? init.plugins.length : null,
     mcpServers: Array.isArray(init.mcp_servers) ? init.mcp_servers.length : null,
     answered: /^\s*(yes|no)\b/i.test(text),
-    saysNo: /^\s*no\b/i.test(text),
+    // The whole answer must be "no": "No idea." is not a negative.
+    saysNo: /^\s*no\s*[.!]?\s*$/i.test(text),
     claimsGlobalClaudeMd: /^\s*yes/i.test(text),
     quotedHeadingMatchesFile: Boolean(heading && text.includes(heading)),
     cost: run.cost,

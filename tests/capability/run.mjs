@@ -133,12 +133,18 @@ export function cleanEnv(extra = {}) {
 
 // The evidence names the user's plugins, skills and home paths. Its real path
 // (links resolved) must be outside the repository, or a folder Git ignores as
-// a whole, so every file written into it is ignored too.
+// a whole and holding no tracked file, so every file written into it stays out
+// of Git. A folder whose files are ignored one by one (e.g. `/ev/*`) is refused
+// on purpose: a later negation rule could bring a file back. Returns the real
+// path, which every write then uses.
 function assertEvidenceOutsideGit(evidence) {
   const real = fs.realpathSync(evidence);
-  if (!inside(fs.realpathSync(REPO), real)) return;
+  if (!inside(fs.realpathSync(REPO), real)) return real;
   const probe = spawnSync("git", ["check-ignore", "-q", "--no-index", real], { cwd: REPO });
   if (probe.status !== 0) throw new Error("--evidence is inside the repository and Git does not ignore the folder");
+  const tracked = spawnSync("git", ["ls-files", "--", real], { cwd: REPO, encoding: "utf8" });
+  if (tracked.status !== 0 || tracked.stdout.trim()) throw new Error("--evidence holds files tracked by Git");
+  return real;
 }
 
 // One run per evidence folder: two runs reading the same ledger could each
@@ -173,9 +179,9 @@ function killTree(child) {
   else child.kill("SIGKILL");
 }
 
-export function createRunner({ evidence, cap }) {
-  fs.mkdirSync(evidence, { recursive: true });
-  assertEvidenceOutsideGit(evidence);
+export function createRunner({ evidence: given, cap }) {
+  fs.mkdirSync(given, { recursive: true });
+  const evidence = assertEvidenceOutsideGit(given);
   const release = lockEvidence(evidence);
   const ledger = path.join(evidence, "ledger.jsonl");
   const claude = resolveClaude();
