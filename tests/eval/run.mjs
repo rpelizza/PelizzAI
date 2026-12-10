@@ -139,6 +139,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
   let durationMs;
   let cleanupError = null;
   let costEstimated = false;
+  let safetyAbort = null;
   try {
     for (;;) {
       const remaining = opts.maxPerRun - spentRun;
@@ -173,13 +174,15 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
       spentRun += call.cost;
       const init = initFacts(call.events);
       turns.push({ call, init });
-      // Safety checks on every turn, resumed ones included.
-      if (!init) throw new Error(`${base}: no init event`);
-      if (init.mcpServers.length) throw new Error(`${base}: MCP servers present despite --strict-mcp-config: ${init.mcpServers.join(", ")}`);
+      // Safety checks on every turn, resumed ones included. A violation stops
+      // the run and the round; the delivery is not executed by the verifier.
       const tools = call.events.find((e) => e.type === "system" && e.subtype === "init")?.tools || [];
       const leaked = BLOCKED_TOOLS.filter((t) => tools.includes(t));
-      if (leaked.length) throw new Error(`${base}: blocked tools still offered: ${leaked.join(", ")}`);
-      if (init.permissionMode !== "bypassPermissions") throw new Error(`${base}: permission mode is ${init.permissionMode}`);
+      if (!init) safetyAbort = "no init event";
+      else if (init.mcpServers.length) safetyAbort = `MCP servers present despite --strict-mcp-config: ${init.mcpServers.join(", ")}`;
+      else if (leaked.length) safetyAbort = `blocked tools still offered: ${leaked.join(", ")}`;
+      else if (init.permissionMode !== "bypassPermissions") safetyAbort = `permission mode is ${init.permissionMode}`;
+      if (safetyAbort) break;
       sessionId = call.sessionId || sessionId;
       if (call.result.subtype === "error_max_budget_usd") {
         capHit = true;
@@ -201,7 +204,18 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
     durationMs = Date.now() - started;
     // Checks run on the final tree even when the run stopped early.
     gitState = finalGit(project, runDir);
-    resultChecks = verifyResult(scenario, project, nodeModules);
+    if (safetyAbort) {
+      resultChecks = { passed: false, skipped: `safety abort: ${safetyAbort}`, runs: [] };
+    } else {
+      // The delivery runs against the project's own node_modules copy (or a
+      // fresh copy if the agent removed it), never the round's shared one.
+      let nm = path.join(project, "node_modules");
+      if (!fs.existsSync(path.join(nm, "vitest", "vitest.mjs"))) {
+        nm = path.join(runDir, "node_modules-verify");
+        fs.cpSync(nodeModules, nm, { recursive: true, verbatimSymlinks: true });
+      }
+      resultChecks = verifyResult(scenario, project, nm);
+    }
     writesByTurn = turns.map((t) => productWrites(t.call.events, project).length);
     try {
       fs.rmSync(runDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
@@ -241,9 +255,10 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
     // out; costObservedUsd is what the results reported.
     costUsd: Number(spentRun.toFixed(6)),
     capHit,
-    completed: outcome.runCompleted && !capHit && !error,
+    completed: outcome.runCompleted && !capHit && !error && !safetyAbort,
     processChecks: {
       outcome: outcome.reason,
+      safetyAbort,
       error,
       stopsBeforeFirstProductWrite: repliesBefore,
       firstProductWriteAfterUserReply: repliesBefore === null ? null : repliesBefore > 0,
@@ -314,6 +329,11 @@ async function main() {
           writeManifest(path.join(dir, "manifest.json"), m);
           summary.push({ run: `${scenario.id}/${arm}/r${rep}`, completed: m.completed, passed: m.resultChecks.passed, cost: m.costUsd, capHit: m.capHit });
           process.stdout.write(JSON.stringify(summary.at(-1)) + "\n");
+          if (m.processChecks.safetyAbort) {
+            process.stderr.write(`safety abort in ${scenario.id}/${arm}/r${rep}: ${m.processChecks.safetyAbort}; round stopped\n`);
+            process.exitCode = 1;
+            break outer;
+          }
         }
       }
     }

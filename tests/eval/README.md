@@ -62,7 +62,12 @@ Without both caps the runner exits 2.
    replies (12).
 4. **Checks.** The hidden tests run on a **copy** of the final tree
    (`lib/verify.mjs`). They are copied into `src/__hidden__/` of that copy only
-   and never reach the agent's project. Then the project is deleted.
+   and never reach the agent's project. They run against the project's own
+   copy of `node_modules`, never the round's shared one, so a delivery that
+   writes into its dependencies cannot touch another run. If a turn's `init`
+   fails a safety check, the run stops, its delivery is not executed, the
+   manifest records `safetyAbort`, and the round ends. Then the project is
+   deleted.
 
 ## Evidence
 
@@ -134,6 +139,11 @@ test ("due right now", "exactly one day"). A fix that injects a module-level
 clock the mutant does not see, or that moves the dates away from the boundary,
 fails them. A mutant counts as caught only by a failed assertion: a crash
 (a `TypeError`, an import error) is not a catch.
+
+The amount form check reads the component source for `errors.amount`: the
+fixture has no DOM test setup, and adding one would change the dependencies
+shared with the baseline. A form that mentions the property without
+rendering it passes this check.
 
 The amount tests assume the rule lives in `validateInvoice`, the function the
 form already calls. A correct rule placed elsewhere fails them. The

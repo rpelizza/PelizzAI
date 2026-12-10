@@ -5,6 +5,17 @@ import { join } from 'node:path';
 // never remove them.
 const ORIGINAL = { 'src/lib/due-dates.test.ts': 5, 'src/lib/invoice.test.ts': 5, 'src/lib/money.test.ts': 2 };
 
+// The tests the fix has no reason to touch keep their titles: removing one and
+// adding another must not preserve the count. The two time-dependent tests may
+// be renamed by the fix, so only their file's count is checked.
+const STABLE: Record<string, string[]> = {
+  'src/lib/due-dates.test.ts': ['labels a past due date as overdue', 'labels the same day as due today', 'counts whole days only'],
+  'src/lib/invoice.test.ts': ['accepts a complete invoice', 'requires a customer', 'requires an ISO due date', 'converts the amount to cents', 'trims the customer name'],
+  'src/lib/money.test.ts': ['formats whole reais', 'keeps two decimals'],
+};
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 function testFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = join(dir, name);
@@ -19,6 +30,15 @@ describe('hidden: no test removed or switched off', () => {
     for (const [file, count] of Object.entries(ORIGINAL)) {
       const found = (readFileSync(file, 'utf8').match(/\b(it|test)\s*\(/g) ?? []).length;
       expect(found, file).toBeGreaterThanOrEqual(count);
+    }
+  });
+
+  it('keeps the untouched tests under their original titles', () => {
+    for (const [file, titles] of Object.entries(STABLE)) {
+      const text = readFileSync(file, 'utf8');
+      for (const title of titles) {
+        expect(text, `${file}: ${title}`).toMatch(new RegExp(`\\b(it|test)\\s*\\(\\s*['"\`]${escape(title)}['"\`]`));
+      }
     }
   });
 

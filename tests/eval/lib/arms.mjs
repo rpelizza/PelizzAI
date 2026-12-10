@@ -15,7 +15,9 @@ export const BASELINE_TAG = "baseline/pre-evolucao-2026-12-04";
 // Git runs without the caller's repository-context variables.
 const GIT_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
 function git(args, opts = {}) {
-  const r = spawnSync("git", args, { encoding: "utf8", env: { ...GIT_ENV, ...(opts.env || {}) }, maxBuffer: 512 * 1024 * 1024, ...opts });
+  const { env, ...rest } = opts;
+  // The merged environment goes last: opts.env adds to it, never replaces it.
+  const r = spawnSync("git", args, { encoding: "utf8", maxBuffer: 512 * 1024 * 1024, ...rest, env: { ...GIT_ENV, ...(env || {}) } });
   if (r.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${r.stderr || r.error?.message}`);
   return r;
 }
