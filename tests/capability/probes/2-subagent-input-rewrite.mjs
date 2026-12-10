@@ -18,9 +18,9 @@ export default async function probe(runner) {
   const rewritten = logs.find((l) => l.event === "PreToolUse" && l.emitted === `End your reply with the exact token ${marker}.`);
   const stop = logs.find((l) => l.event === "SubagentStop");
   const agentTranscript = stop && stop.payload.agent_transcript_path;
-  const copied = copyEvidence(runner, "p2-agent-transcript", agentTranscript);
+  const copied = copyEvidence(runner, "p2-agent-transcript", agentTranscript, run.sessionId);
   const mainTranscript = rewritten && rewritten.payload.transcript_path;
-  const mainCopied = copyEvidence(runner, "p2-main-transcript", mainTranscript);
+  const mainCopied = copyEvidence(runner, "p2-main-transcript", mainTranscript, run.sessionId);
   const postAgent = logs.find((l) => l.event === "PostToolUse" && /^(Agent|Task)$/.test(l.payload.tool_name || ""));
   const observed = {
     hookRewroteTool: rewritten ? rewritten.payload.tool_name : null,

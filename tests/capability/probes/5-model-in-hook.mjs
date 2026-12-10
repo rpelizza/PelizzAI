@@ -56,7 +56,13 @@ export default async function probe(runner) {
     foreground: { launched: launch(false).length > 0, subagentEvents: rows.some((r) => r.who === "sub"), modelOnLaunch: launch(false).some(resolved) },
     background: { launched: launch(true).length > 0, idTied: background.size > 0, subagentEvents: rows.some((r) => r.who === "sub-bg"), modelOnLaunch: launch(true).some(resolved) },
   };
-  const bothTied = scenarios.foreground.launched && scenarios.background.launched && scenarios.background.idTied;
+  // Tied = launched, and subagent events observed on that side.
+  const bothTied =
+    scenarios.foreground.launched &&
+    scenarios.foreground.subagentEvents &&
+    scenarios.background.launched &&
+    scenarios.background.idTied &&
+    scenarios.background.subagentEvents;
   return {
     probe: 5,
     feature: "model id resolved in the hook payload",

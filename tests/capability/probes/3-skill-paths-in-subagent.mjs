@@ -28,9 +28,9 @@ async function once(runner, label, prompt) {
   const run = await runner.call(label, project, { prompt, maxTurns: 6 });
   const logs = readLogs(project);
   const first = logs.find((l) => l.payload.transcript_path);
-  const main = copyEvidence(runner, `${label}-main-transcript`, first && first.payload.transcript_path);
+  const main = copyEvidence(runner, `${label}-main-transcript`, first && first.payload.transcript_path, run.sessionId);
   const stop = logs.find((l) => l.event === "SubagentStop");
-  const sub = copyEvidence(runner, `${label}-agent-transcript`, stop && stop.payload.agent_transcript_path);
+  const sub = copyEvidence(runner, `${label}-agent-transcript`, stop && stop.payload.agent_transcript_path, run.sessionId);
   const edits = logs.filter((l) => l.event === "PostToolUse" && /^(Edit|Write)$/.test(l.payload.tool_name || ""));
   // Only a read of the matching file exercises the trigger.
   const reads = logs.filter(

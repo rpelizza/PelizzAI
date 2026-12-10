@@ -26,17 +26,18 @@ export default async function probe(runner) {
   });
   const logs = readLogs(project);
   const first = logs.find((l) => l.payload.transcript_path);
-  const mainFile = copyEvidence(runner, "p4-main-transcript", first && first.payload.transcript_path);
+  const mainFile = copyEvidence(runner, "p4-main-transcript", first && first.payload.transcript_path, run.sessionId);
   const main = readText(mainFile);
   const stop = logs.find((l) => l.event === "SubagentStop");
-  const subFile = copyEvidence(runner, "p4-agent-transcript", stop && stop.payload.agent_transcript_path);
+  const subFile = copyEvidence(runner, "p4-agent-transcript", stop && stop.payload.agent_transcript_path, run.sessionId);
   const sub = readText(subFile);
   const finalText = String(run.result.result || "");
   const subReply = String((stop && stop.payload.last_assistant_message) || "");
   const emitted = [...new Set(logs.map((l) => l.emitted).filter(Boolean))];
-  // Delivered = the canary sits in a hook_additional_context attachment AND in
-  // an api-request-blob (what was sent to the model) of that transcript. A
-  // canary echoed in a tool result or an assistant message does not count.
+  // Delivered = the canary sits in a hook_additional_context attachment AND,
+  // in an api-request-blob (what was sent to the model), inside the block
+  // Claude Code labels "hook additional context:". An echo elsewhere in a
+  // request, a tool result or an assistant message does not count.
   const delivered = (text, c) => {
     let attached = false;
     let sent = false;
@@ -45,7 +46,7 @@ export default async function probe(runner) {
       let o;
       try { o = JSON.parse(line); } catch { continue; }
       if (o.type === "attachment" && o.attachment && o.attachment.type === "hook_additional_context") attached = true;
-      if (o.type === "api-request-blob") sent = true;
+      if (o.type === "api-request-blob" && line.includes(`hook additional context: ${c}`)) sent = true;
     }
     return attached && sent;
   };

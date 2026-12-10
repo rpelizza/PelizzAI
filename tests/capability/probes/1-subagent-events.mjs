@@ -17,7 +17,7 @@ export default async function probe(runner) {
   const inner = logs.filter((l) => /ToolUse$/.test(l.event) && l.payload.agent_id);
   const subTool = logs.find((l) => l.event === "PreToolUse" && /^(Agent|Task)$/.test(l.payload.tool_name || ""));
   const agentTranscript = stops[0] && stops[0].payload.agent_transcript_path;
-  const copied = copyEvidence(runner, "p1-agent-transcript", agentTranscript);
+  const copied = copyEvidence(runner, "p1-agent-transcript", agentTranscript, run.sessionId);
   const observed = {
     eventsFired: logs.map((l) => `${l.event}${l.payload.agent_id ? "(sub)" : ""}${l.payload.tool_name ? ":" + l.payload.tool_name : ""}`),
     subagentToolName: subTool ? subTool.payload.tool_name : null,

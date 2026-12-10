@@ -77,6 +77,11 @@ export default async function probe(runner) {
     settingSources: null,
     env: cleanEnv({ CLAUDE_CONFIG_DIR: fresh }),
   });
+  // The hook recorder keeps raw payloads (a Stop payload holds the answer, so
+  // possibly the global heading) in the throwaway project: remove it, and the
+  // empty config folder, once the variants ran.
+  fs.rmSync(project.root, { recursive: true, force: true });
+  fs.rmSync(fresh, { recursive: true, force: true });
 
   // Without a user-level CLAUDE.md there is nothing to leak, so the check has
   // no negative case. The user's own skills and plugins are not isolated by

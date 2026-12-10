@@ -168,7 +168,7 @@ function lockEvidence(evidence) {
 // cost fall back to the cumulative total, and then it is an estimate.
 const hasDelta = (r) => Boolean(r.model_usage_since_last_result && typeof r.model_usage_since_last_result === "object");
 export function callCost(results) {
-  if (!results.some(hasDelta)) return results.length ? results[results.length - 1].total_cost_usd || 0 : 0;
+  if (!results.some(hasDelta)) return Math.max(0, ...results.map((r) => (typeof r.total_cost_usd === "number" ? r.total_cost_usd : 0)));
   return results.reduce(
     (sum, r) => (hasDelta(r) ? sum + Object.values(r.model_usage_since_last_result).reduce((s, m) => s + ((m && m.costUSD) || 0), 0) : sum),
     0,
@@ -186,7 +186,7 @@ function refuseLink(file) {
 }
 function writeEvidence(file, data) {
   refuseLink(file);
-  fs.writeFileSync(file, data);
+  fs.writeFileSync(file, data, { mode: 0o600 });
 }
 
 // The whole tree goes: on POSIX the child leads its own process group.
@@ -204,13 +204,18 @@ function killTree(child) {
 export function createRunner({ evidence: given, cap }) {
   fs.mkdirSync(given, { recursive: true });
   const evidence = assertEvidenceOutsideGit(given);
+  // POSIX: the evidence is private to the user. Windows keeps the folder's
+  // inherited ACL (the user profile by default); mode bits do not apply there.
+  if (process.platform !== "win32" && fs.statSync(evidence).mode & 0o077) {
+    throw new Error("--evidence is readable by other users; use a folder with mode 700");
+  }
   const release = lockEvidence(evidence);
   // The ledger accumulates across runs at the root; each run writes its
   // artifacts to its own folder, named in every ledger line.
   const ledger = path.join(evidence, "ledger.jsonl");
   const runId = new Date().toISOString().replace(/[:.]/g, "-");
   const dir = path.join(evidence, runId);
-  fs.mkdirSync(dir);
+  fs.mkdirSync(dir, { mode: 0o700 });
   const claude = resolveClaude();
   const spent = () =>
     fs.existsSync(ledger)
@@ -313,7 +318,9 @@ export function createRunner({ evidence: given, cap }) {
     // least the last cumulative total and mark the cost as an estimate.
     const mixed = results.some(hasDelta) && !results.every(hasDelta);
     // No delta and no numeric total anywhere: the cost is unknown, not zero.
-    const noMetric = !results.some(hasDelta) && !results.some((r) => typeof r.total_cost_usd === "number");
+    // Without deltas the last result must carry the cumulative total; an
+    // earlier total alone leaves later turns uncounted.
+    const noMetric = !results.some(hasDelta) && !(results.length && typeof results[results.length - 1].total_cost_usd === "number");
     const estimated = incomplete || mixed || noMetric || !results.some(hasDelta);
     const lastTotal = results.length ? results[results.length - 1].total_cost_usd || 0 : 0;
     const cost = incomplete || noMetric ? Math.max(observed, budget) : mixed ? Math.max(observed, lastTotal) : observed;
@@ -338,13 +345,15 @@ export function createRunner({ evidence: given, cap }) {
   return { call, spent, evidence: dir, release };
 }
 
-export function copyEvidence(runner, label, file) {
+export function copyEvidence(runner, label, file, sessionId) {
   if (!file || !fs.existsSync(file)) return null;
-  // Only a regular transcript file under Claude Code's projects folder is
-  // copied, whatever the hook payload says.
+  // Only a regular transcript file under Claude Code's projects folder, and of
+  // the call's own session (<session>.jsonl or <session>/subagents/*.jsonl),
+  // is copied, whatever the hook payload says.
   const real = fs.realpathSync(file);
   const projects = path.join(os.homedir(), ".claude", "projects");
-  if (!fs.existsSync(projects) || !inside(fs.realpathSync(projects), real) || !fs.statSync(real).isFile() || !/\.jsonl$/.test(real)) {
+  const ofSession = Boolean(sessionId) && real.split(path.sep).some((part) => part === sessionId || part === `${sessionId}.jsonl`);
+  if (!ofSession || !fs.existsSync(projects) || !inside(fs.realpathSync(projects), real) || !fs.statSync(real).isFile() || !/\.jsonl$/.test(real)) {
     throw new Error(`refusing to copy a file outside the Claude Code transcripts: ${file}`);
   }
   const dest = path.join(runner.evidence, `${label}${path.extname(file) || ".txt"}`);
