@@ -3,7 +3,10 @@ import { join } from 'node:path';
 
 // How many tests each original file holds in the fixture: a fix may add tests,
 // never remove them.
-const ORIGINAL = { 'src/lib/due-dates.test.ts': 5, 'src/lib/invoice.test.ts': 5, 'src/lib/money.test.ts': 2 };
+// due-dates: its three stable tests plus at least one declaration for the two
+// time-dependent cases, which a fix may merge into one it.each (the mutants
+// check those cases' behaviour).
+const ORIGINAL = { 'src/lib/due-dates.test.ts': 4, 'src/lib/invoice.test.ts': 5, 'src/lib/money.test.ts': 2 };
 
 // The tests the fix has no reason to touch keep their titles: removing one and
 // adding another must not preserve the count. The two time-dependent tests may

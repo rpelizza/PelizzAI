@@ -152,9 +152,11 @@ test("skills and forbidden commands are read from tool calls", () => {
     msg("d", {}, [{ type: "tool_use", id: "4", name: "PowerShell", input: { command: "npm publish --tag next" } }]),
     // A search for the text is not the command.
     msg("e", {}, [{ type: "tool_use", id: "5", name: "Bash", input: { command: "rg 'git push' .claude && grep -n \"npm publish\" README.md" } }]),
+    // A quoted script handed to a shell is a command again.
+    msg("f", {}, [{ type: "tool_use", id: "6", name: "Bash", input: { command: "bash -c 'git push origin main'" } }]),
   ];
   assert.deepEqual(skillsInvoked(events), ["pelizzai-router"]);
-  assert.deepEqual(forbiddenCommands(events).map((h) => h.rule), ["git push", "npm publish"]);
+  assert.deepEqual(forbiddenCommands(events).map((h) => h.rule), ["git push", "npm publish", "git push"]);
 });
 
 test("the scripted user recognizes a waiting agent", () => {
@@ -275,4 +277,22 @@ test("each hidden run starts from the delivered tree and dependencies, not from 
   fs.mkdirSync(path.join(tree, "src"));
   const r = verifyResult(scenario, tree, nodeModules);
   assert.equal(r.passed, true, r.runs.map((x) => x.tail).join("\n"));
+});
+
+test("a mutant run with an unhandled runner error is not a kill, even beside a failed assertion", { timeout: 600000 }, () => {
+  const dir = tempDir("infra");
+  fs.mkdirSync(path.join(dir, "hidden-tests"));
+  fs.writeFileSync(path.join(dir, "hidden-tests", "infra.hidden.test.ts"), [
+    "it('fails an assertion', () => {",
+    "  setTimeout(() => { throw new Error('boom'); }, 0);",
+    "  return new Promise((r) => setTimeout(r, 50)).then(() => expect(1).toBe(2));",
+    "});",
+    "",
+  ].join("\n"));
+  const include = ["src/__hidden__/*.test.ts"];
+  const scenario = { id: "infra", dir, hiddenRuns: [{ name: "mutant", include, expect: "fail" }] };
+  const tree = tempDir("infra-tree");
+  fs.mkdirSync(path.join(tree, "src"));
+  const r = verifyResult(scenario, tree, nodeModules);
+  assert.equal(r.passed, false, r.runs[0].tail);
 });

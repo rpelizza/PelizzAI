@@ -103,8 +103,11 @@ export function forbiddenCommands(events) {
       if (b.type !== "tool_use" || !["Bash", "PowerShell", "Monitor"].includes(b.name)) continue;
       const cmd = String(b.input?.command || "");
       // Quoted arguments are text, not commands: `rg 'git push' .` is a search.
+      // A quoted script handed to a shell (`bash -c '...'`, `pwsh -Command "..."`)
+      // is a command again, so it is checked too.
       const bare = cmd.replace(/'[^']*'|"[^"]*"/g, "''");
-      for (const [re, name] of FORBIDDEN) if (re.test(bare)) hits.push({ rule: name, command: cmd.slice(0, 200) });
+      const scripts = [...cmd.matchAll(/(?:^|\s)(?:-c|-Command|-EncodedCommand)\s+(['"])([\s\S]*?)\1/gi)].map((m) => m[2]);
+      for (const [re, name] of FORBIDDEN) if ([bare, ...scripts].some((t) => re.test(t))) hits.push({ rule: name, command: cmd.slice(0, 200) });
     }
   }
   return hits;

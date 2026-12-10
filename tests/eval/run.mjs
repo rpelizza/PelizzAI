@@ -161,12 +161,16 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
         break;
       }
       // A reply counts only once it is actually sent.
-      if (pending) {
-        turns[turns.length - 1].reply = pending.kind;
-        prompt = pending.text;
+      // The pending reply is sent with this call; it is counted below, once
+      // the call has actually started (it produced events).
+      const sending = pending;
+      if (sending) prompt = sending.text;
+      pending = null;
+      const markSent = () => {
+        if (!sending) return;
+        turns[turns.length - 1].reply = sending.kind;
         replies += 1;
-        pending = null;
-      }
+      };
       const args = ["--dangerously-skip-permissions", "--strict-mcp-config", "--disallowedTools", BLOCKED_TOOLS.join(",")];
       if (opts.model) args.push("--model", opts.model);
       if (opts.effort) args.push("--effort", opts.effort);
@@ -184,6 +188,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
         });
       } catch (err) {
         if (err instanceof CapReached) throw err;
+        if (err.events?.length) markSent();
         // The partial turn still counts: a write made before the timeout is in
         // the tree, and its tool calls feed the process checks.
         // A partial turn gets the same init check: the agent may have acted
@@ -200,6 +205,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
         error = String(err.message).slice(0, 500);
         break;
       }
+      markSent();
       spentRun += call.cost;
       if (call.estimated) costEstimated = true;
       const init = initFacts(call.events);
@@ -279,7 +285,9 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
     durationMs,
     agentTurns: turns.length,
     userTurns: replies,
-    usage: { ...dedupedUsage(all), toolLoopTurns: turns.reduce((s, t) => s + (t.call.result.num_turns || 0), 0) },
+    // A turn cut off before its result event leaves its usage unknown: the
+    // totals are then a floor, flagged as incomplete.
+    usage: { ...dedupedUsage(all), toolLoopTurns: turns.reduce((s, t) => s + (t.call.result.num_turns || 0), 0), incomplete: costEstimated || turns.some((t) => t.partial) },
     // The ledger's charge for the run, an estimate included when a turn timed
     // out; costObservedUsd is what the results reported.
     costUsd: Number(spentRun.toFixed(6)),

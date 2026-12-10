@@ -151,7 +151,10 @@ export function verifyResult(scenario, tree, nodeModules) {
         const out = `${r.stdout || ""}\n${r.stderr || ""}`;
         // An expected failure counts only as a failed assertion in a test, with no
         // suite-level error: a crash (TypeError, import error) is not a kill.
-        const ok = run.expect === "fail" ? r.status !== 0 && r.status !== null && killedByAssertion(report) : r.status === 0;
+        // An unhandled error from the runner is never a kill, even beside a
+        // failed assertion.
+        const infra = /Unhandled (Errors?|Rejection)/i.test(out);
+        const ok = run.expect === "fail" ? r.status !== 0 && r.status !== null && !infra && killedByAssertion(report) : r.status === 0;
         return { name: run.name, expect: run.expect || "pass", ok, exit: r.status, tail: out.trim().split("\n").slice(-12).join("\n") };
     } finally {
       fs.rmSync(work, { recursive: true, force: true });
