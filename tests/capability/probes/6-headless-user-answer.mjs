@@ -46,7 +46,11 @@ export default async function probe(runner) {
   const errors = {};
   const attempt = async (key, ...args) => {
     try {
-      return await runner.call(...args);
+      const r = await runner.call(...args);
+      // An error result (e.g. the budget) is a failed scenario, not negative
+      // evidence; a word it still carries is checked as usual.
+      if (r.result.is_error === true) errors[key] = `error result: ${r.result.subtype || "unknown"}`;
+      return r;
     } catch (err) {
       if (err instanceof CapReached) throw err;
       errors[key] = String(err.message).slice(0, 200);

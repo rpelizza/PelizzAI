@@ -142,7 +142,7 @@ export function removeProjects(archive) {
   }
 }
 
-export function makeProject(probe, { hooks = {}, files = {}, allow = [], archive = true } = {}) {
+export function makeProject(probe, { hooks = {}, files = {}, allow = [], archive = true, record = true } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), `pelizzai-cap-${probe}-`));
   if (inside(REPO, root)) throw new Error("probe project must live outside the repository");
   // The recorder path goes into a shell command inside double quotes: refuse a
@@ -158,7 +158,9 @@ export function makeProject(probe, { hooks = {}, files = {}, allow = [], archive
   fs.writeFileSync(path.join(root, ".probe", "hooks.json"), JSON.stringify({ nonce, ...hooks }));
   const recorder = path.join(root, ".probe", "recorder.mjs").replace(/\\/g, "/");
   const settingsHooks = {};
-  for (const event of RECORDED_EVENTS) {
+  // record: false leaves the project without recording hooks (probe 7 reads
+  // no payload, and a Stop payload could hold its answer).
+  for (const event of record ? RECORDED_EVENTS : []) {
     const entry = { hooks: [{ type: "command", command: `node "${recorder}" ${event}` }] };
     if (TOOL_EVENTS.has(event)) entry.matcher = "*";
     settingsHooks[event] = [entry];
@@ -305,6 +307,9 @@ function refuseLink(file) {
     st = fs.lstatSync(file);
   } catch {}
   if (st && st.isSymbolicLink()) throw new Error(`refusing to write through a link: ${file}`);
+  // A hard link would write into a file outside the checked folder too: an
+  // existing target must be a regular file with a single link.
+  if (st && (!st.isFile() || st.nlink > 1)) throw new Error(`refusing to write to a non-regular or hard-linked file: ${file}`);
 }
 function writeEvidence(file, data) {
   refuseLink(file);

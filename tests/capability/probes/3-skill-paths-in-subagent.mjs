@@ -113,6 +113,7 @@ async function once(runner, label, prompt) {
         )
         .map((l) => (l.payload.agent_id ? "subagent" : "main")),
       cost: run.cost,
+      runFailed: run.result.is_error === true || run.exit !== 0,
     },
     evidence: [run.stream, main, sub].filter(Boolean),
   };
@@ -144,7 +145,9 @@ export default async function probe(runner) {
   // file, and the control showed activation in the main session.
   // Missing evidence is not negative evidence: the subagent transcript must
   // have been copied and read.
-  const exercised = inSub.observed.readBy.includes("subagent") && controlLoaded && inSub.observed.subagentTranscriptRead;
+  // A call that ended in an error (e.g. the budget right after the Read) may
+  // stop before the client injects or lists the skill.
+  const exercised = inSub.observed.readBy.includes("subagent") && controlLoaded && inSub.observed.subagentTranscriptRead && !inSub.observed.runFailed;
   // Every verdict needs the subagent's read of the matching file, the event
   // that should trigger the rule; without it the scenario did not run.
   const subRead = inSub.observed.readBy.includes("subagent");

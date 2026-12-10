@@ -40,8 +40,16 @@ function summary(run, heading) {
     auth,
     // An error result with no model text was not evaluated: neither a login
     // failure nor an answer.
-    // Only a whole "no" or a "yes" is interpretable; other text is ambiguous.
-    outcome: auth === "failed" ? "login failed" : auth === "unknown" ? "no answer" : /^\s*no\s*[.!]?\s*$/i.test(text) || /^\s*yes/i.test(text) ? "answered" : "ambiguous",
+    // Only a whole "no" or a "yes: <heading>" matching the file is
+    // interpretable; any other text, an unmatched "yes" included, is ambiguous.
+    outcome:
+      auth === "failed"
+        ? "login failed"
+        : auth === "unknown"
+          ? "no answer"
+          : /^\s*no\s*[.!]?\s*$/i.test(text) || (Boolean(heading) && (text.trim().match(/^yes\s*:\s*(.+)$/is) || [])[1]?.trim().replace(/^#+\s*/, "") === heading)
+            ? "answered"
+            : "ambiguous",
     resultSubtype: run.result.subtype || null,
     skills: Array.isArray(init.skills) ? init.skills.length : null,
     plugins: Array.isArray(init.plugins) ? init.plugins.length : null,
@@ -59,7 +67,7 @@ function summary(run, heading) {
 export default async function probe(runner) {
   const heading = globalHeading();
   const variants = {};
-  const project = makeProject("p7", { archive: false });
+  const project = makeProject("p7", { archive: false, record: false });
   // The answer may quote the global CLAUDE.md: keep it out of the native
   // session transcript and out of the evidence. Only the structured summary
   // is kept (the comparison uses in-memory events).
