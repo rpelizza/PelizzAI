@@ -63,21 +63,14 @@ export default async function probe(runner) {
     return at >= 0 && !lines.slice(at + 1).some((l) => l.includes('"api-request-blob"'));
   };
   const runFailed = run.result.is_error === true || run.exit !== 0;
-  // The run reached the delivery chance when a request followed the emission,
-  // attached or not: the first transcript record stamped strictly after the
-  // hook's emission time (or the canary's attachment) is followed by an
-  // api-request-blob. A later error then leaves the observed negative standing.
-  const emittedAt = (c) => Math.min(...logs.filter((l) => l.emitted === c && typeof l.at === "number").map((l) => l.at));
+  // Only the canary's attachment record proves this session consumed the
+  // hook's output; a request after it is the delivery chance. Timing cannot
+  // tie a request to the hook's return, so without the attachment a failed
+  // run leaves the canary untested (inconclusive), never a negative.
   const attachedThenSent = (text, c) => {
     const lines = text.split("\n");
-    const t = emittedAt(c);
-    const stamp = (l) => {
-      try { return Date.parse(JSON.parse(l).timestamp); } catch { return NaN; }
-    };
-    const from = lines.findIndex((l) => (l.includes(c) && l.includes('"hook_additional_context"')) || stamp(l) > t);
-    // The starting record counts too: a request stamped after the emission is
-    // itself the chance (an attachment record is never a request).
-    return from >= 0 && lines.slice(from).some((l) => l.includes('"api-request-blob"'));
+    const at = lines.findIndex((l) => l.includes(c) && l.includes('"hook_additional_context"'));
+    return at >= 0 && lines.slice(at + 1).some((l) => l.includes('"api-request-blob"'));
   };
   const perCanary = emitted.map((c) => ({
     canary: c.replace(/-[0-9a-f]{8}$/, ""),

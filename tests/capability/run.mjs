@@ -61,7 +61,7 @@ process.stdin.on("end", () => {
     out = { hookSpecificOutput: { hookEventName: event, permissionDecision: "allow", updatedInput: input } };
   }
   const name = Date.now() + "-" + process.hrtime.bigint() + "-" + event + ".json";
-  fs.writeFileSync(path.join(dir, "log", name), JSON.stringify({ event, emitted, at: Date.now(), payload }, null, 2));
+  fs.writeFileSync(path.join(dir, "log", name), JSON.stringify({ event, emitted, payload }, null, 2));
   if (out) process.stdout.write(JSON.stringify(out));
 });
 `;
