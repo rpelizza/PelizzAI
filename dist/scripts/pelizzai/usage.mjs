@@ -415,7 +415,9 @@ async function consumeFile(file, state) {
     if (state.side === 'main') state.report.sessions += 1;
     else state.report.subagents += 1;
   }
-  if (state.behavior) {
+  // Group measures wait until every subagent file of the session has been indexed.
+  // A child whose name sorts first would otherwise miss the parent's delegation.
+  if (state.behavior && !state.deferGroups) {
     applyGroups(state.timeline, state.toolUseId, state.groups, state.delegations, state.report);
   }
 }
@@ -483,10 +485,14 @@ export async function run({ root, json, args }) {
     });
     for (const session of ordered) {
       await consumeFile(session.file, { ...state, side: 'main', behavior: false, toolUseId: null });
+      const pending = [];
       for (const file of listSubagents(transcripts.dir, session.id, transcripts.real, report.problems)) {
         const toolUseId = linkedToolUseId(file, transcripts.real, report.problems);
-        await consumeFile(file, { ...state, side: 'subagents', behavior: true, toolUseId });
+        const sub = { ...state, side: 'subagents', behavior: true, toolUseId, deferGroups: true };
+        await consumeFile(file, sub);
+        pending.push({ timeline: sub.timeline, toolUseId });
       }
+      for (const item of pending) applyGroups(item.timeline, item.toolUseId, state.groups, state.delegations, state.report);
     }
     if (json) printJson(report);
     else printText(report);

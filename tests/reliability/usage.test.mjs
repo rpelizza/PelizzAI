@@ -278,6 +278,29 @@ test('an edit whose absolute path resolves outside the project is ignored', () =
   }
 });
 
+test('a child subagent file that sorts before its parent still counts the delegation citation', () => {
+  const transcripts = mkdtempSync(join(tmpdir(), 'pelizzai-usage-nested-'));
+  const sub = join(transcripts, 'sess', 'subagents');
+  try {
+    mkdirSync(sub, { recursive: true });
+    writeFileSync(join(transcripts, 'sess.jsonl'), `${JSON.stringify({ type: 'user', uuid: 'nested-user', timestamp: '2026-12-06T00:00:00.000Z', message: { role: 'user', content: SENTINEL } })}\n`);
+    const parent = { type: 'assistant', uuid: 'nested-parent', timestamp: '2026-12-06T00:01:00.000Z', message: { id: 'nested-call', content: [{ type: 'tool_use', id: 'agent-child', name: 'Agent', input: { prompt: 'Use widget-kit before editing. SENTINEL_DO_NOT_LEAK' } }] } };
+    const child = { type: 'assistant', uuid: 'nested-child', timestamp: '2026-12-06T00:02:00.000Z', message: { id: 'nested-edit', content: [{ type: 'tool_use', id: 'nested-edit-tool', name: 'Edit', input: { file_path: 'src/app.ts', old_string: SENTINEL, new_string: 'a' } }] } };
+    writeFileSync(join(sub, 'agent-a.jsonl'), `${JSON.stringify(child)}\n`);
+    writeFileSync(join(sub, 'agent-a.meta.json'), `${JSON.stringify({ toolUseId: 'agent-child' })}\n`);
+    writeFileSync(join(sub, 'agent-z.jsonl'), `${JSON.stringify(parent)}\n`);
+    const result = run(['usage', '--json', '--project', project, '--transcripts', transcripts, ...GROUP]);
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+    assert.equal(result.stdout.includes(SENTINEL), false);
+    const body = JSON.parse(result.stdout);
+    assert.equal(body.delegationCalls, 1);
+    assert.equal(body.groups.ui.delegationCitesSkill, 1);
+    assert.equal(body.groups.ui.anyOfThree, 1);
+  } finally {
+    rmSync(transcripts, { recursive: true, force: true });
+  }
+});
+
 test('a transcript symlink that leaves the folder is not read', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'pelizzai-usage-link-'));
   const outside = join(tmpdir(), 'pelizzai-usage-linked.jsonl');
