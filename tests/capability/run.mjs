@@ -219,6 +219,9 @@ export function createRunner({ evidence, cap }) {
       child.stdin.write(JSON.stringify({ type: "user", message: { role: "user", content: text } }) + "\n");
     if (pending) send(pending.shift());
     else child.stdin.end(prompt);
+    // Decode as a stream so a multibyte character split across chunks survives.
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
     child.stdout.on("data", (chunk) => {
       buf += chunk;
       let i;

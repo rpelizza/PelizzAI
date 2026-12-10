@@ -58,7 +58,16 @@ async function once(runner, label, prompt) {
       lateListingInSubagent: lateListing(readText(sub)),
       markerInMainTranscript: readText(main).includes(marker),
       markerInSubagentTranscript: readText(sub).includes(marker),
-      skillToolCalls: logs.filter((l) => l.event === "PreToolUse" && l.payload.tool_name === "Skill").length,
+      // Loads the model asked for (a Skill call or a Read of SKILL.md), per side:
+      // they put the body in the transcript without proving `paths` did.
+      explicitLoadBy: logs
+        .filter(
+          (l) =>
+            l.event === "PreToolUse" &&
+            (l.payload.tool_name === "Skill" ||
+              (l.payload.tool_name === "Read" && /SKILL\.md$/i.test(String((l.payload.tool_input || {}).file_path || "")))),
+        )
+        .map((l) => (l.payload.agent_id ? "subagent" : "main")),
       cost: run.cost,
     },
     evidence: [run.stream, main, sub].filter(Boolean),
@@ -76,10 +85,11 @@ export default async function probe(runner) {
     "p3-subagent",
     "Use the Agent tool with subagent_type general-purpose. The subagent's whole task: append the line beta to area/words.txt with the Edit tool. Do not touch the file yourself. Then reply done.",
   );
-  // "works" = the body reaches the subagent; "partial" = the subagent only gets
-  // the skill in a late listing (the model must still invoke it).
+  // "works" = `paths` itself puts the body in the subagent, with no Skill call
+  // or SKILL.md read by it; "partial" = the subagent only gets the skill in a
+  // late listing (the model must still invoke it).
   const controlLoaded = control.observed.markerInMainTranscript || control.observed.lateListingInMain;
-  const subLoaded = inSub.observed.markerInSubagentTranscript;
+  const subLoaded = inSub.observed.markerInSubagentTranscript && !inSub.observed.explicitLoadBy.includes("subagent");
   const subListed = inSub.observed.lateListingInSubagent;
   // A negative counts only when the scenario ran: the subagent touched the
   // file, and the control showed activation in the main session.
