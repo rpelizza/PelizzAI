@@ -120,7 +120,7 @@ export function resolveInside(root, ...parts) {
 function blankYaml(text) {
   return text
     .replace(/(^|\n)[ \t]*#[^\n]*/g, '$1')
-    .replace(/(^|\n)[ \t]*---[ \t]*(?=\n|$)/g, '$1')
+    .replace(/(^|\n)[ \t]*---[ \t]*(?:#[^\n]*)?(?=\n|$)/g, '$1')
     .trim() === '';
 }
 

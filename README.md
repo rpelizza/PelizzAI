@@ -307,7 +307,9 @@ everything below; `*` and `?` stay inside a folder; a pattern is anchored at the
 `new-integration` compares the manifest before and after the change by the *names* it lists: a new
 name is a new dependency, a version bump, a moved or removed dependency, a script, a comment or an
 indirect Go requirement is not, and a manifest that was created from nothing adds all of its
-dependencies. A manifest that no longer parses, or that exists but is too large to read (over 16 MiB), is not assumed harmless: it fires. For
+dependencies. A manifest that no longer parses is not assumed harmless: it fires. An untracked
+manifest that exists but is too large to read (over 16 MiB) fires too; a tracked one is compared
+through the diff, which has no size cap. For
 `pyproject.toml` and `Cargo.toml` the reading is line-based over the dependency tables and arrays
 (no TOML parser), so an unusual layout can be missed; declare it with `--signal new-integration`.
 
@@ -354,7 +356,9 @@ shared by every worktree of the repository, outside the working tree. It never s
 `git status`, never reaches a commit, and survives a branch switch or the removal of a worktree.
 Nothing is created in the project folder. A link that makes the task directory leave the Git
 directory is a problem (exit 1) and is not used, so the record cannot land in the working tree.
-A record that is itself a link, or not a regular file, is a problem (exit 1) and is not read.
+A link whose target is missing is the same problem: it is not treated as an empty directory.
+A record that is itself a link, or not a regular file, is a problem (exit 1) and is not read,
+even when the target is missing.
 The record is the memory the harness can ask later
 instead of trusting a conversation; for now it only stores and reads: no skill or hook consumes it
 yet, it does not replace `state.md`, and it computes neither the seal nor an approval (the caller

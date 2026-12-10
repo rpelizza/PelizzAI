@@ -311,9 +311,38 @@ function guardTasksDirectory(common, directory, { create }) {
       throw new TaskProblemError(`the task directory could not be resolved (${directory}): ${String(error?.message ?? error).split('\n')[0]}`);
     }
   };
+  // `existsSync` follows a link and reports a dangling one as absent, so the walk would
+  // approve the parent and `list` would show nothing. A link is checked itself.
+  let current = directory;
+  for (;;) {
+    let info;
+    try {
+      info = lstatSync(current);
+    } catch (error) {
+      if (error?.code !== 'ENOENT') {
+        throw new TaskProblemError(`the task directory could not be resolved (${directory}): ${String(error?.message ?? error).split('\n')[0]}`);
+      }
+      const parent = dirname(current);
+      if (parent === current) break;
+      current = parent;
+      continue;
+    }
+    if (info.isSymbolicLink()) check(current);
+    break;
+  }
   check(nearestExisting(directory));
   if (create) mkdirSync(directory, { recursive: true });
   if (existsSync(directory)) check(directory);
+}
+
+function nameExists(file) {
+  try {
+    lstatSync(file);
+    return true;
+  } catch (error) {
+    if (error?.code === 'ENOENT') return false;
+    throw new TaskProblemError(`${file}: could not be read (${String(error?.message ?? error).split('\n')[0]}).`);
+  }
 }
 
 const recordFile = (directory, slug) => join(directory, `${slug}.json`);
@@ -348,7 +377,7 @@ function loadAll(directory) {
 function locate(root, directory, slug) {
   if (slug !== undefined) {
     const file = recordFile(directory, slug);
-    if (!existsSync(file)) throw new MissingTaskError(`no task record for "${slug}" (looked in ${directory}).`);
+    if (!nameExists(file)) throw new MissingTaskError(`no task record for "${slug}" (looked in ${directory}).`);
     return { slug, file, record: readRecord(file, slug) };
   }
   const branch = currentBranch(root);
@@ -426,7 +455,7 @@ function init(root, directory, args, now) {
   const branch = args.branch ?? currentBranch(root);
   if (branch === null) throw new TaskUsageError('HEAD is detached, so there is no current branch to record: pass --branch.');
   const file = recordFile(directory, args.slug);
-  if (existsSync(file)) throw new TaskUsageError(`a task record for "${args.slug}" already exists (${file}); it is never overwritten.`);
+  if (nameExists(file)) throw new TaskUsageError(`a task record for "${args.slug}" already exists (${file}); it is never overwritten.`);
   mkdirSync(directory, { recursive: true });
   const record = newRecord(args.slug, branch, now);
   try {

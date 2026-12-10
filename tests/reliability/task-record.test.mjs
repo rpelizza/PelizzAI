@@ -530,6 +530,39 @@ test('a task record that is a link is not read',t=>{
  clean(dir);
 });
 
+test('a dangling link is still a record, not a missing task',t=>{
+ const dir=repo();
+ json(dir,'init','--slug','alpha');
+ const record=recordPath(dir,'alpha');
+ rmSync(record);
+ try{symlinkSync(join(temp(),'missing.json'),record);}
+ catch(error){if(['EPERM','EACCES'].includes(error.code)){t.skip(`links unavailable here: ${error.code}`);return;}throw error;}
+ const shown=task(dir,'show','--slug','alpha');
+ assert.equal(shown.status,1,shown.stdout+shown.stderr);
+ assert.match(shown.stderr,/link or not a regular file/);
+ assert.doesNotMatch(shown.stderr,/no task record/);
+ const changed=task(dir,'set-level','--slug','alpha','--level','N1');
+ assert.equal(changed.status,1,changed.stdout+changed.stderr);
+ assert.match(changed.stderr,/link or not a regular file/);
+ assert.equal(task(dir,'init','--slug','alpha').status,2);
+ clean(dir);
+});
+
+test('a dangling link in place of the task directory is not an empty list',t=>{
+ const dir=repo();
+ const link=tasksDir(dir);mkdirSync(dirname(link));
+ try{symlinkSync(join(temp(),'missing-tasks'),link,process.platform==='win32'?'junction':'dir');}
+ catch(error){if(['EPERM','EACCES'].includes(error.code)){t.skip(`links unavailable here: ${error.code}`);return;}throw error;}
+ const listed=task(dir,'list');
+ assert.equal(listed.status,1,listed.stdout+listed.stderr);
+ assert.match(listed.stderr,/could not be resolved|leaves the Git directory/);
+ assert.doesNotMatch(listed.stdout,/no task records/);
+ const created=task(dir,'init','--slug','alpha');
+ assert.equal(created.status,1,created.stdout+created.stderr);
+ assert.match(created.stderr,/could not be resolved|leaves the Git directory/);
+ clean(dir);
+});
+
 test('an exclusive write creates the file whole or refuses, and never leaves a temporary file',async()=>{
  const {writeAtomic,FileExistsError}=await import(pathToFileURL(join(root,'scripts/pelizzai/task.mjs')).href);
  const dir=temp();const file=join(dir,'x.json');

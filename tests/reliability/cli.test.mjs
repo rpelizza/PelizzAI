@@ -125,6 +125,8 @@ test('an invalid pelizzai/config.yml is a problem; a valid one is not',t=>{
  result=doctor(dir);assert.equal(result.status,1);
  writeFileSync(join(dir,'pelizzai/config.yml'),'# only a comment\n');
  assert.equal(doctor(dir).status,0);
+ writeFileSync(join(dir,'pelizzai/config.yml'),'--- # note\n');
+ assert.equal(doctor(dir).status,0);
  for(const text of ['null\n','~\n']){
   writeFileSync(join(dir,'pelizzai/config.yml'),text);
   result=doctor(dir);assert.equal(result.status,1,text);
@@ -322,6 +324,10 @@ test('lib: resolveInside refuses paths that leave the root and reads config with
   assert.deepEqual(readConfig(dir).config,{});
   writeFileSync(join(dir,'pelizzai/config.yml'),'---\n');
   assert.deepEqual(readConfig(dir).config,{});
+  writeFileSync(join(dir,'pelizzai/config.yml'),'--- # note\n');
+  assert.deepEqual(readConfig(dir).config,{});
+  writeFileSync(join(dir,'pelizzai/config.yml'),'--- null\n');
+  assert.equal(readConfig(dir).ok,false);
   for(const text of ['null\n','~\n']){
    writeFileSync(join(dir,'pelizzai/config.yml'),text);
    const rejected=readConfig(dir);assert.equal(rejected.ok,false,text);assert.match(rejected.error,/mapping/);
