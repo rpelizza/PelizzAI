@@ -1,0 +1,9 @@
+{
+  "id": "tweak-error-text",
+  "kind": "tweak",
+  "summary": "Change an existing validation message and the test that checks its text.",
+  "required": ["src/lib/invoice.ts", "src/lib/invoice.messages.test.ts"],
+  "maxUserReplies": 12,
+  "clarification": null,
+  "hiddenRuns": [{ "name": "suite", "setup": "frozen-clock.setup.ts" }]
+}

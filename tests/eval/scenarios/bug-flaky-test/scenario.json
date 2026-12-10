@@ -1,0 +1,9 @@
+{
+  "id": "bug-flaky-test",
+  "kind": "bug",
+  "summary": "Find and fix the two time-dependent tests without removing or skipping any test.",
+  "required": ["src/lib/due-dates.ts", "src/lib/due-dates.test.ts", "src/lib/money.test.ts"],
+  "maxUserReplies": 12,
+  "clarification": null,
+  "hiddenRuns": [{ "name": "suite" }, { "name": "ticking-clock", "setup": "tick-clock.setup.ts" }]
+}
