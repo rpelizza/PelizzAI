@@ -224,7 +224,7 @@ A problem (exit 1, each with a one-line fix) is a registered hook whose file is 
 file that differs from the receipt, a missing or unreadable receipt, a failing installer check, or
 an invalid `pelizzai/config.yml`. A hook that is not registered is optional, never a problem, and
 neither is `claude` missing from the PATH. Exit 2 means wrong usage or an unusable environment
-(Node below 18, Git missing). A hook file, or `.claude/settings.json`, that leaves the project root
+(Node below 18, Git missing or below 2.31, the first with `rev-parse --path-format`). A hook file, or `.claude/settings.json`, that leaves the project root
 through a link is reported and never read (the installer check is not run on such settings), and a
 hook path that cannot be read, such as a directory, is a problem rather than a crash. A registered
 `.ps1` hook (written by hand; the installer registers `.mjs`) whose file is missing counts like a
@@ -333,6 +333,68 @@ almost everything is N2. The project adjusts it in `config.yml`: turn the signal
 (`defaults: false`) and list what really is that risk, or `ignore` the folders that are not
 (`defaults: false` also turns off the manifest reading of `new-integration` and the
 no-commit check of `greenfield`).
+
+### `pelizzai task`: the local record of a task
+
+```bash
+node scripts/pelizzai.mjs task init --slug <s> [--branch <b>]          # create the record (branch defaults to the current one)
+node scripts/pelizzai.mjs task show [--slug <s>] [--json]              # without --slug: the task of the current branch
+node scripts/pelizzai.mjs task list                                    # the records of this repository
+node scripts/pelizzai.mjs task set-level --level N0|N1|N2 [--signals a,b] [--downgrade-from N2 --justification "<line>"]
+node scripts/pelizzai.mjs task add-approval --what <spec|plan|...> --hash <sha256> --source <text>
+node scripts/pelizzai.mjs task bump-round --task <id>                  # one more review round of that task
+node scripts/pelizzai.mjs task set-seal --head <sha> --tree <hash>
+```
+
+It keeps one JSON file per task at `<git common dir>/pelizzai/tasks/<slug>.json`: inside `.git`,
+shared by every worktree of the repository, outside the working tree. It never shows in
+`git status`, never reaches a commit, and survives a branch switch or the removal of a worktree.
+Nothing is created in the project folder. The record is the memory the harness can ask later
+instead of trusting a conversation; for now it only stores and reads: no skill or hook consumes it
+yet, it does not replace `state.md`, and it computes neither the seal nor an approval (the caller
+passes the hashes).
+
+The format (`schema: 1`), dates in ISO 8601 UTC:
+
+```json
+{ "schema": 1, "slug": "...", "branch": "...", "createdAt": "...", "updatedAt": "...",
+  "level": { "value": null, "signals": [], "downgrade": null },
+  "approvals": [ { "what": "spec", "hash": "<sha256>", "at": "...", "source": "..." } ],
+  "reviewRounds": { "<id>": 2 },
+  "seal": { "head": "<sha>", "tree": "<hash>", "at": "..." } }
+```
+
+`level.value` starts `null`. **Lowering the level is a decision, never a default**: a `set-level`
+to a level below the current one is refused (exit 2) unless it carries `--downgrade-from` (it must
+equal the current level) and a one-line `--justification`; the record then keeps
+`downgrade: { from, justification, at }`. The trail is kept until the level is back to `downgrade.from`
+or higher: N2 to N0 to N1 still says `from: N2`, and N2 to N1 to N0 says `from: N2` with the
+justification and date of the last lowering (`--downgrade-from` is always the current level).
+`--downgrade-from` and `--justification` on anything that is not a lowering are refused.
+`--signals` replaces the list when given (`--signals none` empties it) and leaves it alone
+otherwise. Approvals are appended, never replaced (`--hash` is 64 hex characters, kept in lower
+case; `--what` is `[a-z][a-z0-9-]*`; `--source` is one line, as is `--justification`: no control
+character and no line break of any kind). `--task` is any id of the
+plan's tasks (letters, digits, `.`, `_`, `-`). `--head` and `--tree` are full 40 or 64 hex
+characters; a new seal replaces the old one. A value that starts with a dash is given as
+`--option=value` (`--justification=-ok`); the other commands take only the two-word form.
+
+The slug is lower-case letters, digits and dashes (not empty, not starting with `-`, at most 100
+characters, and not a Windows device name such as `con`). Every command but `init` and `list` acts
+on `--slug`, or, without it, on the one task whose `branch` is the current branch (a detached HEAD
+or two tasks on one branch must name the slug). `init` on an existing slug is refused, never
+overwritten, and two `init`s of one slug at once cannot both win (the file is created with a hard
+link, which fails if the name exists). `--json` prints the record (`list` prints `{ tasks: [{ slug, branch, level,
+updatedAt }] }`, plus `problems` when a file cannot be read).
+
+Exit codes: 0 done; **1** for a problem found: `show` of a task that does not exist, or a record
+that is not valid JSON or not of this schema (the message names the file, and it is never
+overwritten); **2** for wrong usage (a refused input, an option the subcommand does not take, a
+mutation of a task that does not exist) and for a directory that is not inside a Git repository. A
+write is atomic (a temporary file in the same folder, then a rename), so a reader never sees half a
+record; two commands changing the same record at the same instant are not serialized: the last one
+wins, and the file is whole. A record that exists but cannot be read (a permission, a folder in
+its place) is the same exit 1, reported as unreadable rather than as invalid JSON.
 
 ---
 
@@ -999,8 +1061,8 @@ PelizzAI/
 │   ├── sync-harness.ps1|.sh      wrappers
 │   ├── install-hooks.mjs         merge/check/remove for Claude Code and Codex
 │   ├── project-memory.mjs        project evidence retrieval and optional derived index
-│   ├── pelizzai.mjs              command line entry (`doctor`, `risk`); one file per command in pelizzai/
-│   ├── pelizzai/                 shared helpers (lib.mjs, glob.mjs) and the commands (doctor.mjs, risk.mjs)
+│   ├── pelizzai.mjs              command line entry (`doctor`, `risk`, `task`); one file per command in pelizzai/
+│   ├── pelizzai/                 shared helpers (lib.mjs, glob.mjs) and the commands (doctor.mjs, risk.mjs, task.mjs)
 │   ├── vendor/                  pinned YAML parser, license and provenance
 │   ├── test-harness-contracts.ps1  executed fixtures and structural checks (no prose regexes)
 │   ├── validate-skills.mjs       platform-spec validation of the skills (hard errors, no size rules)
@@ -1153,6 +1215,7 @@ node scripts/validate-skills.mjs                 # platform spec (hard errors)
 node --test tests/reliability/*.test.mjs           # executable regression fixtures
 node scripts/pelizzai.mjs doctor                 # hook files and registration of this checkout
 node scripts/pelizzai.mjs risk                   # N0/N1/N2 of the working tree
+node scripts/pelizzai.mjs task list              # the local task records of this repository
 node tests/mutation/run.mjs                      # do the checkers still catch defects?
 ```
 

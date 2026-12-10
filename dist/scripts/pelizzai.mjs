@@ -9,6 +9,7 @@ import { environmentProblems, gitRoot, toolVersions } from './pelizzai/lib.mjs';
 const COMMANDS = {
   doctor: 'check the harness files and the hook registration of this project',
   risk: 'classify a change as N0, N1 or N2 from its files, its size and its signals',
+  task: 'keep the local record of a task (level, approvals, review rounds, seal) in the Git directory',
 };
 
 // Options that belong to one command: `list` takes every following value up to the next option,
@@ -19,7 +20,28 @@ const COMMAND_OPTIONS = {
     '--diff': { kind: 'value', key: 'diff' },
     '--signal': { kind: 'repeat', key: 'signals' },
   },
+  task: {
+    '--slug': { kind: 'value', key: 'slug' },
+    '--branch': { kind: 'value', key: 'branch' },
+    '--level': { kind: 'value', key: 'level' },
+    '--signals': { kind: 'value', key: 'signals' },
+    '--downgrade-from': { kind: 'value', key: 'downgradeFrom' },
+    '--justification': { kind: 'value', key: 'justification' },
+    '--what': { kind: 'value', key: 'what' },
+    '--hash': { kind: 'value', key: 'hash' },
+    '--source': { kind: 'value', key: 'source' },
+    '--task': { kind: 'value', key: 'task' },
+    '--head': { kind: 'value', key: 'head' },
+    '--tree': { kind: 'value', key: 'tree' },
+  },
 };
+
+// Commands that take one word after their name (`task init`): it arrives as args.subcommand.
+const SUBCOMMAND_COMMANDS = new Set(['task']);
+
+// Commands whose options also take the `--option=value` form, so that a value may start with a dash
+// (`--justification=-ok`). The other commands keep their two-word form only.
+const INLINE_VALUE_COMMANDS = new Set(['task']);
 
 const USAGE = [
   'Usage: node scripts/pelizzai.mjs <command> [options]',
@@ -38,6 +60,18 @@ const USAGE = [
   '                    against HEAD, untracked files included)',
   '  --signal <id>     a signal the caller declares (repeatable), e.g. nontrivial-rollback',
   '',
+  'task options (the command and the subcommand come first; the record lives in the Git directory):',
+  '  task init --slug <s> [--branch <b>]       create the record (the branch defaults to the current one)',
+  '  task show [--slug <s>]                    print it (default: the task of the current branch)',
+  '  task list                                 list the records of this repository',
+  '  task set-level --level N0|N1|N2 [--signals a,b] [--downgrade-from <level> --justification "<line>"]',
+  '  task add-approval --what <spec|plan|...> --hash <sha256> --source <text>',
+  '  task bump-round --task <id>               count one more review round of a task',
+  '  task set-seal --head <sha> --tree <hash>',
+  '  Every subcommand but init and list takes --slug <s>; without it, the task of the current branch.',
+  '  --signals none clears the signals. A value that starts with a dash is given as --option=value',
+  '  (--justification=-ok); the other commands take the two-word form only.',
+  '',
   'Exit codes: 0 no problem; 1 a problem was found; 2 wrong usage or an unusable environment.',
 ].join('\n');
 
@@ -52,21 +86,32 @@ function parseArgs(argv) {
       if (!argv[index] || argv[index].startsWith('--')) throw new Error('--project requires a path.');
       options.project = argv[index];
     } else if (arg.startsWith('-')) {
-      const spec = COMMAND_OPTIONS[options.command]?.[arg];
-      if (!spec) throw new Error(`Unknown option: ${arg}`);
+      let flag = arg;
+      let inline = null;
+      if (INLINE_VALUE_COMMANDS.has(options.command) && arg.startsWith('--') && arg.includes('=')) {
+        flag = arg.slice(0, arg.indexOf('='));
+        inline = arg.slice(arg.indexOf('=') + 1);
+      }
+      const spec = COMMAND_OPTIONS[options.command]?.[flag];
+      if (!spec) throw new Error(`Unknown option: ${flag}`);
       const values = [];
       if (spec.kind === 'list') {
         while (index + 1 < argv.length && argv[index + 1] !== '' && !argv[index + 1].startsWith('-')) values.push(argv[++index]);
-        if (values.length === 0) throw new Error(`${arg} requires at least one value.`);
+        if (values.length === 0) throw new Error(`${flag} requires at least one value.`);
         options.extra[spec.key] = [...(options.extra[spec.key] ?? []), ...values];
       } else {
-        index += 1;
-        if (!argv[index] || argv[index].startsWith('-')) throw new Error(`${arg} requires a value.`);
-        if (spec.kind === 'repeat') options.extra[spec.key] = [...(options.extra[spec.key] ?? []), argv[index]];
-        else if (options.extra[spec.key] !== undefined) throw new Error(`${arg} was given twice.`);
-        else options.extra[spec.key] = argv[index];
+        let value = inline;
+        if (value === null) {
+          index += 1;
+          value = argv[index];
+          if (!value || value.startsWith('-')) throw new Error(`${flag} requires a value.`);
+        } else if (value === '') throw new Error(`${flag} requires a value.`);
+        if (spec.kind === 'repeat') options.extra[spec.key] = [...(options.extra[spec.key] ?? []), value];
+        else if (options.extra[spec.key] !== undefined) throw new Error(`${flag} was given twice.`);
+        else options.extra[spec.key] = value;
       }
     } else if (options.command === null) options.command = arg;
+    else if (SUBCOMMAND_COMMANDS.has(options.command) && options.extra.subcommand === undefined) options.extra.subcommand = arg;
     else throw new Error(`Unexpected argument: ${arg}`);
   }
   return options;

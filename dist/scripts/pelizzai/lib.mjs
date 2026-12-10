@@ -6,6 +6,9 @@ import { spawnSync } from 'node:child_process';
 import { load, CORE_SCHEMA } from '../vendor/js-yaml-4.1.1.mjs';
 
 export const MIN_NODE_MAJOR = 18;
+// `git rev-parse --path-format` (the absolute Git directory) arrived in Git 2.31; an older Git echoes
+// the option and prints a relative path, which would put a record under the current directory.
+export const MIN_GIT = Object.freeze({ major: 2, minor: 31 });
 
 // The two functions below are the ones in sync-harness.mjs (readText, fileHash), byte for byte:
 // a receipt written by the sync must verify here, so the algorithm cannot drift.
@@ -38,10 +41,18 @@ export function gitRoot(cwd = process.cwd()) {
   return top ? resolve(top) : null;
 }
 
+// A path Git printed, believed only when it is exactly one absolute line.
+export function absoluteGitPath(output) {
+  if (typeof output !== 'string') return null;
+  const line = output.replace(/\r?\n$/, '');
+  if (line === '' || /[\r\n]/.test(line) || !isAbsolute(line)) return null;
+  return resolve(line);
+}
+
 // Shared by every worktree of the repository; the per-worktree git dir is not.
 export function gitCommonDir(cwd = process.cwd()) {
-  const common = gitOutput(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
-  return common ? resolve(common) : null;
+  const result = capture('git', ['-C', cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir']);
+  return result.status === 0 ? absoluteGitPath(result.stdout) : null;
 }
 
 export function toolVersions() {
@@ -59,6 +70,12 @@ export function environmentProblems(versions) {
   const major = Number.parseInt(String(versions.node ?? '').split('.')[0], 10);
   if (!(major >= MIN_NODE_MAJOR)) problems.push(`Node ${versions.node || 'unknown'} is below the required ${MIN_NODE_MAJOR}.`);
   if (!versions.git) problems.push('Git is not installed or is not on the PATH.');
+  else {
+    const [major, minor = 0] = String(versions.git).split('.').map((part) => Number.parseInt(part, 10));
+    if (!(major > MIN_GIT.major || (major === MIN_GIT.major && minor >= MIN_GIT.minor))) {
+      problems.push(`Git ${versions.git} is below the required ${MIN_GIT.major}.${MIN_GIT.minor}.`);
+    }
+  }
   return problems;
 }
 
