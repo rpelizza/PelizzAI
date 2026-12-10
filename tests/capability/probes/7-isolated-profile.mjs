@@ -117,7 +117,9 @@ export default async function probe(runner) {
     verdict: !controlOk
       ? "inconclusive — the default launch did not recognize the global CLAUDE.md"
       : isolatedWithAuth.length
-        ? "works"
+        ? // A "no" is only what the model said; without evidence of the
+          // loaded context, isolation itself stays unproven.
+          "inconclusive — an isolated variant answered no; loaded context not checked"
         : Object.values(variants).some((v) => v.outcome === "error")
           ? "inconclusive — some variants errored"
           : "does not work",

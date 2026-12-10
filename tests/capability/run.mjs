@@ -172,7 +172,14 @@ function assertEvidenceOutsideGit(evidence) {
   // The same rule holds for any Git work tree that contains the folder, not
   // only this repository.
   const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: real, encoding: "utf8" });
-  if (top.status !== 0 || !top.stdout.trim()) return real;
+  // Only Git's own "not a git repository" answer means outside Git; a missing
+  // Git or any other failure refuses the folder.
+  if (top.error) throw new Error(`cannot check --evidence with Git: ${top.error.message}`);
+  if (top.status !== 0) {
+    if (/not a git repository/i.test(top.stderr || "")) return real;
+    throw new Error(`cannot check --evidence with Git: ${(top.stderr || "").trim()}`);
+  }
+  if (!top.stdout.trim()) throw new Error("cannot check --evidence with Git: empty work tree path");
   const tree = fs.realpathSync(top.stdout.trim());
   const probe = spawnSync("git", ["check-ignore", "-q", "--no-index", real], { cwd: tree });
   if (probe.status !== 0) throw new Error(`--evidence is inside the Git work tree ${tree} and Git does not ignore the folder`);
@@ -200,7 +207,12 @@ function lockEvidence(evidence) {
 // total_cost_usd is cumulative per session, across --resume too.
 // A zero delta is a real zero; only when no result carries the delta does the
 // cost fall back to the cumulative total, and then it is an estimate.
-const hasDelta = (r) => Boolean(r.model_usage_since_last_result && typeof r.model_usage_since_last_result === "object");
+// A delta is usable only when every per-model entry carries a numeric costUSD
+// (an empty object is an explicit zero); entries without one mean no metric.
+const hasDelta = (r) => {
+  const d = r.model_usage_since_last_result;
+  return Boolean(d && typeof d === "object" && Object.values(d).every((m) => m && typeof m.costUSD === "number"));
+};
 export function callCost(results) {
   if (!results.some(hasDelta)) return Math.max(0, ...results.map((r) => (typeof r.total_cost_usd === "number" ? r.total_cost_usd : 0)));
   return results.reduce(

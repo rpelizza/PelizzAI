@@ -24,6 +24,16 @@ export default async function probe(runner) {
   const postAgent = logs.find((l) => l.event === "PostToolUse" && /^(Agent|Task)$/.test(l.payload.tool_name || ""));
   const observed = {
     hookRewroteTool: rewritten ? rewritten.payload.tool_name : null,
+    // Proof is the marker in the subagent's first user record, the prompt it
+    // received; anywhere else in the transcript is diagnosis only.
+    markerInSubagentPrompt: (() => {
+      for (const line of readText(copied).split("\n")) {
+        let o;
+        try { o = JSON.parse(line); } catch { continue; }
+        if (o && o.type === "user" && o.message) return JSON.stringify(o.message.content).includes(marker);
+      }
+      return false;
+    })(),
     markerInSubagentTranscript: readText(copied).includes(marker),
     markerInSubagentLastMessage: Boolean(stop && String(stop.payload.last_assistant_message || "").includes(marker)),
     markerInMainTranscript: readText(mainCopied).includes(marker),
@@ -40,7 +50,7 @@ export default async function probe(runner) {
     ? "inconclusive — no subagent call"
     : !rewritten
       ? "does not work"
-    : observed.markerInSubagentTranscript
+    : observed.markerInSubagentPrompt
       ? "works"
       : transcriptUsable
         ? "does not work"
