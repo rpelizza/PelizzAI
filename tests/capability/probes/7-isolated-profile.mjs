@@ -77,13 +77,24 @@ export default async function probe(runner) {
   // One failed launch (e.g. no result without a login) is that variant's
   // outcome, recorded with auth unknown; the others are kept. The cap still
   // stops the probe.
+  // When the cap stops the probe, the summaries already paid for are kept and
+  // the remaining variants are marked as not run; no further call is made.
+  let capHit = false;
   const variant = async (key, label, flags, opts) => {
+    if (capHit) {
+      variants[key] = { flags, outcome: "not run — cap reached" };
+      return;
+    }
     try {
       const r = await runner.call(label, project, opts);
       runs.push(r);
       variants[key] = { flags, ...summary(r, heading) };
     } catch (err) {
-      if (err instanceof CapReached) throw err;
+      if (err instanceof CapReached) {
+        capHit = true;
+        variants[key] = { flags, outcome: "not run — cap reached" };
+        return;
+      }
       variants[key] = { flags, auth: "unknown", outcome: "error", error: String(err.message).slice(0, 200) };
     }
   };
@@ -138,8 +149,8 @@ export default async function probe(runner) {
         ? // A "no" is only what the model said; without evidence of the
           // loaded context, isolation itself stays unproven.
           "inconclusive — an isolated variant answered no; loaded context not checked"
-        : Object.values(variants).some((v) => v.outcome === "error" || v.outcome === "no answer" || v.outcome === "ambiguous")
-          ? "inconclusive — some variants errored or gave no clear answer"
+        : Object.values(variants).some((v) => v.outcome === "error" || v.outcome === "no answer" || v.outcome === "ambiguous" || String(v.outcome).startsWith("not run"))
+          ? "inconclusive — some variants errored, gave no clear answer or were not run"
           : "does not work",
     evidence: runs.map((x) => x.stream).filter(Boolean),
   };

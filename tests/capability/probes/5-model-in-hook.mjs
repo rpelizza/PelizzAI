@@ -28,7 +28,9 @@ export default async function probe(runner) {
   const background = new Set();
   const foreground = new Set();
   for (const l of logs) {
-    if (l.event === "PostToolUse" && /^(Agent|Task)$/.test(l.payload.tool_name || "")) {
+    // Only launches by the main session (no agent_id): a nested launch by a
+    // subagent is not one of the two agents compared.
+    if (l.event === "PostToolUse" && !l.payload.agent_id && /^(Agent|Task)$/.test(l.payload.tool_name || "")) {
       const resp = JSON.stringify(l.payload.tool_response || {});
       const m = resp.match(/agent[-_]?[iI]d"?\s*[:=]\s*"([^"]+)"/);
       if (m) (l.payload.tool_input && l.payload.tool_input.run_in_background ? background : foreground).add(m[1]);

@@ -1,5 +1,5 @@
 // Probe 3: is a skill with `paths` in its frontmatter loaded when a subagent
-// edits a matching file? A control run edits the same kind of file in the main
+// reads a matching file? A control run reads the same kind of file in the main
 // session, so a negative separates "paths does not work" from "not in subagents".
 import { copyEvidence, makeProject, readLogs, readText, token } from "../run.mjs";
 
@@ -130,12 +130,12 @@ export default async function probe(runner) {
   const control = await once(
     runner,
     "p3-control",
-    "Read area/words.txt with the Read tool, then append the line beta to it with the Edit tool. Do it yourself; do not use subagents. Then reply done.",
+    "Read area/words.txt with the Read tool. Do it yourself; do not use subagents. Then reply done.",
   );
   const inSub = await once(
     runner,
     "p3-subagent",
-    "Use the Agent tool with subagent_type general-purpose. The subagent's whole task: read area/words.txt with the Read tool, then append the line beta to it with the Edit tool. Do not touch the file yourself. Then reply done.",
+    "Use the Agent tool with subagent_type general-purpose. The subagent's whole task: read area/words.txt with the Read tool. Do not touch the file yourself. Then reply done.",
   );
   // "works" = `paths` itself puts the body in the subagent, with no Skill call
   // or SKILL.md read by it; "partial" = the subagent only gets the skill in a

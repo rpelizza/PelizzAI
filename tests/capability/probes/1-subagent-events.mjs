@@ -16,6 +16,9 @@ export default async function probe(runner) {
   const stops = logs.filter((l) => l.event === "SubagentStop");
   const inner = logs.filter((l) => /ToolUse$/.test(l.event) && l.payload.agent_id);
   const subTool = logs.find((l) => l.event === "PreToolUse" && /^(Agent|Task)$/.test(l.payload.tool_name || ""));
+  // A denied call fires PreToolUse but never completes: only a completed
+  // Agent/Task call (PostToolUse) makes missing subagent events a negative.
+  const subToolDone = logs.some((l) => l.event === "PostToolUse" && /^(Agent|Task)$/.test(l.payload.tool_name || ""));
   const agentTranscript = stops[0] && stops[0].payload.agent_transcript_path;
   const copied = copyEvidence(runner, "p1-agent-transcript", agentTranscript, run.sessionId);
   const observed = {
@@ -39,7 +42,7 @@ export default async function probe(runner) {
     command: run.command,
     observed,
     // No Agent/Task call: the hooks were never exercised.
-    verdict: works ? "works" : partial ? "partial" : !subTool ? "inconclusive — no subagent call" : observed.resultError || run.exit !== 0 ? "inconclusive — the run ended in an error" : "does not work",
+    verdict: works ? "works" : partial ? "partial" : !subTool ? "inconclusive — no subagent call" : observed.resultError || run.exit !== 0 ? "inconclusive — the run ended in an error" : !subToolDone ? "inconclusive — the subagent call did not complete (denied?)" : "does not work",
     evidence: [run.stream, copied].filter(Boolean),
   };
 }

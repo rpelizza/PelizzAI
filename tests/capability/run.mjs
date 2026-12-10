@@ -110,7 +110,10 @@ export function assertNoForeignWriters(dir) {
     "$me=[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value;" +
     "$ok=@($me,'S-1-5-18','S-1-5-32-544');" +
     "$w=[System.Security.AccessControl.FileSystemRights]'WriteData,AppendData,WriteExtendedAttributes,WriteAttributes,Delete,DeleteSubdirectoriesAndFiles,ChangePermissions,TakeOwnership';" +
-    "(Get-Acl -LiteralPath $env:PELIZZAI_CHECK_DIR).Access | Where-Object { $_.AccessControlType -eq 'Allow' -and ($_.FileSystemRights -band $w) } | ForEach-Object { try { $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value } catch { $_.IdentityReference.Value } } | Where-Object { $ok -notcontains $_ }";
+    "$acl=Get-Acl -LiteralPath $env:PELIZZAI_CHECK_DIR;" +
+    // The owner keeps an implicit right to change the ACL: it must be allowed too.
+    "$o=$acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value; if ($ok -notcontains $o) { 'owner:' + $o };" +
+    "$acl.Access | Where-Object { $_.AccessControlType -eq 'Allow' -and ($_.FileSystemRights -band $w) } | ForEach-Object { try { $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value } catch { $_.IdentityReference.Value } } | Where-Object { $ok -notcontains $_ }";
   const r = spawnSync(POWERSHELL, ["-NoProfile", "-NonInteractive", "-Command", script], {
     encoding: "utf8",
     windowsHide: true,
@@ -132,7 +135,7 @@ export function removeProjects(archive) {
       if (files.length) {
         const dest = path.join(archive, "hook-logs", path.basename(root));
         fs.mkdirSync(dest, { recursive: true, mode: 0o700 });
-        for (const { name, src } of files) writeEvidence(path.join(dest, name), fs.readFileSync(src));
+        for (const { name, src } of files) writeEvidence(archive, path.join(dest, name), fs.readFileSync(src));
       }
     } catch (err) {
       process.stderr.write(`hook logs of ${root} not archived: ${err.message}\n`);
@@ -320,7 +323,14 @@ function refuseLink(file) {
   // existing target must be a regular file with a single link.
   if (st && (!st.isFile() || st.nlink > 1)) throw new Error(`refusing to write to a non-regular or hard-linked file: ${file}`);
 }
-function writeEvidence(file, data) {
+// `root` is the run folder of the runner doing the write, as a path built
+// from the validated real root (never re-resolved). Each write re-resolves its
+// parent folder and refuses it unless it is still inside that root, so a
+// swapped ancestor cannot redirect a write elsewhere.
+function writeEvidence(root, file, data) {
+  if (!inside(root, fs.realpathSync(path.dirname(file)))) {
+    throw new Error(`refusing to write outside the evidence folder: ${file}`);
+  }
   refuseLink(file);
   fs.writeFileSync(file, data, { mode: 0o600 });
 }
@@ -505,8 +515,8 @@ export function createRunner({ evidence: given, cap }) {
     const forms = redact.filter(Boolean).flatMap((s) => [s, JSON.stringify(s).slice(1, -1)]);
     const scrub = (text) => forms.reduce((t, s) => t.split(s).join("<redacted>"), text);
     const stream = keepRaw ? path.join(dir, `${label}.stream.jsonl`) : null;
-    if (keepRaw) writeEvidence(stream, scrub(lines.join("\n") + "\n"));
-    if (keepRaw && stderr) writeEvidence(path.join(dir, `${label}.stderr.txt`), scrub(stderr));
+    if (keepRaw) writeEvidence(dir, stream, scrub(lines.join("\n") + "\n"));
+    if (keepRaw && stderr) writeEvidence(dir, path.join(dir, `${label}.stderr.txt`), scrub(stderr));
     if (incomplete) {
       const why = timedOut ? "timed out" : `${results.length} of ${expected} result events`;
       throw new Error(`${label}: ${why} (exit ${code})${stream ? `; see ${stream}` : ""}`);
@@ -556,7 +566,7 @@ export function copyEvidence(runner, label, file, sessionId) {
     throw new Error(`refusing to copy a file outside the Claude Code transcripts: ${file}`);
   }
   const dest = path.join(runner.evidence, `${label}${path.extname(file) || ".txt"}`);
-  writeEvidence(dest, fs.readFileSync(real));
+  writeEvidence(runner.evidence, dest, fs.readFileSync(real));
   return dest;
 }
 
@@ -613,7 +623,7 @@ async function runAll(opts, runner) {
         : { probe: n, verdict: "error", observed: String(err && err.stack ? err.stack : err) };
     }
     report.push(row);
-    writeEvidence(path.join(runner.evidence, `probe-${n}.result.json`), JSON.stringify(row, null, 2));
+    writeEvidence(runner.evidence, path.join(runner.evidence, `probe-${n}.result.json`), JSON.stringify(row, null, 2));
     process.stdout.write(JSON.stringify(row, null, 2) + "\n");
   }
   process.stdout.write(`spent so far: ${runner.spent().toFixed(4)} of ${opts.cap}\n`);

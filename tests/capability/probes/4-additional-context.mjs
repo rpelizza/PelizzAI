@@ -62,12 +62,24 @@ export default async function probe(runner) {
     const at = lines.findIndex((l) => l.includes(c) && l.includes('"hook_additional_context"'));
     return at >= 0 && !lines.slice(at + 1).some((l) => l.includes('"api-request-blob"'));
   };
+  const runFailed = run.result.is_error === true || run.exit !== 0;
+  // Only the canary's attachment record proves this session consumed the
+  // hook's output; a request after it is the delivery chance. Timing cannot
+  // tie a request to the hook's return, so without the attachment a failed
+  // run leaves the canary untested (inconclusive), never a negative.
+  const attachedThenSent = (text, c) => {
+    const lines = text.split("\n");
+    const at = lines.findIndex((l) => l.includes(c) && l.includes('"hook_additional_context"'));
+    return at >= 0 && lines.slice(at + 1).some((l) => l.includes('"api-request-blob"'));
+  };
   const perCanary = emitted.map((c) => ({
     canary: c.replace(/-[0-9a-f]{8}$/, ""),
     deliveredInMain: delivered(main, c),
     deliveredInSubagent: delivered(sub, c),
-    untestedInMain: !delivered(main, c) && untested(main, c),
-    untestedInSubagent: !delivered(sub, c) && untested(sub, c),
+    // A run that ended in an error may stop before the attachment is
+    // written: an emission with no delivery is then untested too.
+    untestedInMain: !delivered(main, c) && (untested(main, c) || (runFailed && !attachedThenSent(main, c))),
+    untestedInSubagent: !delivered(sub, c) && (untested(sub, c) || (runFailed && !attachedThenSent(sub, c))),
     listedByMain: finalText.includes(c),
     listedBySubagent: subReply.includes(c),
   }));
