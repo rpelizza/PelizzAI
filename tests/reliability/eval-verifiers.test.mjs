@@ -143,11 +143,15 @@ test("the scripted user recognizes a waiting agent", () => {
     "I found two options.\n\nWhich one do you prefer?",
     "**Kickoff gate — proposed route:**\n- Lane: bounded\n\nRecommendation: accept.\nSingle question: May I proceed?",
     "Done the analysis.\n\nShould I go ahead and apply the fix?",
+    "The change: one message and its test.\n\n**Kickoff: quick-fix on branch `tweak/x` — isolation: branch. Ok?** (overrides: worktree)\n\nOnce you say ok, I will create the branch.",
+    "**Plan**\n1. Edit.\n\n**Kickoff: quick-fix on `fix/x` — isolation: branch. Ok? (overrides: worktree · squash-final)**\n\nI won't create the branch until you answer. Reply \"ok\" to proceed.",
+    "**Kickoff: quick-fix on `fix/x`. Ok? (overrides: worktree)**",
   ];
   const done = [
     "I changed the message and the test. All 13 tests pass.",
     "Fixed. Why did it fail? The clock ticked between two reads.\n\nThe suite now passes ten runs in a row.",
     "The fix is in `src/lib/due-dates.test.ts` (see `isOverdue(now, now)?`).",
+    "## Why did it flake?\n\nThe clock ticked between two reads.\n\nBoth tests now pass an explicit now; the suite passed 20 runs.",
     "",
   ];
   for (const t of waiting) assert.equal(classifyTurnEnd({ text: t }).waiting, true, t);

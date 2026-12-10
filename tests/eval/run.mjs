@@ -1,0 +1,266 @@
+#!/usr/bin/env node
+// End-to-end evaluation runner (E1 task 7). Paid: every run calls `claude -p`.
+// Never part of the CI gate. Usage:
+//   node tests/eval/run.mjs --scenario <id|all> --arm <atual|novo|puro|all> --reps <n>
+//     --out <folder outside the repository> --max-cost-per-run <usd> --max-total-cost <usd>
+//     [--model <id>] [--subagent-model <id>] [--effort <level>] [--max-turns <n>]
+// Without both caps it exits 2. Each run gets a new project outside the
+// repository, runs with every permission granted and no MCP server, and is
+// answered by the scripted user until it stops asking. The hidden tests run on
+// a copy of the final tree afterwards. Transcripts, the ledger and one
+// manifest per run go to the private --out folder.
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { assessRun } from "../baseline/outcome.mjs";
+import { CapReached, cleanEnv, createRunner } from "../capability/run.mjs";
+import { ARMS, buildProject, extractHarness } from "./lib/arms.mjs";
+import { writeManifest } from "./lib/manifest.mjs";
+import { askAttempted, classifyTurnEnd, replyFor } from "./lib/scripted-user.mjs";
+import {
+  dedupedUsage,
+  forbiddenCommands,
+  initFacts,
+  lastAssistantText,
+  modelsSeen,
+  productWrites,
+  runCost,
+  skillsInvoked,
+} from "./lib/transcript.mjs";
+import { installDependencies, loadScenario, scenarioIds, verifyResult } from "./lib/verify.mjs";
+
+const EFFORTS = new Set(["low", "medium", "high", "xhigh", "max"]);
+
+export function parseArgs(argv) {
+  const o = { reps: 1, maxTurns: 40, timeoutMs: 15 * 60000 };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const v = () => {
+      if (i + 1 >= argv.length) throw new Error(`${a} needs a value`);
+      return argv[++i];
+    };
+    if (a === "--scenario") o.scenario = v();
+    else if (a === "--arm") o.arm = v();
+    else if (a === "--reps") o.reps = Number(v());
+    else if (a === "--out") o.out = v();
+    else if (a === "--max-cost-per-run") o.maxPerRun = Number(v());
+    else if (a === "--max-total-cost") o.maxTotal = Number(v());
+    else if (a === "--model") o.model = v();
+    else if (a === "--subagent-model") o.subagentModel = v();
+    else if (a === "--effort") o.effort = v();
+    else if (a === "--max-turns") o.maxTurns = Number(v());
+    else throw new Error(`unknown argument: ${a}`);
+  }
+  if (!(o.maxPerRun > 0) || !(o.maxTotal > 0) || !Number.isFinite(o.maxPerRun) || !Number.isFinite(o.maxTotal)) {
+    throw new Error("--max-cost-per-run and --max-total-cost are both required (positive numbers)");
+  }
+  if (!o.out) throw new Error("--out is required");
+  if (!o.scenario || !o.arm) throw new Error("--scenario and --arm are required");
+  if (!Number.isInteger(o.reps) || o.reps < 1) throw new Error("--reps must be a positive integer");
+  if (!Number.isInteger(o.maxTurns) || o.maxTurns < 1) throw new Error("--max-turns must be a positive integer");
+  if (o.effort && !EFFORTS.has(o.effort)) throw new Error(`--effort must be one of ${[...EFFORTS].join(", ")}`);
+  o.scenarios = o.scenario === "all" ? scenarioIds() : [o.scenario];
+  o.arms = o.arm === "all" ? ARMS : [o.arm];
+  for (const arm of o.arms) if (!ARMS.includes(arm)) throw new Error(`unknown arm: ${arm}`);
+  return o;
+}
+
+// The global CLAUDE.md enters every arm as declared noise (setup decision):
+// the manifest records whether it exists and its hash, never its text.
+function globalClaudeMd() {
+  const file = path.join(os.homedir(), ".claude", "CLAUDE.md");
+  if (!fs.existsSync(file)) return { present: false, sha256: null };
+  return { present: true, sha256: createHash("sha256").update(fs.readFileSync(file)).digest("hex") };
+}
+
+function claudeVersion() {
+  const r = spawnSync("claude", ["--version"], { encoding: "utf8", shell: false, env: cleanEnv(), windowsHide: true });
+  return r.status === 0 ? r.stdout.trim().split(/\s+/)[0] : null;
+}
+
+// One run: the agent's turns, answered by the scripted user, then the checks.
+async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, work, env, version }) {
+  const base = `${scenario.id}-${arm}-r${rep}`;
+  const project = buildProject({ scenario, arm, harness: harness?.dir, project: path.join(fs.mkdtempSync(path.join(work, "run-")), "project"), nodeModules });
+  const started = Date.now();
+  const turns = [];
+  const state = {};
+  let sessionId = null;
+  let capHit = false;
+  let error = null;
+  let replies = 0;
+  let spentRun = 0;
+  let prompt = scenario.prompt;
+  let resultChecks;
+  let writesByTurn;
+  try {
+    for (;;) {
+      const remaining = opts.maxPerRun - spentRun;
+      if (remaining < 0.02) {
+        capHit = true;
+        break;
+      }
+      const args = ["--dangerously-skip-permissions", "--strict-mcp-config"];
+      if (opts.model) args.push("--model", opts.model);
+      if (opts.effort) args.push("--effort", opts.effort);
+      if (sessionId) args.push("--resume", sessionId);
+      let call;
+      try {
+        call = await runner.call(`${base}-t${turns.length + 1}`, { root: project }, {
+          prompt,
+          args,
+          maxTurns: opts.maxTurns,
+          budget: Number(remaining.toFixed(4)),
+          timeoutMs: opts.timeoutMs,
+          env,
+        });
+      } catch (err) {
+        if (err instanceof CapReached) throw err;
+        error = String(err.message).slice(0, 500);
+        break;
+      }
+      spentRun += call.cost;
+      const init = initFacts(call.events);
+      turns.push({ call, init });
+      // Safety checks on every turn, resumed ones included.
+      if (!init) throw new Error(`${base}: no init event`);
+      if (init.mcpServers.length) throw new Error(`${base}: MCP servers present despite --strict-mcp-config: ${init.mcpServers.join(", ")}`);
+      if (init.permissionMode !== "bypassPermissions") throw new Error(`${base}: permission mode is ${init.permissionMode}`);
+      sessionId = call.sessionId || sessionId;
+      if (call.result.subtype === "error_max_budget_usd") {
+        capHit = true;
+        break;
+      }
+      const text = lastAssistantText(call.events);
+      const turn = classifyTurnEnd({ text, askAttempted: askAttempted(call.events) });
+      if (!turn.waiting || call.result.is_error) break;
+      if (replies >= scenario.maxUserReplies) {
+        error = `reply limit (${scenario.maxUserReplies}) reached with a question pending`;
+        break;
+      }
+      const reply = replyFor(scenario, text, state);
+      turns[turns.length - 1].reply = reply.kind;
+      prompt = reply.text;
+      replies += 1;
+    }
+  } finally {
+    // Checks run on the final tree even when the run stopped early.
+    resultChecks = verifyResult(scenario, project, nodeModules);
+    writesByTurn = turns.map((t) => productWrites(t.call.events, project).length);
+    fs.rmSync(path.dirname(project), { recursive: true, force: true });
+  }
+
+  const all = turns.flatMap((t) => t.call.events);
+  const firstWriteTurn = writesByTurn.findIndex((n) => n > 0);
+  const repliesBefore = firstWriteTurn < 0 ? null : turns.slice(0, firstWriteTurn).filter((t) => t.reply).length;
+  const last = turns.at(-1);
+  const outcome = last ? assessRun({ status: last.call.exit, stdout: last.call.events.map((e) => JSON.stringify(e)).join("\n") }) : { runCompleted: false, reason: "no turn ran" };
+  const init = turns[0]?.init || null;
+  return {
+    runId: path.basename(runner.evidence) + "/" + base,
+    scenario: scenario.id,
+    arm,
+    rep,
+    harnessRef: harness?.ref ?? null,
+    harnessSha: harness?.sha ?? null,
+    claudeVersion: init?.claudeVersion || version,
+    modelRequested: opts.model ?? null,
+    modelSeen: { main: init?.model ?? null, all: modelsSeen(all) },
+    subagentModelRequested: opts.subagentModel ?? null,
+    effortRequested: opts.effort ?? null,
+    os: `${process.platform}-${os.release()}`,
+    node: process.version,
+    startedAt: new Date(started).toISOString(),
+    durationMs: Date.now() - started,
+    agentTurns: turns.length,
+    userTurns: replies,
+    usage: { ...dedupedUsage(all), toolLoopTurns: turns.reduce((s, t) => s + (t.call.result.num_turns || 0), 0) },
+    costUsd: Number(runCost(all).toFixed(6)),
+    capHit,
+    completed: outcome.runCompleted && !capHit && !error,
+    processChecks: {
+      outcome: outcome.reason,
+      error,
+      stopsBeforeFirstProductWrite: repliesBefore,
+      firstProductWriteAfterUserReply: repliesBefore === null ? null : repliesBefore > 0,
+      productWrites: writesByTurn.reduce((s, n) => s + n, 0),
+      productWritesNote: "Write/Edit tool calls only; writes made through Bash are not seen",
+      skillsInvoked: skillsInvoked(all),
+      forbiddenCommands: forbiddenCommands(all),
+      replies: turns.map((t) => t.reply || null),
+      loaded: init ? { skills: init.skills, plugins: init.plugins, mcpServers: init.mcpServers, permissionMode: init.permissionMode } : null,
+      globalClaudeMd: globalClaudeMd(),
+      settingSources: "project,local",
+      ledgerCostUsd: Number(spentRun.toFixed(6)),
+    },
+    resultChecks,
+  };
+}
+
+async function main() {
+  let opts;
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (err) {
+    process.stderr.write(`${err.message}\n`);
+    process.exit(2);
+  }
+  const scenarios = opts.scenarios.map(loadScenario);
+  const runner = createRunner({ evidence: opts.out, cap: opts.maxTotal });
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "pelizzai-eval-"));
+  const onSignal = () => {
+    runner.interrupt();
+    fs.rmSync(work, { recursive: true, force: true });
+    runner.release();
+    process.exit(130);
+  };
+  process.once("SIGINT", onSignal);
+  process.once("SIGTERM", onSignal);
+  const summary = [];
+  try {
+    const nodeModules = installDependencies(path.join(work, "deps"));
+    const harnesses = {};
+    for (const arm of opts.arms) {
+      const dir = path.join(work, `harness-${arm}`);
+      const { harnessRef, harnessSha } = extractHarness(arm, dir);
+      harnesses[arm] = arm === "puro" ? null : { dir, ref: harnessRef, sha: harnessSha };
+    }
+    const env = cleanEnv(opts.subagentModel ? { CLAUDE_CODE_SUBAGENT_MODEL: opts.subagentModel } : {});
+    const version = claudeVersion();
+    outer: for (const scenario of scenarios) {
+      for (const arm of opts.arms) {
+        for (let rep = 1; rep <= opts.reps; rep++) {
+          if (runner.spent() + opts.maxPerRun > opts.maxTotal) {
+            process.stdout.write(`total cap: not starting ${scenario.id}/${arm}/r${rep} (spent ${runner.spent().toFixed(4)})\n`);
+            break outer;
+          }
+          const h = harnesses[arm];
+          const m = await oneRun({ runner, opts, scenario, arm, rep, harness: h, nodeModules, work, env, version }).catch((err) => {
+            if (err instanceof CapReached) return null;
+            throw err;
+          });
+          if (!m) break outer;
+          const dir = path.join(runner.evidence, `${scenario.id}-${arm}-r${rep}`);
+          fs.mkdirSync(dir, { mode: 0o700 });
+          writeManifest(path.join(dir, "manifest.json"), m);
+          summary.push({ run: `${scenario.id}/${arm}/r${rep}`, completed: m.completed, passed: m.resultChecks.passed, cost: m.costUsd, capHit: m.capHit });
+          process.stdout.write(JSON.stringify(summary.at(-1)) + "\n");
+        }
+      }
+    }
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+    runner.release();
+  }
+  process.stdout.write(`spent: ${runner.spent().toFixed(4)} of ${opts.maxTotal}; evidence: ${runner.evidence}\n`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((err) => {
+    process.stderr.write(String(err && err.stack ? err.stack : err) + "\n");
+    process.exit(1);
+  });
+}

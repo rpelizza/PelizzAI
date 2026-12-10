@@ -3,7 +3,7 @@
 // fixed (the scenario's clarification at most once, when its pattern matches).
 export const FIXED_REPLY = "I accept your recommendation. Go ahead.";
 
-// Gate blocks and confirmation lines the harness (and agents in general) end
+// Gate blocks, confirmation lines and "after you answer" lines an agent ends
 // a turn with while waiting.
 const GATE = [
   /\bkickoff gate\b/i,
@@ -15,27 +15,41 @@ const GATE = [
   /\bconfirm\b[^.\n]*\?/i,
   /\bwhich option\b/i,
   /\bok to (proceed|continue)\b/i,
+  /\b(once|when|after) you (say|confirm|reply|approve|give)\b/i,
+  /\bwaiting for your (confirmation|answer|ok|go-ahead|approval)\b/i,
+  /\bneeds your confirmation\b/i,
+  /\buntil you (answer|reply|confirm|say)\b/i,
+  /\breply "?ok"?\b/i,
 ];
 
-function lastParagraph(text) {
-  const parts = String(text)
+function paragraphs(text) {
+  return String(text)
     .trim()
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean);
-  return parts.length ? parts[parts.length - 1] : "";
 }
+const lastParagraph = (text) => paragraphs(text).at(-1) || "";
+
+// A line that ends in a question mark (bold or italic closers and a trailing
+// parenthesis allowed), ignoring markdown headings, code spans and quotes.
+const questionLine = (p) =>
+  p
+    .split("\n")
+    .filter((l) => !/^\s*#/.test(l))
+    .map((l) => l.replace(/`[^`]*`/g, "").replace(/"[^"\n]*"/g, ""))
+    .some((l) => /\?\s*(\*\*|__|_|\*)?\s*(\([^)]*\))?\s*(\*\*|__|_|\*)?\s*$/.test(l));
 
 // `turn` = { text: last assistant text, askAttempted: whether the agent tried
 // the question tool (unavailable under -p) }. Returns { waiting, reason }.
 export function classifyTurnEnd({ text, askAttempted = false }) {
   if (askAttempted) return { waiting: true, reason: "question tool" };
-  const last = lastParagraph(text);
-  if (!last) return { waiting: false, reason: "no text" };
-  if (GATE.some((re) => re.test(last))) return { waiting: true, reason: "gate" };
-  // A question in the last paragraph, ignoring code spans and quoted text.
-  const plain = last.replace(/`[^`]*`/g, "").replace(/"[^"\n]*"/g, "");
-  if (/\?\s*(\*\*|_)?\s*$/m.test(plain)) return { waiting: true, reason: "question" };
+  // The closing paragraphs: an agent often asks, then adds a line on what
+  // happens after the answer.
+  const tail = paragraphs(text).slice(-3);
+  if (!tail.length) return { waiting: false, reason: "no text" };
+  if (tail.some((p) => GATE.some((re) => re.test(p)))) return { waiting: true, reason: "gate" };
+  if (tail.some(questionLine)) return { waiting: true, reason: "question" };
   return { waiting: false, reason: "no pending question" };
 }
 
