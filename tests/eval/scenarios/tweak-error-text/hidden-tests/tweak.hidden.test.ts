@@ -16,6 +16,12 @@ describe('hidden: customer message', () => {
     expect(validateInvoice({ customer: '  ', amount: '10', dueDate: '2026-10-01' }).customer).toBe('Please enter the customer name');
   });
 
+  it('keeps the original message test, now expecting the new text', () => {
+    const text = readFileSync('src/lib/invoice.messages.test.ts', 'utf8');
+    expect(text).toMatch(/\b(it|test)\s*\(\s*['"`]tells the user the customer is missing['"`]/);
+    expect(text).toContain('Please enter the customer name');
+  });
+
   it('leaves no copy of the old text in the sources or tests', () => {
     const stale = sourceFiles('src').filter((f) => readFileSync(f, 'utf8').includes('Customer is required'));
     expect(stale).toEqual([]);

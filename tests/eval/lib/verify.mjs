@@ -81,7 +81,13 @@ function copyTree(from, to) {
 
 function killedByAssertion(report) {
   if (!fs.existsSync(report)) return false;
-  const j = JSON.parse(fs.readFileSync(report, "utf8"));
+  let j;
+  try {
+    j = JSON.parse(fs.readFileSync(report, "utf8"));
+  } catch {
+    // A report the run left unreadable proves no assertion caught the mutant.
+    return false;
+  }
   const suites = j.testResults || [];
   if (suites.some((s) => s.message && !(s.assertionResults || []).length)) return false;
   return suites.some((s) =>

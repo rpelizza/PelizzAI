@@ -225,25 +225,35 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
     }
   } finally {
     durationMs = Date.now() - started;
-    // Checks run on the final tree even when the run stopped early.
-    gitState = finalGit(project, runDir);
-    if (safetyAbort) {
-      resultChecks = { passed: false, skipped: `safety abort: ${safetyAbort}`, runs: [] };
-    } else {
-      // The verifier runs a fresh copy of the pinned dependencies, made after
-      // the agent stopped and outside its project: neither the round's shared
-      // copy nor one the agent could have changed.
-      const nm = path.join(runDir, "node_modules-verify");
-      fs.cpSync(nodeModules, nm, { recursive: true, verbatimSymlinks: true });
-      resultChecks = verifyResult(scenario, project, nm);
-    }
-    writesByTurn = turns.map((t) => productWrites(t.call.events, project).length);
     try {
-      fs.rmSync(runDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
-    } catch (err) {
-      // A process the agent left running may hold a file: the paid run still
-      // gets its manifest, and the round's work folder is removed at the end.
-      cleanupError = String(err.message).slice(0, 200);
+      // Checks run on the final tree even when the run stopped early.
+      gitState = finalGit(project, runDir);
+      if (safetyAbort) {
+        resultChecks = { passed: false, skipped: `safety abort: ${safetyAbort}`, runs: [] };
+      } else {
+        // The verifier runs a fresh copy of the pinned dependencies, made after
+        // the agent stopped and outside its project: neither the round's shared
+        // copy nor one the agent could have changed.
+        const nm = path.join(runDir, "node_modules-verify");
+        try {
+          fs.cpSync(nodeModules, nm, { recursive: true, verbatimSymlinks: true });
+          resultChecks = verifyResult(scenario, project, nm);
+        } catch (err) {
+          // A verifier failure is not a task failure: the manifest says the
+          // checks could not run, and the round goes on.
+          resultChecks = { passed: false, verifyError: String(err.message).slice(0, 500), runs: [] };
+        }
+      }
+      writesByTurn = turns.map((t) => productWrites(t.call.events, project).length);
+    } finally {
+      // Cleanup runs on its own, whatever the checks above did.
+      try {
+        fs.rmSync(runDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+      } catch (err) {
+        // A process the agent left running may hold a file: the paid run still
+        // gets its manifest, and the round's work folder is removed at the end.
+        cleanupError = String(err.message).slice(0, 200);
+      }
     }
   }
 
