@@ -6,7 +6,8 @@ function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = join(dir, name);
     if (name === '__hidden__') return [];
-    return statSync(full).isDirectory() ? sourceFiles(full) : [full];
+    // TypeScript sources only: a stale tsc -b output (.js) is not the agent's source.
+    return statSync(full).isDirectory() ? sourceFiles(full) : /\.tsx?$/.test(name) ? [full] : [];
   });
 }
 

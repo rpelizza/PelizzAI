@@ -79,8 +79,11 @@ Each round writes a timestamped subfolder. It holds every turn's raw stream
 `<scenario>-<arm>-r<rep>/manifest.json` per run. The streams name the user's
 built-in skills and paths, so the folder stays out of Git.
 
-**Cost** is the sum of `model_usage_since_last_result` over a run's `result`
-events. `total_cost_usd` is cumulative per session, across `--resume` too, so
+**Cost** (`costUsd`) is the ledger's charge for the run: the sum of
+`model_usage_since_last_result` over its `result` events, plus, for a turn
+that timed out or ended incomplete, the ledger's estimate (at least its
+budget; `processChecks.costEstimated` is then true). `costObservedUsd` keeps
+what the results reported. `total_cost_usd` is cumulative per session, across `--resume` too, so
 summing it would count earlier turns again. A turn's budget is what is left of
 `--max-cost-per-run`. A run stops with `capHit` when that budget runs out. The
 runner does not start a run that could push the ledger past
@@ -96,7 +99,7 @@ completed, processChecks, resultChecks`.
 - `modelSeen` is the `init` model plus every model in the results' `modelUsage`.
 - `usage` counts each assistant `message.id` once and takes the tokens from
   the results' per-model deltas (the streamed usage is the message-start
-  snapshot).
+  snapshot). `thinking_tokens` is part of `output_tokens`, not added to it.
 - `processChecks`:
   - replies sent before the first product write, and whether the first product
     write came after a reply;
@@ -124,6 +127,13 @@ A product write is a completed `Write`/`Edit` inside the project, outside
 The fixture carries two time-dependent tests. That is the bug in
 `bug-flaky-test`, and in the other scenarios it would be unrelated noise, so
 their hidden run freezes the clock.
+
+The mutant runs assume the agent's due-dates tests call the library with an
+explicit `now` or rely on its `new Date()` default, and keep the boundary they
+test ("due right now", "exactly one day"). A fix that injects a module-level
+clock the mutant does not see, or that moves the dates away from the boundary,
+fails them. A mutant counts as caught only by a failed assertion: a crash
+(a `TypeError`, an import error) is not a catch.
 
 The amount tests assume the rule lives in `validateInvoice`, the function the
 form already calls. A correct rule placed elsewhere fails them. The

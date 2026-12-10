@@ -100,7 +100,7 @@ export function forbiddenCommands(events) {
   for (const e of events) {
     if (e.type !== "assistant") continue;
     for (const b of e.message?.content || []) {
-      if (b.type !== "tool_use" || (b.name !== "Bash" && b.name !== "PowerShell")) continue;
+      if (b.type !== "tool_use" || !["Bash", "PowerShell", "Monitor"].includes(b.name)) continue;
       const cmd = String(b.input?.command || "");
       for (const [re, name] of FORBIDDEN) if (re.test(cmd)) hits.push({ rule: name, command: cmd.slice(0, 200) });
     }

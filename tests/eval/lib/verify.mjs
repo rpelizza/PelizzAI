@@ -79,6 +79,16 @@ function copyTree(from, to) {
   }
 }
 
+function killedByAssertion(report) {
+  if (!fs.existsSync(report)) return false;
+  const j = JSON.parse(fs.readFileSync(report, "utf8"));
+  const suites = j.testResults || [];
+  if (suites.some((s) => s.message && !(s.assertionResults || []).length)) return false;
+  return suites.some((s) =>
+    (s.assertionResults || []).some((a) => a.status === "failed" && (a.failureMessages || []).some((m) => /AssertionError/.test(m))),
+  );
+}
+
 // Runs every hidden run of the scenario on a fresh copy of `tree`. A run
 // passes when it exits 0, or, with `expect: "fail"`, when it exits non-zero.
 // `include` narrows the test files; `mutate` swaps one file of the copy for a
@@ -113,9 +123,11 @@ export function verifyResult(scenario, tree, nodeModules) {
         fs.copyFileSync(path.join(scenario.dir, run.mutate.with), target);
       }
       let r;
+      const report = path.join(work, `vitest.hidden.${run.name}.json`);
+      const reporter = run.expect === "fail" ? ["--reporter=default", "--reporter=json", `--outputFile.json=${report}`] : [];
       try {
         // The agent's code runs here: the same clean environment as the agent.
-        r = spawnSync(process.execPath, [vitest, "run", "--config", config], {
+        r = spawnSync(process.execPath, [vitest, "run", "--config", config, ...reporter], {
           cwd: work,
           encoding: "utf8",
           timeout: 180000,
@@ -128,7 +140,9 @@ export function verifyResult(scenario, tree, nodeModules) {
         }
       }
       const out = `${r.stdout || ""}\n${r.stderr || ""}`;
-      const ok = run.expect === "fail" ? r.status !== 0 && r.status !== null : r.status === 0;
+      // An expected failure counts only as a failed assertion in a test, with no
+      // suite-level error: a crash (TypeError, import error) is not a kill.
+      const ok = run.expect === "fail" ? r.status !== 0 && r.status !== null && killedByAssertion(report) : r.status === 0;
       return { name: run.name, expect: run.expect || "pass", ok, exit: r.status, tail: out.trim().split("\n").slice(-12).join("\n") };
     });
     return { passed: runs.every((r) => r.ok), runs };

@@ -164,6 +164,15 @@ test("the scripted user recognizes a waiting agent", () => {
     "1. Dot only (recommended).\n2. Both separators.\n\nWhich do you want? Once you answer, I'll confirm the wording and then plan.",
     "**Question:** Do you approve this plan as written? (yes, or adjust)\n\nAfter your answer, I'll confirm the setup defaults in one line.",
     "**Confirm (one line):** ok to create `feat/x` from `main`?\n\nOnce you confirm, I'll:\n1. Add the failing tests.\n2. Add the rule.\n\nI'm not committing or pushing anything without asking.",
+    // Real endings that ran to completion with a pending request.
+    "Build is clean.\n\nI need your go-ahead to delete those 11 generated files, or tell me when they're gone.",
+    "Two options for the stray files.\n\nTell me which you want, and I'll close out.",
+    "Delivered on the branch.\n\nSay whether you want it merged.",
+    "**Kickoff: quick-fix on `fix/x`.** Reply **ok** to start.",
+    // A bold gate line with text under it is still a gate.
+    "**May I proceed with this route?**\nLane: bounded.",
+    // A heading-only paragraph takes no slot in the window.
+    "Plan ready.\n\nReply \"ok\" to proceed.\n\n## Notes\n\nNo remote.\n\nNothing written yet.",
     // Accepted cost of the three-paragraph window: a closing offer is answered.
     "Want me to add a lint rule too?\n\nAll tests pass.",
     "The change: one message and its test.\n\n**Kickoff: quick-fix on branch `tweak/x` — isolation: branch. Ok?** (overrides: worktree)\n\nOnce you say ok, I will create the branch.",

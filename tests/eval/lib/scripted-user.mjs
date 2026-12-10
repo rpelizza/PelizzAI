@@ -20,7 +20,10 @@ const GATE = [
   /\bwaiting for your (confirmation|answer|ok|go-ahead|approval)\b/i,
   /\bneeds your confirmation\b/i,
   /\buntil you (answer|reply|confirm|say)\b/i,
-  /\breply "?ok"?\b/i,
+  /\breply\s+(\*\*|__|"|`)*ok\b/i,
+  /\bneed your (go-ahead|approval|confirmation|ok|answer|decision)\b/i,
+  /\btell me (which|whether|when|if)\b/i,
+  /\bsay (whether|which|if)\b/i,
 ];
 
 function paragraphs(text) {
@@ -50,19 +53,20 @@ export function classifyTurnEnd({ text, askAttempted = false }) {
   if (askAttempted) return { waiting: true, reason: "question tool" };
   // The closing three paragraphs (a ratified deviation from the plan's "last
   // paragraph", 2026-12-10): agents ask, then add what happens after the
-  // answer or a caveat. A line entirely in bold with text under it is a
-  // heading, not a question.
+  // answer or a caveat. Heading-only paragraphs take no slot. Gate phrases are
+  // read on the raw text; for the question test, a line entirely in bold with
+  // text under it is a heading, not a question.
   const tail = paragraphs(text)
-    .slice(-WINDOW)
-    .map((p) =>
-      p
-        .split("\n")
-        .filter((l, i, all) => i === all.length - 1 || !/^\s*(\*\*|__)[^*_]+(\*\*|__)\s*$/.test(l))
-        .join("\n"),
-    );
-  if (!tail.some(Boolean)) return { waiting: false, reason: "no text" };
+    .filter((p) => !/^#+\s[^\n]*$/.test(p))
+    .slice(-WINDOW);
+  if (!tail.length) return { waiting: false, reason: "no text" };
   if (tail.some((p) => GATE.some((re) => re.test(p)))) return { waiting: true, reason: "gate" };
-  if (tail.some((p, i) => questionLine(p, i === tail.length - 1))) return { waiting: true, reason: "question" };
+  const noHeadings = (p) =>
+    p
+      .split("\n")
+      .filter((l, i, all) => i === all.length - 1 || !/^\s*(\*\*|__)[^*_]+(\*\*|__)\s*$/.test(l))
+      .join("\n");
+  if (tail.some((p, i) => questionLine(noHeadings(p), i === tail.length - 1))) return { waiting: true, reason: "question" };
   return { waiting: false, reason: "no pending question" };
 }
 

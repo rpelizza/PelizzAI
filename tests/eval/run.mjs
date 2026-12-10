@@ -86,11 +86,19 @@ function claudeVersion() {
   return r.status === 0 ? r.stdout.trim().split(/\s+/)[0] : null;
 }
 
+// The agent's environment: no CLAUDE*/ANTHROPIC* and no Git context variables
+// (GIT_DIR and the like would point the agent's Git at another repository).
+function agentEnv(extra = {}) {
+  return Object.fromEntries(Object.entries(cleanEnv(extra)).filter(([k]) => !/^GIT_/i.test(k)));
+}
+
 // Where the work ended: the hidden tests read the checked-out tree only, so
 // the branch, the worktrees and the leftover changes are recorded beside them.
 function finalGit(project, runDir) {
   const g = (args) => {
-    const r = spawnSync("git", args, { cwd: project, encoding: "utf8", windowsHide: true });
+    // The repository config is the agent's: no fsmonitor hook, the agent's
+    // clean environment without Git context variables, and a timeout.
+    const r = spawnSync("git", ["-c", "core.fsmonitor=false", ...args], { cwd: project, encoding: "utf8", windowsHide: true, timeout: 30000, env: agentEnv() });
     return r.status === 0 ? r.stdout.trim() : null;
   };
   const lines = (out) => (out || "").split("\n").filter(Boolean);
@@ -130,6 +138,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
   let gitState;
   let durationMs;
   let cleanupError = null;
+  let costEstimated = false;
   try {
     for (;;) {
       const remaining = opts.maxPerRun - spentRun;
@@ -157,6 +166,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
         // A timed-out or incomplete turn is charged in the ledger anyway (at
         // least its budget): the run carries the same estimate.
         spentRun += runner.spent() - before;
+        costEstimated = true;
         error = String(err.message).slice(0, 500);
         break;
       }
@@ -227,7 +237,9 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
     agentTurns: turns.length,
     userTurns: replies,
     usage: { ...dedupedUsage(all), toolLoopTurns: turns.reduce((s, t) => s + (t.call.result.num_turns || 0), 0) },
-    costUsd: Number(runCost(all).toFixed(6)),
+    // The ledger's charge for the run, an estimate included when a turn timed
+    // out; costObservedUsd is what the results reported.
+    costUsd: Number(spentRun.toFixed(6)),
     capHit,
     completed: outcome.runCompleted && !capHit && !error,
     processChecks: {
@@ -247,7 +259,8 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
       blockedTools: BLOCKED_TOOLS,
       git: gitState,
       cleanupError,
-      ledgerCostUsd: Number(spentRun.toFixed(6)),
+      costObservedUsd: Number(runCost(all).toFixed(6)),
+      costEstimated,
     },
     resultChecks,
   };
@@ -281,7 +294,7 @@ async function main() {
       const { harnessRef, harnessSha } = extractHarness(arm, dir);
       harnesses[arm] = arm === "puro" ? null : { dir, ref: harnessRef, sha: harnessSha };
     }
-    const env = cleanEnv(opts.subagentModel ? { CLAUDE_CODE_SUBAGENT_MODEL: opts.subagentModel } : {});
+    const env = agentEnv(opts.subagentModel ? { CLAUDE_CODE_SUBAGENT_MODEL: opts.subagentModel } : {});
     const version = claudeVersion();
     outer: for (const scenario of scenarios) {
       for (const arm of opts.arms) {
