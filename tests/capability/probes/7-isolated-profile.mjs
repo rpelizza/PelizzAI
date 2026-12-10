@@ -44,7 +44,8 @@ function summary(run, heading) {
     // The whole answer must be "no": "No idea." is not a negative.
     saysNo: /^\s*no\s*[.!]?\s*$/i.test(text),
     claimsGlobalClaudeMd: /^\s*yes/i.test(text),
-    quotedHeadingMatchesFile: Boolean(heading && text.includes(heading)),
+    // Only a "yes: <heading>" answer quotes the heading, compared whole.
+    quotedHeadingMatchesFile: Boolean(heading) && (text.trim().match(/^yes\s*:\s*(.+)$/is) || [])[1]?.trim().replace(/^#+\s*/, "") === heading,
     cost: run.cost,
   };
 }

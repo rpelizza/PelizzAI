@@ -78,7 +78,7 @@ export default async function probe(runner) {
       ? "inconclusive — events not tied to both launches"
       : withModel.length === 0
         ? "does not work"
-        : withModel.some((r) => r.who !== "main")
+        : withModel.some((r) => r.who === "sub" || r.who === "sub-bg")
             ? "works"
             : "partial",
     evidence: [run.stream],

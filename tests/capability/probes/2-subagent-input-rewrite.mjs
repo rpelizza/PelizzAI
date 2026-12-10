@@ -34,8 +34,12 @@ export default async function probe(runner) {
   // A missing or empty subagent transcript is missing evidence, not a refusal.
   const transcriptUsable = readText(copied).trim().length > 0;
   observed.subagentTranscriptRead = transcriptUsable;
-  const verdict = !rewritten
-    ? "does not work"
+  // No Agent/Task call means the rewrite was never exercised.
+  const agentCalled = logs.some((l) => l.event === "PreToolUse" && /^(Agent|Task)$/.test(l.payload.tool_name || ""));
+  const verdict = !agentCalled
+    ? "inconclusive — no subagent call"
+    : !rewritten
+      ? "does not work"
     : observed.markerInSubagentTranscript
       ? "works"
       : transcriptUsable

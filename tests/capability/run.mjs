@@ -358,7 +358,7 @@ export function createRunner({ evidence: given, cap }) {
     const maxTotal = Math.max(0, ...results.map((r) => (typeof r.total_cost_usd === "number" ? r.total_cost_usd : 0)));
     const cost =
       incomplete || noMetric || mixedUnknown
-        ? Math.max(observed, budget, mixedUnknown ? maxTotal : 0)
+        ? Math.max(observed, budget, maxTotal)
         : mixed
           ? Math.max(observed, lastTotal)
           : observed;
@@ -409,7 +409,12 @@ export function copyEvidence(runner, label, file, sessionId) {
   // is copied, whatever the hook payload says.
   const real = fs.realpathSync(file);
   const projects = path.join(os.homedir(), ".claude", "projects");
-  const ofSession = Boolean(sessionId) && real.split(path.sep).some((part) => part === sessionId || part === `${sessionId}.jsonl`);
+  // Exact layout: <projects>/<project>/<session>.jsonl or
+  // <projects>/<project>/<session>/subagents/<file>.jsonl.
+  const rel = fs.existsSync(projects) ? path.relative(fs.realpathSync(projects), real).split(path.sep) : [];
+  const ofSession =
+    Boolean(sessionId) &&
+    ((rel.length === 2 && rel[1] === `${sessionId}.jsonl`) || (rel.length === 4 && rel[1] === sessionId && rel[2] === "subagents"));
   if (!ofSession || !fs.existsSync(projects) || !inside(fs.realpathSync(projects), real) || !fs.statSync(real).isFile() || !/\.jsonl$/.test(real)) {
     throw new Error(`refusing to copy a file outside the Claude Code transcripts: ${file}`);
   }
