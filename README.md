@@ -436,9 +436,10 @@ is inside the window, both ends included. With either flag set, an event with no
 timestamp is left out. With neither flag, every event is kept. One assistant message is often
 stored as several events that share `message.id` (one per content block) or stored again on a
 replay: the tool uses of one message count once, by tool id. An event whose `uuid` was already
-seen in an earlier file (main files first, ordered by their first timestamp, then that session's
-subagents) is left out of the volume sums and is still used for that file's own before-edit
-measures. A line that is not JSON increments `invalidLines` and is skipped. A `.meta.json` that
+seen, in this file or an earlier one (main files first, ordered by their first timestamp, then
+that session's subagents), is left out of the volume sums and is still used for that file's own
+before-edit measures. A line that is not JSON, or a JSON value that is not an object, increments
+`invalidLines` and is skipped. A `.meta.json` that
 is missing, unreadable or has no `toolUseId` leaves the subagent unlinked; it is not an invalid
 line.
 
@@ -458,8 +459,8 @@ in the subagent's `.meta.json`, matched to the `Agent` tool id. A skill invocati
 match `widget-kit`.
 
 A **domain skill** is a directory in `<project>/.claude/skills/` whose name does not start with
-`pelizzai-`. The list is read from that directory when the command runs. A `pelizzai-` skill
-does not count.
+`pelizzai-` or with `.`. The list is read from that directory when the command runs. A
+`pelizzai-` skill does not count.
 
 ---
 
