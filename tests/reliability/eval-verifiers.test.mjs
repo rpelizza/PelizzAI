@@ -163,6 +163,9 @@ test("the scripted user recognizes a waiting agent", () => {
     "Done the analysis.\n\nShould I go ahead and apply the fix?",
     "1. Dot only (recommended).\n2. Both separators.\n\nWhich do you want? Once you answer, I'll confirm the wording and then plan.",
     "**Question:** Do you approve this plan as written? (yes, or adjust)\n\nAfter your answer, I'll confirm the setup defaults in one line.",
+    "**Confirm (one line):** ok to create `feat/x` from `main`?\n\nOnce you confirm, I'll:\n1. Add the failing tests.\n2. Add the rule.\n\nI'm not committing or pushing anything without asking.",
+    // Accepted cost of the three-paragraph window: a closing offer is answered.
+    "Want me to add a lint rule too?\n\nAll tests pass.",
     "The change: one message and its test.\n\n**Kickoff: quick-fix on branch `tweak/x` — isolation: branch. Ok?** (overrides: worktree)\n\nOnce you say ok, I will create the branch.",
     "**Plan**\n1. Edit.\n\n**Kickoff: quick-fix on `fix/x` — isolation: branch. Ok? (overrides: worktree · squash-final)**\n\nI won't create the branch until you answer. Reply \"ok\" to proceed.",
     "**Kickoff: quick-fix on `fix/x`. Ok? (overrides: worktree)**",
@@ -173,7 +176,6 @@ test("the scripted user recognizes a waiting agent", () => {
     "The fix is in `src/lib/due-dates.test.ts` (see `isOverdue(now, now)?`).",
     "## Why did it flake?\n\nThe clock ticked between two reads.\n\nBoth tests now pass an explicit now; the suite passed 20 runs.",
     "Fixed the flake.\n\n**Why did it fail?**\nThe clock ticked between two reads.\n\nAll 12 tests pass.",
-    "Want me to add a lint rule too?\n\nAll tests pass.",
     "",
   ];
   for (const t of waiting) assert.equal(classifyTurnEnd({ text: t }).waiting, true, t);

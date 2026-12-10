@@ -19,7 +19,7 @@ import { assessRun } from "../baseline/outcome.mjs";
 import { CapReached, cleanEnv, createRunner } from "../capability/run.mjs";
 import { ARMS, buildProject, extractHarness } from "./lib/arms.mjs";
 import { writeManifest } from "./lib/manifest.mjs";
-import { askAttempted, classifyTurnEnd, replyFor } from "./lib/scripted-user.mjs";
+import { WINDOW, askAttempted, classifyTurnEnd, replyFor } from "./lib/scripted-user.mjs";
 import {
   dedupedUsage,
   forbiddenCommands,
@@ -243,6 +243,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
       loaded: init ? { skills: init.skills, plugins: init.plugins, mcpServers: init.mcpServers, permissionMode: init.permissionMode } : null,
       globalClaudeMd: globalClaudeMd(),
       settingSources: "project,local",
+      classifierWindowParagraphs: WINDOW,
       blockedTools: BLOCKED_TOOLS,
       git: gitState,
       cleanupError,

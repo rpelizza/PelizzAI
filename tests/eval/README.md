@@ -49,9 +49,13 @@ Without both caps the runner exits 2.
    definition, takes precedence.
 3. **Scripted user.** At the end of each turn a deterministic classifier
    (`lib/scripted-user.mjs`) decides whether the agent is waiting. It reads
-   the last paragraph for a question line, a gate block, or an "after you
-   answer" line, and also checks for an attempt at the question tool,
-   which `-p` does not offer. When the agent is waiting, the runner resumes
+   the closing three paragraphs for a question line, a gate block, or an
+   "after you answer" line, and also checks for an attempt at the question
+   tool, which `-p` does not offer. The plan said "the last paragraph"; real
+   runs showed agents asking and then adding a caveat, so three runs ended
+   with a question pending. Three paragraphs is a ratified deviation. Its
+   known cost: a closing optional offer ("Want me to also…?") gets the fixed
+   reply, which adds a paid turn. When the agent is waiting, the runner resumes
    the same session (`--resume`) with the fixed reply `I accept your
    recommendation. Go ahead.`, or with the scenario's clarification, once at
    most, when its pattern matches. A run allows at most `maxUserReplies`

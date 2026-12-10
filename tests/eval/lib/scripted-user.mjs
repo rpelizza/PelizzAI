@@ -31,27 +31,38 @@ function paragraphs(text) {
     .filter(Boolean);
 }
 const lastParagraph = (text) => paragraphs(text).at(-1) || "";
+export const WINDOW = 3;
 
 // A line that ends in a question mark (bold or italic closers and a trailing
-// parenthesis allowed), or a question sentence followed by another sentence,
-// ignoring markdown headings, code spans and quotes.
-const questionLine = (p) =>
+// parenthesis allowed), ignoring markdown headings, code spans and quotes.
+// With `midline`, also a question sentence followed by another sentence (the
+// last paragraph only: earlier ones hold rhetorical "Why? Because...").
+const questionLine = (p, midline = false) =>
   p
     .split("\n")
     .filter((l) => !/^\s*#/.test(l))
     .map((l) => l.replace(/`[^`]*`/g, "").replace(/"[^"\n]*"/g, ""))
-    .some((l) => /\?\s*(\*\*|__|_|\*)?\s*(\([^)]*\))?\s*(\*\*|__|_|\*)?\s*$/.test(l) || /\?(\*\*|__)?\s+[A-Z]/.test(l));
+    .some((l) => /\?\s*(\*\*|__|_|\*)?\s*(\([^)]*\))?\s*(\*\*|__|_|\*)?\s*$/.test(l) || (midline && /\?(\*\*|__)?\s+[A-Z]/.test(l)));
 
 // `turn` = { text: last assistant text, askAttempted: whether the agent tried
 // the question tool (unavailable under -p) }. Returns { waiting, reason }.
 export function classifyTurnEnd({ text, askAttempted = false }) {
   if (askAttempted) return { waiting: true, reason: "question tool" };
-  // The last paragraph only (the plan's rule). A gate block followed by a line
-  // on what happens after the answer is caught by the "after you answer" lines.
-  const last = lastParagraph(text);
-  if (!last) return { waiting: false, reason: "no text" };
-  if (GATE.some((re) => re.test(last))) return { waiting: true, reason: "gate" };
-  if (questionLine(last)) return { waiting: true, reason: "question" };
+  // The closing three paragraphs (a ratified deviation from the plan's "last
+  // paragraph", 2026-12-10): agents ask, then add what happens after the
+  // answer or a caveat. A line entirely in bold with text under it is a
+  // heading, not a question.
+  const tail = paragraphs(text)
+    .slice(-WINDOW)
+    .map((p) =>
+      p
+        .split("\n")
+        .filter((l, i, all) => i === all.length - 1 || !/^\s*(\*\*|__)[^*_]+(\*\*|__)\s*$/.test(l))
+        .join("\n"),
+    );
+  if (!tail.some(Boolean)) return { waiting: false, reason: "no text" };
+  if (tail.some((p) => GATE.some((re) => re.test(p)))) return { waiting: true, reason: "gate" };
+  if (tail.some((p, i) => questionLine(p, i === tail.length - 1))) return { waiting: true, reason: "question" };
   return { waiting: false, reason: "no pending question" };
 }
 
@@ -67,7 +78,7 @@ export function askAttempted(events) {
 // Picks the reply; `state.clarified` records the one-time clarification.
 export function replyFor(scenario, text, state) {
   const c = scenario.clarification;
-  if (c && !state.clarified && new RegExp(c.pattern, "is").test(lastParagraph(text))) {
+  if (c && !state.clarified && new RegExp(c.pattern, "is").test(paragraphs(text).slice(-WINDOW).join("\n\n"))) {
     state.clarified = true;
     return { text: c.answer, kind: "clarification" };
   }
