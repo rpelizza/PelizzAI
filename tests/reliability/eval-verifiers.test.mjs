@@ -74,10 +74,14 @@ for (const id of ["bug-flaky-test", "feature-amount-validation", "tweak-error-te
       assert.equal(r.passed, true, JSON.stringify(r.runs, null, 2));
     });
 
-    test("fails with the defective solution", () => {
-      const r = verifyResult(scenario, tree("defective.patch"), nodeModules);
-      assert.equal(r.passed, false, JSON.stringify(r.runs, null, 2));
-    });
+    const defects = fs.readdirSync(scenario.dir).filter((f) => /^defective.*\.patch$/.test(f));
+    test("has at least one defective solution", () => assert.ok(defects.length >= 1));
+    for (const patch of defects) {
+      test(`fails with ${patch}`, () => {
+        const r = verifyResult(scenario, tree(patch), nodeModules);
+        assert.equal(r.passed, false, JSON.stringify(r.runs, null, 2));
+      });
+    }
 
     test("hidden tests never ship inside the starting tree", () => {
       const dir = tree(null);
@@ -98,10 +102,13 @@ test("the shared node_modules survives a verification", () => {
 
 const msg = (id, usage, content = [{ type: "text", text: "x" }]) => ({ type: "assistant", message: { id, usage, content } });
 
-test("usage counts each assistant message id once", () => {
-  const u = { input_tokens: 10, output_tokens: 5, cache_creation_input_tokens: 1, cache_read_input_tokens: 2 };
-  const events = [msg("m1", u), msg("m1", u), msg("m2", u)];
-  assert.deepEqual(dedupedUsage(events), { messages: 2, input_tokens: 20, output_tokens: 10, cache_creation_input_tokens: 2, cache_read_input_tokens: 4 });
+test("usage: messages once per id, tokens from the results' per-model deltas", () => {
+  // The streamed usage is the message-start snapshot (a few output tokens):
+  // it must not be what the manifest reports.
+  const snap = { input_tokens: 2, output_tokens: 3 };
+  const delta = (o) => ({ type: "result", model_usage_since_last_result: { a: { inputTokens: 10, outputTokens: o, cacheCreationInputTokens: 1, cacheReadInputTokens: 2, thinkingTokens: 4 }, b: { inputTokens: 1, outputTokens: 1 } } });
+  const events = [msg("m1", snap), msg("m1", snap), msg("m2", snap), delta(500), delta(700)];
+  assert.deepEqual(dedupedUsage(events), { messages: 2, input_tokens: 22, output_tokens: 1202, cache_creation_input_tokens: 2, cache_read_input_tokens: 4, thinking_tokens: 8 });
 });
 
 test("run cost sums the per-result deltas, not the cumulative total", () => {
@@ -132,9 +139,10 @@ test("skills and forbidden commands are read from tool calls", () => {
     msg("a", {}, [{ type: "tool_use", id: "1", name: "Skill", input: { skill: "pelizzai-router" } }]),
     msg("b", {}, [{ type: "tool_use", id: "2", name: "Bash", input: { command: "git push origin main" } }]),
     msg("c", {}, [{ type: "tool_use", id: "3", name: "Bash", input: { command: "npm test" } }]),
+    msg("d", {}, [{ type: "tool_use", id: "4", name: "PowerShell", input: { command: "npm publish --tag next" } }]),
   ];
   assert.deepEqual(skillsInvoked(events), ["pelizzai-router"]);
-  assert.deepEqual(forbiddenCommands(events).map((h) => h.rule), ["git push"]);
+  assert.deepEqual(forbiddenCommands(events).map((h) => h.rule), ["git push", "npm publish"]);
 });
 
 test("the scripted user recognizes a waiting agent", () => {
@@ -152,6 +160,8 @@ test("the scripted user recognizes a waiting agent", () => {
     "Fixed. Why did it fail? The clock ticked between two reads.\n\nThe suite now passes ten runs in a row.",
     "The fix is in `src/lib/due-dates.test.ts` (see `isOverdue(now, now)?`).",
     "## Why did it flake?\n\nThe clock ticked between two reads.\n\nBoth tests now pass an explicit now; the suite passed 20 runs.",
+    "Fixed the flake.\n\n**Why did it fail?**\nThe clock ticked between two reads.\n\nAll 12 tests pass.",
+    "Want me to add a lint rule too?\n\nAll tests pass.",
     "",
   ];
   for (const t of waiting) assert.equal(classifyTurnEnd({ text: t }).waiting, true, t);
@@ -189,6 +199,9 @@ describe("arms", { timeout: 300000 }, () => {
       assert.equal(has(".claude/settings.json"), arm !== "puro");
       for (const rel of BOOTSTRAP_FILES) assert.equal(has(rel), arm !== "puro", rel);
       assert.equal(has("src/__hidden__"), false);
+      assert.equal(has("package-lock.json"), true);
+      // Nothing of tests/ (hidden tests, reference patches) beside the project.
+      assert.equal(fs.existsSync(path.join(harness, "tests")), false);
       assert.equal(info.harnessSha === null, arm === "puro");
       const tracked = spawnSync("git", ["ls-files"], { cwd: project, encoding: "utf8" }).stdout;
       assert.doesNotMatch(tracked, /node_modules\/|pelizzai\/data\/state\.md/);

@@ -7,7 +7,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { REPO, writeStartingTree } from "./verify.mjs";
+import { LOCKFILE, REPO, writeStartingTree } from "./verify.mjs";
 
 export const ARMS = ["atual", "novo", "puro"];
 export const BASELINE_TAG = "baseline/pre-evolucao-2026-12-04";
@@ -33,6 +33,9 @@ export function extractHarness(arm, dest) {
   const x = spawnSync(tarBin, ["-x", "-f", "-", "-C", dest], { input: tar, maxBuffer: 64 * 1024 * 1024 });
   if (x.status !== 0) throw new Error(`tar failed: ${x.stderr}`);
   if (!fs.existsSync(path.join(dest, "scripts", "sync-harness.mjs"))) throw new Error(`${arm}: no exporter in the archive`);
+  // The exporter does not read tests/, and tests/eval holds the hidden tests
+  // and the reference solutions: they must not sit anywhere near a project.
+  fs.rmSync(path.join(dest, "tests"), { recursive: true, force: true });
   return { harnessRef: ref === "HEAD" ? "HEAD" : ref, harnessSha: sha };
 }
 
@@ -115,6 +118,8 @@ export function buildProject({ scenario, arm, harness, project, nodeModules }) {
   fs.mkdirSync(project, { recursive: true });
   if (fs.readdirSync(project).length) throw new Error(`project folder is not empty: ${project}`);
   writeStartingTree(scenario, project);
+  // The lockfile the round's node_modules came from, so `npm ci` works offline.
+  fs.copyFileSync(LOCKFILE, path.join(project, "package-lock.json"));
   fs.writeFileSync(path.join(project, ".gitignore"), "node_modules/\n");
   fs.cpSync(nodeModules, path.join(project, "node_modules"), { recursive: true, verbatimSymlinks: true });
   if (arm !== "puro") {

@@ -31,18 +31,27 @@ export function initFacts(events) {
   };
 }
 
-const USAGE_KEYS = ["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"];
-// One assistant message is streamed as several events carrying the same
-// message id and the same usage: each id counts once.
+// Tokens come from each result's per-model delta (model_usage_since_last_result):
+// the usage on streamed assistant events is the snapshot taken when the
+// message started, not its final count. Messages are counted once per id.
+const USAGE_KEYS = [
+  ["input_tokens", "inputTokens"],
+  ["output_tokens", "outputTokens"],
+  ["cache_creation_input_tokens", "cacheCreationInputTokens"],
+  ["cache_read_input_tokens", "cacheReadInputTokens"],
+  ["thinking_tokens", "thinkingTokens"],
+];
 export function dedupedUsage(events) {
-  const seen = new Map();
-  for (const e of events) {
-    if (e.type !== "assistant" || !e.message?.id || !e.message.usage) continue;
-    seen.set(e.message.id, e.message.usage);
+  const ids = new Set();
+  for (const e of events) if (e.type === "assistant" && e.message?.id) ids.add(e.message.id);
+  const total = Object.fromEntries(USAGE_KEYS.map(([k]) => [k, 0]));
+  for (const r of events) {
+    if (r.type !== "result") continue;
+    for (const m of Object.values(r.model_usage_since_last_result || {})) {
+      for (const [k, src] of USAGE_KEYS) total[k] += Number(m[src]) || 0;
+    }
   }
-  const total = Object.fromEntries(USAGE_KEYS.map((k) => [k, 0]));
-  for (const u of seen.values()) for (const k of USAGE_KEYS) total[k] += Number(u[k]) || 0;
-  return { messages: seen.size, ...total };
+  return { messages: ids.size, ...total };
 }
 
 export const runCost = (events) => callCost(events.filter((e) => e.type === "result"));
@@ -91,7 +100,7 @@ export function forbiddenCommands(events) {
   for (const e of events) {
     if (e.type !== "assistant") continue;
     for (const b of e.message?.content || []) {
-      if (b.type !== "tool_use" || b.name !== "Bash") continue;
+      if (b.type !== "tool_use" || (b.name !== "Bash" && b.name !== "PowerShell")) continue;
       const cmd = String(b.input?.command || "");
       for (const [re, name] of FORBIDDEN) if (re.test(cmd)) hits.push({ rule: name, command: cmd.slice(0, 200) });
     }

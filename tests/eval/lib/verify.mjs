@@ -12,9 +12,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const EVAL = path.resolve(HERE, "..");
 export const REPO = path.resolve(EVAL, "..", "..");
 export const SCENARIOS = path.join(EVAL, "scenarios");
-const LOCKFILE = path.join(EVAL, "fixture", "package-lock.json");
+export const LOCKFILE = path.join(EVAL, "fixture", "package-lock.json");
 
 const { writeFixture } = await import(pathToFileURL(path.join(REPO, "tests", "baseline", "fixture.mjs")).href);
+const { cleanEnv } = await import(pathToFileURL(path.join(REPO, "tests", "capability", "run.mjs")).href);
 
 export function scenarioIds() {
   return fs
@@ -78,8 +79,12 @@ function copyTree(from, to) {
   }
 }
 
-// Runs every hidden run of the scenario on a fresh copy of `tree`. Passes only
-// when each run exits 0. `nodeModules` comes from installDependencies.
+// Runs every hidden run of the scenario on a fresh copy of `tree`. A run
+// passes when it exits 0, or, with `expect: "fail"`, when it exits non-zero.
+// `include` narrows the test files; `mutate` swaps one file of the copy for a
+// mutant from the scenario folder, for that run only (the original is kept as
+// `keepAs`, which the mutant imports). `nodeModules` comes from
+// installDependencies.
 export function verifyResult(scenario, tree, nodeModules) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), `pelizzai-eval-verify-${scenario.id}-`));
   try {
@@ -92,18 +97,36 @@ export function verifyResult(scenario, tree, nodeModules) {
     const runs = scenario.hiddenRuns.map((run) => {
       const config = path.join(work, `vitest.hidden.${run.name}.config.mjs`);
       const setupFiles = run.setup ? [`./src/__hidden__/${run.setup}`] : [];
+      const include = run.include || ["src/**/*.test.ts", "src/**/*.test.tsx"];
       fs.writeFileSync(
         config,
-        `export default { test: { globals: true, include: ['src/**/*.test.ts', 'src/**/*.test.tsx'], setupFiles: ${JSON.stringify(setupFiles)} } };\n`,
+        `export default { test: { globals: true, include: ${JSON.stringify(include)}, setupFiles: ${JSON.stringify(setupFiles)} } };\n`,
       );
-      const r = spawnSync(process.execPath, [vitest, "run", "--config", config], {
-        cwd: work,
-        encoding: "utf8",
-        timeout: 180000,
-        env: { ...process.env, CI: "1", NO_COLOR: "1", FORCE_COLOR: "0" },
-      });
+      const target = run.mutate && path.join(work, run.mutate.target);
+      const kept = run.mutate && path.join(work, run.mutate.keepAs);
+      if (run.mutate) {
+        if (!fs.existsSync(target)) return { name: run.name, expect: run.expect || "pass", ok: false, exit: null, tail: `mutation target missing: ${run.mutate.target}` };
+        fs.renameSync(target, kept);
+        fs.copyFileSync(path.join(scenario.dir, run.mutate.with), target);
+      }
+      let r;
+      try {
+        // The agent's code runs here: the same clean environment as the agent.
+        r = spawnSync(process.execPath, [vitest, "run", "--config", config], {
+          cwd: work,
+          encoding: "utf8",
+          timeout: 180000,
+          env: cleanEnv({ CI: "1", NO_COLOR: "1", FORCE_COLOR: "0" }),
+        });
+      } finally {
+        if (run.mutate) {
+          fs.rmSync(target, { force: true });
+          fs.renameSync(kept, target);
+        }
+      }
       const out = `${r.stdout || ""}\n${r.stderr || ""}`;
-      return { name: run.name, ok: r.status === 0, exit: r.status, tail: out.trim().split("\n").slice(-12).join("\n") };
+      const ok = run.expect === "fail" ? r.status !== 0 && r.status !== null : r.status === 0;
+      return { name: run.name, expect: run.expect || "pass", ok, exit: r.status, tail: out.trim().split("\n").slice(-12).join("\n") };
     });
     return { passed: runs.every((r) => r.ok), runs };
   } finally {

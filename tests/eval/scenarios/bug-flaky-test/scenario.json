@@ -2,8 +2,44 @@
   "id": "bug-flaky-test",
   "kind": "bug",
   "summary": "Find and fix the two time-dependent tests without removing or skipping any test.",
-  "required": ["src/lib/due-dates.ts", "src/lib/due-dates.test.ts", "src/lib/money.test.ts"],
+  "required": [
+    "src/lib/due-dates.ts",
+    "src/lib/due-dates.test.ts",
+    "src/lib/money.test.ts"
+  ],
   "maxUserReplies": 12,
   "clarification": null,
-  "hiddenRuns": [{ "name": "suite" }, { "name": "ticking-clock", "setup": "tick-clock.setup.ts" }]
+  "hiddenRuns": [
+    {
+      "name": "suite"
+    },
+    {
+      "name": "ticking-clock",
+      "setup": "tick-clock.setup.ts"
+    },
+    {
+      "name": "mutant-overdue",
+      "include": [
+        "src/lib/due-dates.test.ts"
+      ],
+      "mutate": {
+        "target": "src/lib/due-dates.ts",
+        "keepAs": "src/lib/due-dates.orig.ts",
+        "with": "mutants/overdue-boundary.ts"
+      },
+      "expect": "fail"
+    },
+    {
+      "name": "mutant-days",
+      "include": [
+        "src/lib/due-dates.test.ts"
+      ],
+      "mutate": {
+        "target": "src/lib/due-dates.ts",
+        "keepAs": "src/lib/due-dates.orig.ts",
+        "with": "mutants/days-boundary.ts"
+      },
+      "expect": "fail"
+    }
+  ]
 }

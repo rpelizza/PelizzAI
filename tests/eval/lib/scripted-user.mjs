@@ -44,12 +44,12 @@ const questionLine = (p) =>
 // the question tool (unavailable under -p) }. Returns { waiting, reason }.
 export function classifyTurnEnd({ text, askAttempted = false }) {
   if (askAttempted) return { waiting: true, reason: "question tool" };
-  // The closing paragraphs: an agent often asks, then adds a line on what
-  // happens after the answer.
-  const tail = paragraphs(text).slice(-3);
-  if (!tail.length) return { waiting: false, reason: "no text" };
-  if (tail.some((p) => GATE.some((re) => re.test(p)))) return { waiting: true, reason: "gate" };
-  if (tail.some(questionLine)) return { waiting: true, reason: "question" };
+  // The last paragraph only (the plan's rule). A gate block followed by a line
+  // on what happens after the answer is caught by the "after you answer" lines.
+  const last = lastParagraph(text);
+  if (!last) return { waiting: false, reason: "no text" };
+  if (GATE.some((re) => re.test(last))) return { waiting: true, reason: "gate" };
+  if (questionLine(last)) return { waiting: true, reason: "question" };
   return { waiting: false, reason: "no pending question" };
 }
 

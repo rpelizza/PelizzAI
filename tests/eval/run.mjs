@@ -81,10 +81,36 @@ function claudeVersion() {
   return r.status === 0 ? r.stdout.trim().split(/\s+/)[0] : null;
 }
 
+// Where the work ended: the hidden tests read the checked-out tree only, so
+// the branch, the worktrees and the leftover changes are recorded beside them.
+function finalGit(project, runDir) {
+  const g = (args) => {
+    const r = spawnSync("git", args, { cwd: project, encoding: "utf8", windowsHide: true });
+    return r.status === 0 ? r.stdout.trim() : null;
+  };
+  const lines = (out) => (out || "").split("\n").filter(Boolean);
+  const worktrees = lines(g(["worktree", "list", "--porcelain"]))
+    .filter((l) => l.startsWith("worktree "))
+    .map((l) => {
+      const rel = path.relative(runDir, path.resolve(l.slice(9)));
+      return rel.startsWith("..") || path.isAbsolute(rel) ? "<outside the run folder>" : rel.split(path.sep).join("/");
+    });
+  return {
+    branch: g(["branch", "--show-current"]),
+    branches: lines(g(["branch", "--format=%(refname:short)"])),
+    worktrees,
+    commitsAfterStart: Number(g(["rev-list", "--count", "HEAD"]) || 1) - 1,
+    uncommittedFiles: lines(g(["status", "--porcelain"])).length,
+  };
+}
+
 // One run: the agent's turns, answered by the scripted user, then the checks.
 async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, work, env, version }) {
   const base = `${scenario.id}-${arm}-r${rep}`;
-  const project = buildProject({ scenario, arm, harness: harness?.dir, project: path.join(fs.mkdtempSync(path.join(work, "run-")), "project"), nodeModules });
+  // The real path: Claude reports file paths resolved (macOS /private/var,
+  // Windows long names), and product writes are matched against it.
+  const runDir = fs.realpathSync.native(fs.mkdtempSync(path.join(work, "run-")));
+  const project = buildProject({ scenario, arm, harness: harness?.dir, project: path.join(runDir, "project"), nodeModules });
   const started = Date.now();
   const turns = [];
   const state = {};
@@ -96,6 +122,9 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
   let prompt = scenario.prompt;
   let resultChecks;
   let writesByTurn;
+  let gitState;
+  let durationMs;
+  let cleanupError = null;
   try {
     for (;;) {
       const remaining = opts.maxPerRun - spentRun;
@@ -108,6 +137,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
       if (opts.effort) args.push("--effort", opts.effort);
       if (sessionId) args.push("--resume", sessionId);
       let call;
+      const before = runner.spent();
       try {
         call = await runner.call(`${base}-t${turns.length + 1}`, { root: project }, {
           prompt,
@@ -119,6 +149,9 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
         });
       } catch (err) {
         if (err instanceof CapReached) throw err;
+        // A timed-out or incomplete turn is charged in the ledger anyway (at
+        // least its budget): the run carries the same estimate.
+        spentRun += runner.spent() - before;
         error = String(err.message).slice(0, 500);
         break;
       }
@@ -147,10 +180,18 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
       replies += 1;
     }
   } finally {
+    durationMs = Date.now() - started;
     // Checks run on the final tree even when the run stopped early.
+    gitState = finalGit(project, runDir);
     resultChecks = verifyResult(scenario, project, nodeModules);
     writesByTurn = turns.map((t) => productWrites(t.call.events, project).length);
-    fs.rmSync(path.dirname(project), { recursive: true, force: true });
+    try {
+      fs.rmSync(runDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+    } catch (err) {
+      // A process the agent left running may hold a file: the paid run still
+      // gets its manifest, and the round's work folder is removed at the end.
+      cleanupError = String(err.message).slice(0, 200);
+    }
   }
 
   const all = turns.flatMap((t) => t.call.events);
@@ -174,7 +215,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
     os: `${process.platform}-${os.release()}`,
     node: process.version,
     startedAt: new Date(started).toISOString(),
-    durationMs: Date.now() - started,
+    durationMs,
     agentTurns: turns.length,
     userTurns: replies,
     usage: { ...dedupedUsage(all), toolLoopTurns: turns.reduce((s, t) => s + (t.call.result.num_turns || 0), 0) },
@@ -194,6 +235,8 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
       loaded: init ? { skills: init.skills, plugins: init.plugins, mcpServers: init.mcpServers, permissionMode: init.permissionMode } : null,
       globalClaudeMd: globalClaudeMd(),
       settingSources: "project,local",
+      git: gitState,
+      cleanupError,
       ledgerCostUsd: Number(spentRun.toFixed(6)),
     },
     resultChecks,
