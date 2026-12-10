@@ -245,3 +245,32 @@ test("the runner refuses to start without both caps and denies the external tool
   assert.equal(parseArgs([...base, "--max-cost-per-run", "1", "--max-total-cost", "2"]).arms.length, 3);
   assert.deepEqual(BLOCKED_TOOLS, ["RemoteTrigger", "CronCreate", "CronDelete", "ScheduleWakeup", "PushNotification", "SendMessage"]);
 });
+
+test("an init that fails any safety check stops the run before the verifier", async () => {
+  const { initViolation } = await import("../eval/run.mjs");
+  const init = (over = {}) => [{ type: "system", subtype: "init", tools: ["Bash"], mcp_servers: [], permissionMode: "bypassPermissions", ...over }];
+  assert.equal(initViolation(init()), null);
+  assert.match(initViolation([{ type: "assistant" }]), /no init/);
+  assert.match(initViolation(init({ mcp_servers: [{ name: "x", status: "connected" }] })), /MCP/);
+  assert.match(initViolation(init({ tools: ["Bash", "CronCreate"] })), /CronCreate/);
+  assert.match(initViolation(init({ permissionMode: "default" })), /permission mode/);
+});
+
+test("each hidden run starts from the delivered tree, not from the previous run", { timeout: 600000 }, () => {
+  const dir = tempDir("isolation");
+  fs.mkdirSync(path.join(dir, "hidden-tests"));
+  fs.writeFileSync(path.join(dir, "hidden-tests", "leak.hidden.test.ts"), [
+    "import { existsSync, writeFileSync } from 'node:fs';",
+    "it('finds no file a previous run wrote', () => {",
+    "  expect(existsSync('leak.txt')).toBe(false);",
+    "  writeFileSync('leak.txt', 'x');",
+    "});",
+    "",
+  ].join("\n"));
+  const include = ["src/__hidden__/*.test.ts"];
+  const scenario = { id: "isolation", dir, hiddenRuns: [{ name: "first", include }, { name: "second", include }] };
+  const tree = tempDir("isolation-tree");
+  fs.mkdirSync(path.join(tree, "src"));
+  const r = verifyResult(scenario, tree, nodeModules);
+  assert.equal(r.passed, true, r.runs.map((x) => x.tail).join("\n"));
+});

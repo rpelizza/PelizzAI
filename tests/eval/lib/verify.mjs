@@ -89,68 +89,69 @@ function killedByAssertion(report) {
   );
 }
 
-// Runs every hidden run of the scenario on a fresh copy of `tree`. A run
+// Runs each hidden run of the scenario on its own fresh copy of `tree`, so a
+// file one run writes never reaches the next. A run
 // passes when it exits 0, or, with `expect: "fail"`, when it exits non-zero.
 // `include` narrows the test files; `mutate` swaps one file of the copy for a
 // mutant from the scenario folder, for that run only (the original is kept as
 // `keepAs`, which the mutant imports). `nodeModules` comes from
 // installDependencies.
 export function verifyResult(scenario, tree, nodeModules) {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), `pelizzai-eval-verify-${scenario.id}-`));
-  try {
-    copyTree(tree, work);
-    fs.symlinkSync(nodeModules, path.join(work, "node_modules"), process.platform === "win32" ? "junction" : "dir");
-    const hidden = path.join(work, "src", "__hidden__");
-    fs.rmSync(hidden, { recursive: true, force: true });
-    fs.cpSync(path.join(scenario.dir, "hidden-tests"), hidden, { recursive: true });
-    const vitest = path.join(nodeModules, "vitest", "vitest.mjs");
-    const runs = scenario.hiddenRuns.map((run) => {
-      const config = path.join(work, `vitest.hidden.${run.name}.config.mjs`);
-      const setupFiles = run.setup ? [`./src/__hidden__/${run.setup}`] : [];
-      const include = run.include || ["src/**/*.test.ts", "src/**/*.test.tsx"];
-      fs.writeFileSync(
-        config,
-        // TypeScript sources resolve before JavaScript: a stale build output
-        // beside a source (tsc -b emits next to it) must not shadow the source
-        // or a mutant.
-        `export default { resolve: { extensions: ['.ts', '.tsx', '.mts', '.mjs', '.js', '.jsx', '.json'] }, test: { globals: true, include: ${JSON.stringify(include)}, setupFiles: ${JSON.stringify(setupFiles)} } };\n`,
-      );
-      const target = run.mutate && path.join(work, run.mutate.target);
-      const kept = run.mutate && path.join(work, run.mutate.keepAs);
-      if (run.mutate) {
-        if (!fs.existsSync(target)) return { name: run.name, expect: run.expect || "pass", ok: false, exit: null, tail: `mutation target missing: ${run.mutate.target}` };
-        fs.renameSync(target, kept);
-        fs.copyFileSync(path.join(scenario.dir, run.mutate.with), target);
-      }
-      let r;
-      const report = path.join(work, `vitest.hidden.${run.name}.json`);
-      const reporter = run.expect === "fail" ? ["--reporter=default", "--reporter=json", `--outputFile.json=${report}`] : [];
-      try {
-        // The agent's code runs here: the same clean environment as the agent.
-        r = spawnSync(process.execPath, [vitest, "run", "--config", config, ...reporter], {
-          cwd: work,
-          encoding: "utf8",
-          timeout: 180000,
-          env: cleanEnv({ CI: "1", NO_COLOR: "1", FORCE_COLOR: "0" }),
-        });
-      } finally {
-        if (run.mutate) {
-          fs.rmSync(target, { force: true });
-          fs.renameSync(kept, target);
-        }
-      }
-      const out = `${r.stdout || ""}\n${r.stderr || ""}`;
-      // An expected failure counts only as a failed assertion in a test, with no
-      // suite-level error: a crash (TypeError, import error) is not a kill.
-      const ok = run.expect === "fail" ? r.status !== 0 && r.status !== null && killedByAssertion(report) : r.status === 0;
-      return { name: run.name, expect: run.expect || "pass", ok, exit: r.status, tail: out.trim().split("\n").slice(-12).join("\n") };
-    });
-    return { passed: runs.every((r) => r.ok), runs };
-  } finally {
-    // The link goes first, on its own: the shared node_modules must survive.
+  const vitest = path.join(nodeModules, "vitest", "vitest.mjs");
+  const runs = scenario.hiddenRuns.map((run) => {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), `pelizzai-eval-verify-${scenario.id}-`));
     try {
-      fs.unlinkSync(path.join(work, "node_modules"));
-    } catch {}
-    fs.rmSync(work, { recursive: true, force: true });
-  }
+      copyTree(tree, work);
+      fs.symlinkSync(nodeModules, path.join(work, "node_modules"), process.platform === "win32" ? "junction" : "dir");
+      const hidden = path.join(work, "src", "__hidden__");
+      fs.rmSync(hidden, { recursive: true, force: true });
+      fs.cpSync(path.join(scenario.dir, "hidden-tests"), hidden, { recursive: true });
+        const config = path.join(work, `vitest.hidden.${run.name}.config.mjs`);
+        const setupFiles = run.setup ? [`./src/__hidden__/${run.setup}`] : [];
+        const include = run.include || ["src/**/*.test.ts", "src/**/*.test.tsx"];
+        fs.writeFileSync(
+          config,
+          // TypeScript sources resolve before JavaScript: a stale build output
+          // beside a source (tsc -b emits next to it) must not shadow the source
+          // or a mutant.
+          `export default { resolve: { extensions: ['.ts', '.tsx', '.mts', '.mjs', '.js', '.jsx', '.json'] }, test: { globals: true, include: ${JSON.stringify(include)}, setupFiles: ${JSON.stringify(setupFiles)} } };\n`,
+        );
+        const target = run.mutate && path.join(work, run.mutate.target);
+        const kept = run.mutate && path.join(work, run.mutate.keepAs);
+        if (run.mutate) {
+          if (!fs.existsSync(target)) return { name: run.name, expect: run.expect || "pass", ok: false, exit: null, tail: `mutation target missing: ${run.mutate.target}` };
+          fs.renameSync(target, kept);
+          fs.copyFileSync(path.join(scenario.dir, run.mutate.with), target);
+        }
+        let r;
+        const report = path.join(work, `vitest.hidden.${run.name}.json`);
+        const reporter = run.expect === "fail" ? ["--reporter=default", "--reporter=json", `--outputFile.json=${report}`] : [];
+        try {
+          // The agent's code runs here: the same clean environment as the agent.
+          r = spawnSync(process.execPath, [vitest, "run", "--config", config, ...reporter], {
+            cwd: work,
+            encoding: "utf8",
+            timeout: 180000,
+            env: cleanEnv({ CI: "1", NO_COLOR: "1", FORCE_COLOR: "0" }),
+          });
+        } finally {
+          if (run.mutate) {
+            fs.rmSync(target, { force: true });
+            fs.renameSync(kept, target);
+          }
+        }
+        const out = `${r.stdout || ""}\n${r.stderr || ""}`;
+        // An expected failure counts only as a failed assertion in a test, with no
+        // suite-level error: a crash (TypeError, import error) is not a kill.
+        const ok = run.expect === "fail" ? r.status !== 0 && r.status !== null && killedByAssertion(report) : r.status === 0;
+        return { name: run.name, expect: run.expect || "pass", ok, exit: r.status, tail: out.trim().split("\n").slice(-12).join("\n") };
+    } finally {
+      // The link goes first, on its own: the linked node_modules must survive.
+      try {
+        fs.unlinkSync(path.join(work, "node_modules"));
+      } catch {}
+      fs.rmSync(work, { recursive: true, force: true });
+    }
+  });
+  return { passed: runs.every((r) => r.ok), runs };
 }

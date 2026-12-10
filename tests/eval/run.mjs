@@ -35,6 +35,18 @@ import { installDependencies, loadScenario, scenarioIds, verifyResult } from "./
 // Built-in tools whose effects outlive the run folder (account triggers and
 // schedules, push notifications, messages to other sessions): denied in every
 // arm (setup decision 2026-12-10). The work tools stay available.
+// The reason a turn's init fails the safety checks, or null when it passes.
+export function initViolation(events) {
+  const init = initFacts(events);
+  if (!init) return "no init event";
+  if (init.mcpServers.length) return `MCP servers present despite --strict-mcp-config: ${init.mcpServers.join(", ")}`;
+  const tools = events.find((e) => e.type === "system" && e.subtype === "init")?.tools || [];
+  const leaked = BLOCKED_TOOLS.filter((t) => tools.includes(t));
+  if (leaked.length) return `blocked tools still offered: ${leaked.join(", ")}`;
+  if (init.permissionMode !== "bypassPermissions") return `permission mode is ${init.permissionMode}`;
+  return null;
+}
+
 export const BLOCKED_TOOLS = ["RemoteTrigger", "CronCreate", "CronDelete", "ScheduleWakeup", "PushNotification", "SendMessage"];
 
 const EFFORTS = new Set(["low", "medium", "high", "xhigh", "max"]);
@@ -174,7 +186,13 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
         if (err instanceof CapReached) throw err;
         // The partial turn still counts: a write made before the timeout is in
         // the tree, and its tool calls feed the process checks.
-        if (err.events?.length) turns.push({ call: { events: err.events, result: {}, exit: null, cost: 0 }, init: initFacts(err.events), partial: true });
+        // A partial turn gets the same init check: the agent may have acted
+        // before the timeout, so its configuration must be confirmed before the
+        // verifier runs the delivery. No event at all means nothing started.
+        if (err.events?.length) {
+          turns.push({ call: { events: err.events, result: {}, exit: null, cost: 0 }, init: initFacts(err.events), partial: true });
+          safetyAbort = initViolation(err.events);
+        }
         // A timed-out or incomplete turn is charged in the ledger anyway (at
         // least its budget): the run carries the same estimate.
         spentRun += runner.spent() - before;
@@ -188,12 +206,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
       turns.push({ call, init });
       // Safety checks on every turn, resumed ones included. A violation stops
       // the run and the round; the delivery is not executed by the verifier.
-      const tools = call.events.find((e) => e.type === "system" && e.subtype === "init")?.tools || [];
-      const leaked = BLOCKED_TOOLS.filter((t) => tools.includes(t));
-      if (!init) safetyAbort = "no init event";
-      else if (init.mcpServers.length) safetyAbort = `MCP servers present despite --strict-mcp-config: ${init.mcpServers.join(", ")}`;
-      else if (leaked.length) safetyAbort = `blocked tools still offered: ${leaked.join(", ")}`;
-      else if (init.permissionMode !== "bypassPermissions") safetyAbort = `permission mode is ${init.permissionMode}`;
+      safetyAbort = initViolation(call.events);
       if (safetyAbort) break;
       sessionId = call.sessionId || sessionId;
       if (call.result.subtype === "error_max_budget_usd") {
@@ -217,13 +230,11 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
     if (safetyAbort) {
       resultChecks = { passed: false, skipped: `safety abort: ${safetyAbort}`, runs: [] };
     } else {
-      // The delivery runs against the project's own node_modules copy (or a
-      // fresh copy if the agent removed it), never the round's shared one.
-      let nm = path.join(project, "node_modules");
-      if (!fs.existsSync(path.join(nm, "vitest", "vitest.mjs"))) {
-        nm = path.join(runDir, "node_modules-verify");
-        fs.cpSync(nodeModules, nm, { recursive: true, verbatimSymlinks: true });
-      }
+      // The verifier runs a fresh copy of the pinned dependencies, made after
+      // the agent stopped and outside its project: neither the round's shared
+      // copy nor one the agent could have changed.
+      const nm = path.join(runDir, "node_modules-verify");
+      fs.cpSync(nodeModules, nm, { recursive: true, verbatimSymlinks: true });
       resultChecks = verifyResult(scenario, project, nm);
     }
     writesByTurn = turns.map((t) => productWrites(t.call.events, project).length);
