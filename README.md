@@ -202,6 +202,274 @@ Historical Claude trigger evidence: in an earlier A/B, the same harness and the 
 fixture scored **4/7 without hooks and 7/7 with them**. The injected phrases are identical to what
 the entrypoint already says — the mechanism is the channel, not the content.
 
+### `pelizzai doctor`: is this project's harness sound?
+
+```bash
+node scripts/pelizzai.mjs doctor                 # human-readable report for the current Git root
+node scripts/pelizzai.mjs doctor --json          # same report, machine-readable
+node scripts/pelizzai.mjs doctor --project <root>
+```
+
+Read-only. It reports the mode (`source` when `scripts/pelizzai-source-repo.txt` exists,
+`consumer` otherwise), the Node, Git and Claude Code versions, and, for each of the four hooks,
+whether the `.mjs` and `.ps1` files exist and match the installation receipt
+(`scripts/pelizzai-installation.json` in a consumer; the one the sync writes to
+`dist/scripts/pelizzai-installation.json` in the source repo, where a mismatch means `dist/` is
+stale and the fix is to run the sync). Whether a hook is registered comes from
+`.claude/settings.json`, and the result of `node scripts/install-hooks.mjs --check` is reported
+as the registration check. That check looks only at the settings; the doctor is what notices a
+registered hook whose file was deleted or edited.
+
+A problem (exit 1, each with a one-line fix) is a registered hook whose file is missing, a hook
+file that differs from the receipt, a missing or unreadable receipt, a failing installer check, or
+a `pelizzai/config.yml` that is not valid YAML (it does not parse, repeats a key, or the root is
+not a mapping). An empty file, or one with only comments, is an empty mapping; an explicit null
+(`null` or `~`) is not. A `risk` section with an unknown key or a wrong type is not this check:
+`pelizzai risk` exits 2 and names the key. A hook that is not registered is optional, never a problem, and
+neither is `claude` missing from the PATH. Exit 2 means wrong usage or an unusable environment
+(Node below 18, Git missing or below 2.31, the first with `rev-parse --path-format`). A hook file, or `.claude/settings.json`, that leaves the project root
+through a link is reported and never read (the installer check is not run on such settings), and a
+hook path that cannot be read, such as a directory, is a problem rather than a crash. A registered
+`.ps1` hook (written by hand; the installer registers `.mjs`) whose file is missing counts like a
+missing `.mjs`.
+
+### `pelizzai risk`: how risky is this change?
+
+```bash
+node scripts/pelizzai.mjs risk                          # the working tree against HEAD, untracked files included
+node scripts/pelizzai.mjs risk --diff main..HEAD        # a committed range, as git diff takes it
+node scripts/pelizzai.mjs risk --files src/a.ts src/b.ts   # these files, relative to the project root
+node scripts/pelizzai.mjs risk --signal nontrivial-rollback   # a signal only the caller can know (repeatable)
+node scripts/pelizzai.mjs risk --json --project <root>
+```
+
+Read-only. It answers N0, N1 or N2 from what can be seen in the change, never from what it means.
+The rule: **any signal is N2**; no signal and at most 1 file and 50 changed lines is **N0**;
+anything else is **N1**. An N0 always comes back with `callerMustConfirm: ["declared verification",
+"trivial rollback"]`: the script cannot see either, so the caller confirms both before treating
+the change as N0 (that is the only thing it leaves to the caller, and only for N0). The JSON is
+`{ level, signals: [{ id, source, evidence }], counts: { files, lines }, thresholds: { maxFiles,
+maxLines }, callerMustConfirm }`; `source` is `path` (a built-in word or glob matched), `config`
+(only a rule of the project's `config.yml` matched), `manifest` (read from a manifest or from the
+repository), or `declared` (by `--signal`). There is one entry per signal, and `evidence` is the
+paths behind it. Exit 0 whenever it could classify (the level is the answer, not the exit code);
+exit 2 for wrong usage, a range Git rejects, a directory with no Git repository (except for
+`--files`), or an invalid `pelizzai/config.yml`. The result decides nothing by itself: no skill
+or hook consumes it yet, and a downgrade is the user's decision, recorded in the task.
+
+**What counts.** *Files* are the changed paths and *lines* are added plus deleted, from `git diff
+--numstat` against `HEAD` (staged and unstaged together; a repository with no commit is compared
+with the empty tree). A file that Git does not track counts its own lines (a last line without a
+newline counts; the count streams, so a file of any size is counted, and a regular file that cannot
+be read can never make an N0); a binary file counts as a file with no lines. Renames are not followed (a rename
+is a delete plus an add). With `--files`, a tracked file counts its diff against `HEAD`, an
+untracked one its own lines, and a path that does not exist or is unchanged counts as a file with
+no lines; paths are relative to the project root, a `..` that leaves it (or a directory) is exit 2,
+and a name is a literal name, never a Git pathspec (on a case-insensitive filesystem a mis-cased
+name is resolved to the name on disk). With `--diff <range>`, only the committed range is read:
+the working tree and untracked files are not part of it, and the range must contain `..` or `...`
+(`main..HEAD`); a single revision such as `HEAD` is exit 2, because Git would compare it with the
+working tree. `--project` may be a
+subfolder of a repository; paths are then relative to it. The range is one argument handed to Git,
+never to a shell, and one that looks like an option is refused.
+
+**Signals.** A signal fires two ways, both case-insensitive. A *keyword* fires when a **word** of the
+path equals it; the path is split at `/`, `.`, `-`, `_`, any other non-alphanumeric character and
+the camelCase boundary (`JWTToken` is `jwt`, `token`). Digits stay in their word (`k8s`), and a
+word is also compared with its trailing digits removed, so `oauth2` fires `auth`. A few *phrases*
+fire as two adjacent words of one path segment: `sign` + `in`, `sign` + `up`, `log` + `in`, `log` +
+`out` fire `auth` (`SignInForm.tsx`, `sign-in.tsx`, `log-in.ts`; `blog-index.ts` and
+`sign/in-memory.ts` do not). So `auth-service.ts` and `AuthGuard.tsx` fire `auth` and `author.ts`
+does not; `rolex.ts` does not fire `authz`, and `blockchain.md` does not fire `concurrency`.
+Lockfiles (`package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`,
+`Cargo.lock`, `poetry.lock`, `Gemfile.lock`, `composer.lock`, `go.sum`, `uv.lock`, `flake.lock`, matched by file
+name in any folder) are never read for keywords, so the word `lock` in their name fires nothing;
+they still count for size, and the manifest beside them is still read for `new-integration`.
+A *path* fires when a glob
+matches (`**/` is zero or more folders, so `**/*.sql` also matches a root-level `x.sql`; `/**` is
+everything below; `*` and `?` stay inside a folder; a pattern is anchored at the project root).
+
+| Signal | Built-in keywords | Built-in paths |
+|---|---|---|
+| `auth` | auth, authn, authentication, login, logout, signin, signup, session(s), password(s), oauth, jwt, sso, mfa | |
+| `authz` | authz, authorization, permission(s), policy, policies, role(s), guard(s), acl, rbac | |
+| `money` | payment(s), billing, invoice(s), checkout, refund(s), pricing, subscription(s) | |
+| `personal-data` | pii, lgpd, gdpr, consent, cpf, ssn | |
+| `data-migration` | migration(s) | `**/*.sql`, `**/schema.prisma` |
+| `public-contract` | openapi, swagger | `**/*.proto`, `**/*.graphql` |
+| `concurrency` | queue(s), worker(s), lock(s), mutex, scheduler, cron | |
+| `infrastructure` | terraform, k8s, kubernetes, helm | `**/Dockerfile*`, `**/docker-compose*`, `**/*.tf`, `.github/workflows/**` |
+| `cryptography` | crypto, cryptography, encryption, cipher, kms, hmac | |
+| `new-integration` | | a diff that **adds** a dependency to `package.json`, `requirements*.txt`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pom.xml` or `*.csproj` (source `manifest`) |
+| `greenfield` | | a repository with no commit (source `manifest`, evidence `(no commit)`), or `--signal greenfield` |
+| `nontrivial-rollback` | | only `--signal nontrivial-rollback`, or a path in `config.yml` |
+
+`new-integration` compares the manifest before and after the change by the *names* it lists: a new
+name is a new dependency, a version bump, a moved or removed dependency, a script, a comment or an
+indirect Go requirement is not, and a manifest that was created from nothing adds all of its
+dependencies. A manifest that no longer parses is not assumed harmless: it fires. An untracked
+manifest that exists but is too large to read (over 16 MiB) fires too; a tracked one is compared
+through the diff, which has no size cap. For
+`pyproject.toml` and `Cargo.toml` the reading is line-based over the dependency tables and arrays
+(no TOML parser), so an unusual layout can be missed; declare it with `--signal new-integration`.
+
+**Configuration.** `pelizzai/config.yml` is optional; only its `risk` section is read here, and a
+commented model sits at `.claude/skills/pelizzai-onboard/templates/config.yml`:
+
+```yaml
+risk:
+  n0: { maxFiles: 1, maxLines: 50 }   # what an N0 may be at most
+  signals:
+    money:
+      paths: ["apps/billing/**"]      # added to the built-ins
+      keywords: [ledger]              # one word each, added to the built-ins
+      defaults: true                  # false turns this signal's built-ins off
+  ignore: []                          # paths that count neither for signals nor for size; a bare folder (docs) is docs/**
+```
+
+Any signal id works (a project can declare its own, such as `compliance`). A missing field keeps its
+default. A mistyped key, a wrong type, a keyword that is not one lowercase word (a camelCase keyword
+such as `SignIn` is two words and could never match), or a backslash in a glob is
+an error (exit 2) naming the key; a YAML file that does not parse is the same.
+
+**The consequence to know.** The built-ins look at words, not at meaning. In a project whose
+domain *is* one of the signals (a billing system, say) almost every path contains the word, so
+almost everything is N2. The project adjusts it in `config.yml`: turn the signal's built-ins off
+(`defaults: false`) and list what really is that risk, or `ignore` the folders that are not
+(`defaults: false` also turns off the manifest reading of `new-integration` and the
+no-commit check of `greenfield`).
+
+### `pelizzai task`: the local record of a task
+
+```bash
+node scripts/pelizzai.mjs task init --slug <s> [--branch <b>]          # create the record (branch defaults to the current one)
+node scripts/pelizzai.mjs task show [--slug <s>] [--json]              # without --slug: the task of the current branch
+node scripts/pelizzai.mjs task list                                    # the records of this repository
+node scripts/pelizzai.mjs task set-level --level N0|N1|N2 [--signals a,b] [--downgrade-from N2 --justification "<line>"]
+node scripts/pelizzai.mjs task add-approval --what <spec|plan|...> --hash <sha256> --source <text>
+node scripts/pelizzai.mjs task bump-round --task <id>                  # one more review round of that task
+node scripts/pelizzai.mjs task set-seal --head <sha> --tree <hash>
+```
+
+It keeps one JSON file per task at `<git common dir>/pelizzai/tasks/<slug>.json`: inside `.git`,
+shared by every worktree of the repository, outside the working tree. It never shows in
+`git status`, never reaches a commit, and survives a branch switch or the removal of a worktree.
+Nothing is created in the project folder. A link that makes the task directory leave the Git
+directory is a problem (exit 1) and is not used, so the record cannot land in the working tree.
+A link whose target is missing is the same problem: it is not treated as an empty directory.
+A record that is itself a link, or not a regular file, is a problem (exit 1) and is not read,
+even when the target is missing.
+The record is the memory the harness can ask later
+instead of trusting a conversation; for now it only stores and reads: no skill or hook consumes it
+yet, it does not replace `state.md`, and it computes neither the seal nor an approval (the caller
+passes the hashes).
+
+The format (`schema: 1`), dates in ISO 8601 UTC:
+
+```json
+{ "schema": 1, "slug": "...", "branch": "...", "createdAt": "...", "updatedAt": "...",
+  "level": { "value": null, "signals": [], "downgrade": null },
+  "approvals": [ { "what": "spec", "hash": "<sha256>", "at": "...", "source": "..." } ],
+  "reviewRounds": { "<id>": 2 },
+  "seal": { "head": "<sha>", "tree": "<hash>", "at": "..." } }
+```
+
+`level.value` starts `null`. **Lowering the level is a decision, never a default**: a `set-level`
+to a level below the current one is refused (exit 2) unless it carries `--downgrade-from` (it must
+equal the current level) and a one-line `--justification`; the record then keeps
+`downgrade: { from, justification, at }`. The trail is kept until the level is back to `downgrade.from`
+or higher: N2 to N0 to N1 still says `from: N2`, and N2 to N1 to N0 says `from: N2` with the
+justification and date of the last lowering (`--downgrade-from` is always the current level).
+`--downgrade-from` and `--justification` on anything that is not a lowering are refused.
+`--signals` replaces the list when given (`--signals none` empties it) and leaves it alone
+otherwise. Approvals are appended, never replaced (`--hash` is 64 hex characters, kept in lower
+case; `--what` is `[a-z][a-z0-9-]*`; `--source` is one line, as is `--justification`: no control
+character and no line break of any kind). `--task` is any id of the
+plan's tasks (letters, digits, `.`, `_`, `-`). `--head` and `--tree` are full 40 or 64 hex
+characters; a new seal replaces the old one. A value that starts with a dash is given as
+`--option=value` (`--justification=-ok`); the other commands take only the two-word form.
+
+The slug is lower-case letters, digits and dashes (not empty, not starting with `-`, at most 100
+characters, and not a Windows device name such as `con`). Every command but `init` and `list` acts
+on `--slug`, or, without it, on the one task whose `branch` is the current branch (a detached HEAD
+or two tasks on one branch must name the slug). `init` on an existing slug is refused, never
+overwritten. Where the filesystem supports hard links, two `init`s of one slug at once cannot both
+win: the name is created with a hard link, which fails if it exists. A filesystem without hard
+links falls back to a check and a rename, and a very close race there can let both succeed. `--json` prints the record (`list` prints `{ tasks: [{ slug, branch, level,
+updatedAt }] }`, plus `problems` when a file cannot be read).
+
+Exit codes: 0 done; **1** for a problem found: `show` of a task that does not exist, or a record
+that is not valid JSON or not of this schema (the message names the file, and it is never
+overwritten); **2** for wrong usage (a refused input, an option the subcommand does not take, a
+mutation of a task that does not exist) and for a directory that is not inside a Git repository. A
+write is atomic (a temporary file in the same folder, then a rename), so a reader never sees half a
+record; two commands changing the same record at the same instant are not serialized: the last one
+wins, and the file is whole. A record that exists but cannot be read (a permission, a folder in
+its place) is the same exit 1, reported as unreadable rather than as invalid JSON.
+
+### `pelizzai usage`: what do the transcripts add up to?
+
+```bash
+node scripts/pelizzai.mjs usage --transcripts <dir> --project <root>
+node scripts/pelizzai.mjs usage --transcripts <dir> --since 2026-12-01 --until 2026-12-04
+node scripts/pelizzai.mjs usage --transcripts <dir> --group ui='src/**' --group api='server/**' --json
+```
+
+Read-only, and it never goes looking for transcripts: without `--transcripts` it exits 2. The
+directory is the one project folder you point at (a session is a `.jsonl` file in that folder; a
+subagent is an `agent-*.jsonl` under `<session>/subagents/`, including `workflows/<id>/`). A link
+that leaves that folder is reported and not read. Nothing is written.
+
+The report is counts. Message text, prompts and tool contents are not printed and are not stored.
+JSON shape:
+
+```json
+{ "sessions": 0, "subagents": 0, "delegationCalls": 0, "invalidLines": 0,
+  "productEdits": { "main": 0, "subagents": 0 },
+  "groups": { "<name>": { "subagentsWithEdit": 0, "skillInvokedBefore": 0,
+    "skillFileReadBefore": 0, "delegationCitesSkill": 0, "anyOfThree": 0 } },
+  "problems": [] }
+```
+
+`problems` is empty, or `{ code, path }` for a file that could not be read (`unreadable`) or a
+link that leaves the folder (`leaves-transcripts`). A problem is exit 1. The report is still
+printed. Exit 0 is a report with no problem. Exit 2 is wrong usage: the transcripts path is
+missing or not a directory, a date is not `YYYY-MM-DD`, `--since` is after `--until`, or
+`--group` is not `<name>=<glob>` (the name is letters, digits, `_` and `-`; the glob uses `/`,
+the same matcher as `pelizzai risk`).
+
+**What is counted.** A session or a subagent counts when at least one of its events remains. An
+event with a `timestamp` is kept by `--since` and `--until` when that instant's UTC calendar day
+is inside the window, both ends included. With either flag set, an event with no usable
+timestamp is left out. With neither flag, every event is kept. One assistant message is often
+stored as several events that share `message.id` (one per content block) or stored again on a
+replay: the tool uses of one message count once, by tool id. An event whose `uuid` was already
+seen, in this file or an earlier one (main files first, ordered by their first timestamp, then
+that session's subagents), is left out of the volume sums and is still used for that file's own
+before-edit measures. A line that is not JSON, or a JSON value that is not an object, increments
+`invalidLines` and is skipped. A `.meta.json` that
+is missing, unreadable or has no `toolUseId` leaves the subagent unlinked; it is not an invalid
+line.
+
+**Product edits** are `Edit`, `Write`, `MultiEdit` and `NotebookEdit` (`file_path`, or
+`notebook_path` for `NotebookEdit`) whose path resolves inside `--project` and is not under
+`pelizzai/` or `.claude/`. A path that resolves outside the project is not a product edit.
+`productEdits.main` is the main session files; `productEdits.subagents` is the subagent files.
+`delegationCalls` is `Agent` tool uses, in either place.
+
+**Groups** apply only to subagents. A subagent is in a group when it has a product edit matching
+that glob. The four counts are how many such subagents, before that first matching edit, had (a)
+a domain skill invoked with the `Skill` tool inside the subagent, (b) a read of that skill's
+`SKILL.md` inside the subagent (`Read`, or a `Bash` command that names the file), (c) the linked
+delegation's prompt naming a domain skill, or (d) any of the three. The link is the `toolUseId`
+in the subagent's `.meta.json`, matched to the `Agent` tool id. A skill invocation recorded as
+`plugin:name` matches the folder `name`. A name matches as a whole token, so `widget` does not
+match `widget-kit`.
+
+A **domain skill** is a directory in `<project>/.claude/skills/` whose name does not start with
+`pelizzai-` or with `.`. The list is read from that directory when the command runs. A
+`pelizzai-` skill does not count.
+
 ---
 
 ## The lifecycle of a task
@@ -867,6 +1135,8 @@ PelizzAI/
 │   ├── sync-harness.ps1|.sh      wrappers
 │   ├── install-hooks.mjs         merge/check/remove for Claude Code and Codex
 │   ├── project-memory.mjs        project evidence retrieval and optional derived index
+│   ├── pelizzai.mjs              command line entry (`doctor`, `risk`, `task`); one file per command in pelizzai/
+│   ├── pelizzai/                 shared helpers (lib.mjs, glob.mjs) and the commands (doctor.mjs, risk.mjs, task.mjs)
 │   ├── vendor/                  pinned YAML parser, license and provenance
 │   ├── test-harness-contracts.ps1  executed fixtures and structural checks (no prose regexes)
 │   ├── validate-skills.mjs       platform-spec validation of the skills (hard errors, no size rules)
@@ -1017,6 +1287,9 @@ node scripts/sync-harness.mjs --check            # validates the sync
 pwsh scripts/test-harness-contracts.ps1          # executed fixtures + structural checks
 node scripts/validate-skills.mjs                 # platform spec (hard errors)
 node --test tests/reliability/*.test.mjs           # executable regression fixtures
+node scripts/pelizzai.mjs doctor                 # hook files and registration of this checkout
+node scripts/pelizzai.mjs risk                   # N0/N1/N2 of the working tree
+node scripts/pelizzai.mjs task list              # the local task records of this repository
 node tests/mutation/run.mjs                      # do the checkers still catch defects?
 ```
 

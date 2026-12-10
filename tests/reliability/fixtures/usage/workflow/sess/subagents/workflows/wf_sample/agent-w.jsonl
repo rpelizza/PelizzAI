@@ -1,0 +1,1 @@
+{"type":"assistant","uuid":"wf-a1","timestamp":"2026-12-03T02:01:00.000Z","message":{"id":"msg-wf-a1","content":[{"type":"tool_use","id":"tool-wf-edit","name":"Edit","input":{"file_path":"src/app.ts","old_string":"SENTINEL_DO_NOT_LEAK","new_string":"a"}}]}}

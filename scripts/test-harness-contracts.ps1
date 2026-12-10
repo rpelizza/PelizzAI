@@ -231,6 +231,13 @@ try {
 
     Run-Native { node --check scripts/sync-harness.mjs } 'node parse portable sync'
     Run-Native { node --check scripts/install-hooks.mjs } 'node parse hook installer'
+    Run-Native { node --check scripts/pelizzai.mjs } 'node parse pelizzai entry'
+    Run-Native { node --check scripts/pelizzai/lib.mjs } 'node parse pelizzai lib'
+    Run-Native { node --check scripts/pelizzai/doctor.mjs } 'node parse pelizzai doctor'
+    Run-Native { node --check scripts/pelizzai/glob.mjs } 'node parse pelizzai glob'
+    Run-Native { node --check scripts/pelizzai/risk.mjs } 'node parse pelizzai risk'
+    Run-Native { node --check scripts/pelizzai/task.mjs } 'node parse pelizzai task'
+    Run-Native { node --check scripts/pelizzai/usage.mjs } 'node parse pelizzai usage'
     Run-Native { node --check .claude/hooks/pelizzai-guardrails.mjs } 'node parse guardrails'
     Run-Native { node --check .claude/hooks/pelizzai-writegate.mjs } 'node parse writegate'
     Run-Native { node --check .claude/hooks/pelizzai-cadence.mjs } 'node parse cadence'

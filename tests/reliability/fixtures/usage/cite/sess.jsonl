@@ -1,0 +1,1 @@
+{"type":"assistant","uuid":"cite-call","timestamp":"2026-12-01T00:00:00.000Z","message":{"id":"msg-cite-call","content":[{"type":"tool_use","id":"agent-cite","name":"Agent","input":{"prompt":"Use widget-kit before editing. SENTINEL_DO_NOT_LEAK"}}]}}

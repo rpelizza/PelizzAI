@@ -1,0 +1,1 @@
+{"type":"assistant","uuid":"skill-call","timestamp":"2026-12-02T00:00:00.000Z","message":{"id":"msg-skill-call","content":[{"type":"tool_use","id":"agent-skill","name":"Agent","input":{"prompt":"Edit the screen. SENTINEL_DO_NOT_LEAK","description":"edit"}}]}}

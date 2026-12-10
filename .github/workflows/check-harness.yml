@@ -41,6 +41,8 @@ jobs:
         run: node scripts/validate-skills.mjs
       - name: Runtime and memory regressions
         run: node --test tests/reliability/*.test.mjs
+      - name: Doctor (harness files and hook registration)
+        run: node scripts/pelizzai.mjs doctor
       - name: Mutation suite (the instruments catch planted defects)
         if: runner.os == 'Linux'
         run: node tests/mutation/run.mjs

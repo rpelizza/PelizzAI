@@ -1,0 +1,1 @@
+{"type":"assistant","uuid":"bound-call","timestamp":"2026-12-02T03:00:00.000Z","message":{"id":"msg-bound-call","content":[{"type":"tool_use","id":"agent-bound","name":"Agent","input":{"prompt":"See not-widget-kit for context. SENTINEL_DO_NOT_LEAK"}}]}}
