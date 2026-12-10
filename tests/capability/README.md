@@ -51,7 +51,7 @@ node tests/capability/run.mjs --evidence <dir out of Git> [--cap 5] [--only 1,3]
 |---|---|---|
 | 1 | `1-subagent-events.mjs` | Which hook events fire when a subagent starts and stops, with which fields |
 | 2 | `2-subagent-input-rewrite.mjs` | Can `PreToolUse` rewrite the request a subagent receives |
-| 3 | `3-skill-paths-in-subagent.mjs` | Does a skill with `paths` reach a subagent that touches a matching file (main-session control) |
+| 3 | `3-skill-paths-in-subagent.mjs` | Does a skill with `paths` reach a subagent that reads a matching file (main-session control) |
 | 4 | `4-additional-context.mjs` | Which events deliver a hook's `additionalContext` (one canary per event) |
 | 5 | `5-model-in-hook.mjs` | Which payloads carry the model id; foreground versus background subagent |
 | 6 | `6-headless-user-answer.mjs` | How a headless run receives the user's answer (`--resume`, `--continue`, stream-json input, the question tool) |

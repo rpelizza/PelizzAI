@@ -110,7 +110,10 @@ export function assertNoForeignWriters(dir) {
     "$me=[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value;" +
     "$ok=@($me,'S-1-5-18','S-1-5-32-544');" +
     "$w=[System.Security.AccessControl.FileSystemRights]'WriteData,AppendData,WriteExtendedAttributes,WriteAttributes,Delete,DeleteSubdirectoriesAndFiles,ChangePermissions,TakeOwnership';" +
-    "(Get-Acl -LiteralPath $env:PELIZZAI_CHECK_DIR).Access | Where-Object { $_.AccessControlType -eq 'Allow' -and ($_.FileSystemRights -band $w) } | ForEach-Object { try { $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value } catch { $_.IdentityReference.Value } } | Where-Object { $ok -notcontains $_ }";
+    "$acl=Get-Acl -LiteralPath $env:PELIZZAI_CHECK_DIR;" +
+    // The owner keeps an implicit right to change the ACL: it must be allowed too.
+    "$o=$acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value; if ($ok -notcontains $o) { 'owner:' + $o };" +
+    "$acl.Access | Where-Object { $_.AccessControlType -eq 'Allow' -and ($_.FileSystemRights -band $w) } | ForEach-Object { try { $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value } catch { $_.IdentityReference.Value } } | Where-Object { $ok -notcontains $_ }";
   const r = spawnSync(POWERSHELL, ["-NoProfile", "-NonInteractive", "-Command", script], {
     encoding: "utf8",
     windowsHide: true,
@@ -320,7 +323,14 @@ function refuseLink(file) {
   // existing target must be a regular file with a single link.
   if (st && (!st.isFile() || st.nlink > 1)) throw new Error(`refusing to write to a non-regular or hard-linked file: ${file}`);
 }
+// The real evidence root validated by createRunner. Each write re-resolves
+// its parent folder and refuses it unless it is still inside that root, so a
+// swapped ancestor cannot redirect a write elsewhere.
+let EVIDENCE_ROOT = null;
 function writeEvidence(file, data) {
+  if (EVIDENCE_ROOT && !inside(EVIDENCE_ROOT, fs.realpathSync(path.dirname(file)))) {
+    throw new Error(`refusing to write outside the evidence folder: ${file}`);
+  }
   refuseLink(file);
   fs.writeFileSync(file, data, { mode: 0o600 });
 }
@@ -343,6 +353,7 @@ export function createRunner({ evidence: given, cap }) {
   fs.mkdirSync(given, { recursive: true, mode: 0o700 });
   if (!existed) makePrivate(given);
   const evidence = assertEvidenceOutsideGit(given);
+  EVIDENCE_ROOT = evidence;
   // The root holds the ledger and the lock: no other user may write there.
   // POSIX: no group/other bits. Windows: no write right for anyone but the
   // current user, SYSTEM and Administrators.
