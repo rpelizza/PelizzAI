@@ -76,7 +76,20 @@ async function once(runner, label, prompt) {
   const isLate = (o) => o.attachment && o.attachment.type === "skill_listing" && o.attachment.isInitial === false && String(o.attachment.content || "").includes("probe-paths");
   // Only a body Claude Code injected counts: a meta user record. A tool result
   // (e.g. a shell `cat` of SKILL.md) is not an injection.
-  const hasMarker = (o) => o.type === "user" && o.isMeta === true && JSON.stringify(o.message || {}).includes(marker);
+  // A body injected for an explicit load (its sourceToolUseID is a Skill call
+  // for probe-paths or a Read of its SKILL.md) is not `paths` activation; an
+  // automatic injection still counts if an explicit call comes after it.
+  const autoBody = (text) => {
+    const explicit = new Set();
+    for (const o of records(text)) {
+      for (const c of (o && o.message && Array.isArray(o.message.content) ? o.message.content : [])) {
+        if (c.type !== "tool_use") continue;
+        const input = c.input || {};
+        if ((c.name === "Skill" && Object.values(input).some((v) => v === "probe-paths")) || (c.name === "Read" && /(^|[\\/])probe-paths[\\/]SKILL\.md$/i.test(String(input.file_path || "")))) explicit.add(c.id);
+      }
+    }
+    return (o) => o.type === "user" && o.isMeta === true && !explicit.has(o.sourceToolUseID) && JSON.stringify(o.message || {}).includes(marker);
+  };
   const lateListing = (text) => lateListingAny(text) && afterRead(text, isLate);
   return {
     run,
@@ -85,9 +98,9 @@ async function once(runner, label, prompt) {
       editedBy: edits.map((l) => (l.payload.agent_id ? "subagent" : "main")),
       lateListingInMain: lateListing(readText(main)),
       lateListingInSubagent: lateListing(readText(sub)),
-      markerInMainTranscript: afterRead(readText(main), hasMarker),
+      markerInMainTranscript: afterRead(readText(main), autoBody(readText(main))),
       subagentTranscriptRead: readText(sub).trim().length > 0,
-      markerInSubagentTranscript: afterRead(readText(sub), hasMarker),
+      markerInSubagentTranscript: afterRead(readText(sub), autoBody(readText(sub))),
       // Loads the model asked for (a Skill call or a Read of SKILL.md), per side:
       // they put the body in the transcript without proving `paths` did.
       explicitLoadBy: logs
@@ -124,8 +137,8 @@ export default async function probe(runner) {
   // The control must itself read the matching file, then show activation.
   const controlLoaded =
     control.observed.readBy.includes("main") &&
-    (control.observed.lateListingInMain || (control.observed.markerInMainTranscript && !control.observed.explicitLoadBy.includes("main")));
-  const subLoaded = inSub.observed.markerInSubagentTranscript && !inSub.observed.explicitLoadBy.includes("subagent");
+    (control.observed.lateListingInMain || control.observed.markerInMainTranscript);
+  const subLoaded = inSub.observed.markerInSubagentTranscript;
   const subListed = inSub.observed.lateListingInSubagent;
   // A negative counts only when the scenario ran: the subagent touched the
   // file, and the control showed activation in the main session.

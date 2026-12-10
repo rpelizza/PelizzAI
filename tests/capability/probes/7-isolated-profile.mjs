@@ -38,7 +38,8 @@ function summary(run, heading) {
     auth,
     // An error result with no model text was not evaluated: neither a login
     // failure nor an answer.
-    outcome: auth === "unknown" ? "no answer" : "answered",
+    // Only a whole "no" or a "yes" is interpretable; other text is ambiguous.
+    outcome: auth === "failed" ? "login failed" : auth === "unknown" ? "no answer" : /^\s*no\s*[.!]?\s*$/i.test(text) || /^\s*yes/i.test(text) ? "answered" : "ambiguous",
     resultSubtype: run.result.subtype || null,
     skills: Array.isArray(init.skills) ? init.skills.length : null,
     plugins: Array.isArray(init.plugins) ? init.plugins.length : null,
@@ -127,8 +128,8 @@ export default async function probe(runner) {
         ? // A "no" is only what the model said; without evidence of the
           // loaded context, isolation itself stays unproven.
           "inconclusive — an isolated variant answered no; loaded context not checked"
-        : Object.values(variants).some((v) => v.outcome === "error" || v.outcome === "no answer")
-          ? "inconclusive — some variants errored or gave no answer"
+        : Object.values(variants).some((v) => v.outcome === "error" || v.outcome === "no answer" || v.outcome === "ambiguous")
+          ? "inconclusive — some variants errored or gave no clear answer"
           : "does not work",
     evidence: runs.map((x) => x.stream).filter(Boolean),
   };

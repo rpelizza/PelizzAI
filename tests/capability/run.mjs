@@ -89,13 +89,34 @@ export function makePrivate(dir) {
     "$a.SetAccessRuleProtection($true,$false);" +
     "$a.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($u,'FullControl','ContainerInherit,ObjectInherit','None','Allow')));" +
     "Set-Acl -LiteralPath $env:PELIZZAI_PRIVATE_DIR -AclObject $a";
-  const ps = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-  const r = spawnSync(ps, ["-NoProfile", "-NonInteractive", "-Command", script], {
+  const r = spawnSync(POWERSHELL, ["-NoProfile", "-NonInteractive", "-Command", script], {
     encoding: "utf8",
     windowsHide: true,
     env: { ...process.env, PELIZZAI_PRIVATE_DIR: dir },
   });
   if (r.error || r.status !== 0) throw new Error(`cannot make ${dir} private: ${(r.stderr || String(r.error)).trim()}`);
+}
+
+const POWERSHELL = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+
+// Windows only: lists the identities other than the current user, SYSTEM and
+// Administrators that hold a write right on the folder, and refuses it if any.
+export function assertNoForeignWriters(dir) {
+  if (process.platform !== "win32") return;
+  const script =
+    "$ErrorActionPreference='Stop';" +
+    "$me=[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value;" +
+    "$ok=@($me,'S-1-5-18','S-1-5-32-544');" +
+    "$w=[System.Security.AccessControl.FileSystemRights]'Write,AppendData,CreateFiles,Delete,DeleteSubdirectoriesAndFiles,ChangePermissions,TakeOwnership,Modify,FullControl';" +
+    "(Get-Acl -LiteralPath $env:PELIZZAI_CHECK_DIR).Access | Where-Object { $_.AccessControlType -eq 'Allow' -and ($_.FileSystemRights -band $w) } | ForEach-Object { try { $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value } catch { $_.IdentityReference.Value } } | Where-Object { $ok -notcontains $_ }";
+  const r = spawnSync(POWERSHELL, ["-NoProfile", "-NonInteractive", "-Command", script], {
+    encoding: "utf8",
+    windowsHide: true,
+    env: { ...process.env, PELIZZAI_CHECK_DIR: dir },
+  });
+  if (r.error || r.status !== 0) throw new Error(`cannot read the ACL of ${dir}: ${(r.stderr || String(r.error)).trim()}`);
+  const foreign = r.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  if (foreign.length) throw new Error(`--evidence is writable by other identities (${[...new Set(foreign)].join(", ")}); use a private folder`);
 }
 
 export function removeProjects(archive) {
@@ -295,13 +316,18 @@ function killTree(child) {
 }
 
 export function createRunner({ evidence: given, cap }) {
+  // A root the runner creates is born private; an existing one is only checked.
+  const existed = fs.existsSync(given);
   fs.mkdirSync(given, { recursive: true, mode: 0o700 });
+  if (!existed) makePrivate(given);
   const evidence = assertEvidenceOutsideGit(given);
-  // POSIX: the evidence is private to the user. Windows keeps the folder's
-  // inherited ACL (the user profile by default); mode bits do not apply there.
+  // The root holds the ledger and the lock: no other user may write there.
+  // POSIX: no group/other bits. Windows: no write right for anyone but the
+  // current user, SYSTEM and Administrators.
   if (process.platform !== "win32" && fs.statSync(evidence).mode & 0o077) {
     throw new Error("--evidence is readable by other users; use a folder with mode 700");
   }
+  assertNoForeignWriters(evidence);
   const release = lockEvidence(evidence);
   // The ledger accumulates across runs at the root; each run writes its
   // artifacts to its own folder, named in every ledger line.
