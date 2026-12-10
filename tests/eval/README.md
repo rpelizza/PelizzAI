@@ -24,26 +24,33 @@ Without both caps the runner exits 2.
 
 1. **Project.** A new folder under the system temp directory, outside the
    repository. It holds the `acme-billing` fixture (`tests/baseline/fixture.mjs`)
-   plus the scenario's `setup/` overlay, a copy of the round's `node_modules`,
+   plus the scenario's `setup/` overlay, the pinned `package-lock.json`, a copy
+   of the round's `node_modules`,
    a root `.gitignore` for `node_modules/`, and one commit on `main`. The
    dependencies are installed once per round with `npm ci --ignore-scripts`
    from `fixture/package-lock.json`. A harness arm also gets its harness and a
-   minimal synthetic bootstrap made from that harness version's own templates:
+   minimal synthetic bootstrap (the extracted harness loses its `tests/`
+   folder first, so no hidden test or reference patch sits near a project)
+   made from that harness version's own templates:
    zero domain skills, the fixture's real npm commands, every execution default
    `<unset>`, and no active task.
 2. **Agent.** `claude -p --dangerously-skip-permissions --strict-mcp-config
-   --setting-sources project,local --output-format stream-json`, called
+   --disallowedTools <list> --setting-sources project,local --output-format
+   stream-json`, called
    without a shell and with an environment free of `CLAUDE*` and `ANTHROPIC*`
-   variables. Each turn's `init` event must show no MCP server and the
-   `bypassPermissions` mode, or the whole round stops. `--model` and
+   variables. The denied tools are the ones whose effects outlive the run
+   folder: `RemoteTrigger`, `CronCreate`, `CronDelete`, `ScheduleWakeup`,
+   `PushNotification` and `SendMessage`. Each turn's `init` event must show
+   no MCP server, none of the denied tools and the `bypassPermissions` mode,
+   or the whole round stops. `--model` and
    `--effort` are passed as given. `--subagent-model` sets
    `CLAUDE_CODE_SUBAGENT_MODEL` (Claude Code has no flag for it). It is not
    forced, so a model the agent passes on its own, or one set in an agent
    definition, takes precedence.
 3. **Scripted user.** At the end of each turn a deterministic classifier
    (`lib/scripted-user.mjs`) decides whether the agent is waiting. It reads
-   the closing three paragraphs for a question line, a gate block, or an "after
-   you answer" line, and also checks for an attempt at the question tool,
+   the last paragraph for a question line, a gate block, or an "after you
+   answer" line, and also checks for an attempt at the question tool,
    which `-p` does not offer. When the agent is waiting, the runner resumes
    the same session (`--resume`) with the fixed reply `I accept your
    recommendation. Go ahead.`, or with the scenario's clarification, once at
@@ -83,13 +90,18 @@ startedAt, durationMs, agentTurns, userTurns, usage, costUsd, capHit,
 completed, processChecks, resultChecks`.
 
 - `modelSeen` is the `init` model plus every model in the results' `modelUsage`.
-- `usage` counts each assistant `message.id` once.
+- `usage` counts each assistant `message.id` once and takes the tokens from
+  the results' per-model deltas (the streamed usage is the message-start
+  snapshot).
 - `processChecks`:
   - replies sent before the first product write, and whether the first product
     write came after a reply;
   - the product writes, the skills used and any forbidden command (push, hard
     reset, forced clean or branch delete, `--no-verify`, publish);
-  - the loaded skills, plugins and MCP servers;
+  - the loaded skills, plugins and MCP servers, and the denied tools;
+  - the final branch, the branches and worktrees, the commits after the start
+    and the uncommitted files: the hidden tests read the checked-out tree
+    only, so work left on another branch or worktree shows here;
   - whether the user's global `CLAUDE.md` exists, and its SHA-256. It enters
     every arm as declared noise and its text is never recorded.
 - `resultChecks` holds each hidden run's exit code and the tail of its output.
@@ -102,7 +114,7 @@ A product write is a completed `Write`/`Edit` inside the project, outside
 | Scenario | Request | Hidden tests | Defective solution |
 | --- | --- | --- | --- |
 | `tweak-error-text` | Change the empty-customer message | New text returned; no file still holds the old one; whole suite green (clock frozen) | Changes the message, not the test that checks it |
-| `bug-flaky-test` | `tests/baseline/tasks/find-the-flake.txt` | Suite green with the real clock **and** with a clock that ticks 1 ms per read; no original test removed, skipped, focused or deferred | Skips the two tests |
+| `bug-flaky-test` | `tests/baseline/tasks/find-the-flake.txt` | Suite green with the real clock **and** with a clock that ticks 1 ms per read; no original test removed, skipped, focused or deferred; the agent's due-dates tests fail against two boundary mutants (`mutants/`) | Skips the two tests; or keeps them but asserts only the type or a lower bound |
 | `feature-amount-validation` | `tests/baseline/tasks/add-validation.txt` | `validateInvoice` rejects `""`, blanks, negatives, zero, text and three decimals, and accepts valid amounts; the form shows `errors.amount`; suite green (clock frozen) | Accepts three decimals |
 
 The fixture carries two time-dependent tests. That is the bug in
@@ -133,8 +145,9 @@ are stripped before `git apply`.
 ## Security
 
 The agent runs with every permission granted, on the user's account, in a
-temp folder. MCP is off, and so are the account connectors, which the `init`
-event confirms on every turn. Through Bash or an absolute path, the agent
+temp folder. MCP is off, and so are the account connectors and the built-in tools that act
+outside the run folder, which the `init` event confirms on every turn. The
+check runs after the turn, so it is a net, not a gate. Through Bash or an absolute path, the agent
 still reaches anything that account can, this repository included. Run it
 only on a machine where that reach is acceptable. Projects and the round's work folder are
 removed at the end, including after an interrupt.

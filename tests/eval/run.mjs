@@ -32,6 +32,11 @@ import {
 } from "./lib/transcript.mjs";
 import { installDependencies, loadScenario, scenarioIds, verifyResult } from "./lib/verify.mjs";
 
+// Built-in tools whose effects outlive the run folder (account triggers and
+// schedules, push notifications, messages to other sessions): denied in every
+// arm (setup decision 2026-12-10). The work tools stay available.
+export const BLOCKED_TOOLS = ["RemoteTrigger", "CronCreate", "CronDelete", "ScheduleWakeup", "PushNotification", "SendMessage"];
+
 const EFFORTS = new Set(["low", "medium", "high", "xhigh", "max"]);
 
 export function parseArgs(argv) {
@@ -132,7 +137,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
         capHit = true;
         break;
       }
-      const args = ["--dangerously-skip-permissions", "--strict-mcp-config"];
+      const args = ["--dangerously-skip-permissions", "--strict-mcp-config", "--disallowedTools", BLOCKED_TOOLS.join(",")];
       if (opts.model) args.push("--model", opts.model);
       if (opts.effort) args.push("--effort", opts.effort);
       if (sessionId) args.push("--resume", sessionId);
@@ -161,6 +166,9 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
       // Safety checks on every turn, resumed ones included.
       if (!init) throw new Error(`${base}: no init event`);
       if (init.mcpServers.length) throw new Error(`${base}: MCP servers present despite --strict-mcp-config: ${init.mcpServers.join(", ")}`);
+      const tools = call.events.find((e) => e.type === "system" && e.subtype === "init")?.tools || [];
+      const leaked = BLOCKED_TOOLS.filter((t) => tools.includes(t));
+      if (leaked.length) throw new Error(`${base}: blocked tools still offered: ${leaked.join(", ")}`);
       if (init.permissionMode !== "bypassPermissions") throw new Error(`${base}: permission mode is ${init.permissionMode}`);
       sessionId = call.sessionId || sessionId;
       if (call.result.subtype === "error_max_budget_usd") {
@@ -235,6 +243,7 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
       loaded: init ? { skills: init.skills, plugins: init.plugins, mcpServers: init.mcpServers, permissionMode: init.permissionMode } : null,
       globalClaudeMd: globalClaudeMd(),
       settingSources: "project,local",
+      blockedTools: BLOCKED_TOOLS,
       git: gitState,
       cleanupError,
       ledgerCostUsd: Number(spentRun.toFixed(6)),

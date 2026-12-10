@@ -208,3 +208,12 @@ describe("arms", { timeout: 300000 }, () => {
     });
   }
 });
+
+test("the runner refuses to start without both caps and denies the external tools", async () => {
+  const { BLOCKED_TOOLS, parseArgs } = await import("../eval/run.mjs");
+  const base = ["--scenario", "all", "--arm", "all", "--out", "x"];
+  assert.throws(() => parseArgs(base), /max-cost-per-run and --max-total-cost/);
+  assert.throws(() => parseArgs([...base, "--max-cost-per-run", "1"]), /max-total-cost/);
+  assert.equal(parseArgs([...base, "--max-cost-per-run", "1", "--max-total-cost", "2"]).arms.length, 3);
+  assert.deepEqual(BLOCKED_TOOLS, ["RemoteTrigger", "CronCreate", "CronDelete", "ScheduleWakeup", "PushNotification", "SendMessage"]);
+});
