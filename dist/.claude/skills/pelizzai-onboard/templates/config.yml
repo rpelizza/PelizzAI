@@ -1,0 +1,32 @@
+# pelizzai/config.yml: optional project settings read by the `pelizzai` command line.
+# Everything is commented out: with no uncommented line, the defaults below apply.
+# This model has only the `risk` section (`node scripts/pelizzai.mjs risk`). A mistyped key is
+# an error (exit 2), never silently ignored.
+
+# risk:
+#   # What an N0 change may be at most. The defaults are shown.
+#   n0: { maxFiles: 1, maxLines: 50 }
+#
+#   # Signals make a change N2 whatever its size. The built-in signals are: auth, authz, money,
+#   # personal-data, data-migration, public-contract, concurrency, infrastructure, cryptography,
+#   # new-integration, greenfield, nontrivial-rollback. For each one (or for a signal of your own):
+#   #   keywords: words that fire it when a word of a path equals one (auth-service.ts and
+#   #             AuthGuard.tsx fire `auth`; author.ts does not). One lowercase word each: a
+#   #             camelCase keyword such as SignIn is two words and is refused. Added to the
+#   #             built-in ones. Lockfiles (package-lock.json, yarn.lock, go.sum, flake.lock, ...) are never
+#   #             read for keywords.
+#   #   paths:    globs that fire it (** crosses folders). Added to the built-in ones.
+#   #   defaults: false turns this signal's built-ins off: its keywords and paths, and also the
+#   #             manifest detector of `new-integration` and the no-commit check of `greenfield`.
+#   # In a project whose domain IS a signal (a billing system, say) almost every path fires it
+#   # through the built-ins: turn them off here and list what really is that risk.
+#   signals:
+#     money:
+#       paths: ["apps/billing/**"]
+#       defaults: true
+#     nontrivial-rollback:
+#       paths: ["ops/rollout/**"]
+#
+#   # Paths that count neither for signals nor for size (snapshots, generated code). A bare folder
+#   # name is the folder and everything below it: `docs` means `docs/**` as well.
+#   ignore: []

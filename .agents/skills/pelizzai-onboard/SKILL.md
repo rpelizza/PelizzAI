@@ -377,6 +377,7 @@ pelizzai/
 ├── .gitattributes
 ├── domain-skills.md
 ├── profile.md
+├── config.yml                      optional settings of the `pelizzai` CLI (model: templates/config.yml)
 ├── atlas.md · territories/       evidence-backed memory, on demand
 ├── context.md | context/ · adr/ | out-of-scope/ · specs/ | plans/   on demand
 └── data/

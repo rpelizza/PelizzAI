@@ -230,6 +230,110 @@ hook path that cannot be read, such as a directory, is a problem rather than a c
 `.ps1` hook (written by hand; the installer registers `.mjs`) whose file is missing counts like a
 missing `.mjs`.
 
+### `pelizzai risk`: how risky is this change?
+
+```bash
+node scripts/pelizzai.mjs risk                          # the working tree against HEAD, untracked files included
+node scripts/pelizzai.mjs risk --diff main..HEAD        # a committed range, as git diff takes it
+node scripts/pelizzai.mjs risk --files src/a.ts src/b.ts   # these files, relative to the project root
+node scripts/pelizzai.mjs risk --signal nontrivial-rollback   # a signal only the caller can know (repeatable)
+node scripts/pelizzai.mjs risk --json --project <root>
+```
+
+Read-only. It answers N0, N1 or N2 from what can be seen in the change, never from what it means.
+The rule: **any signal is N2**; no signal and at most 1 file and 50 changed lines is **N0**;
+anything else is **N1**. An N0 always comes back with `callerMustConfirm: ["declared verification",
+"trivial rollback"]`: the script cannot see either, so the caller confirms both before treating
+the change as N0 (that is the only thing it leaves to the caller, and only for N0). The JSON is
+`{ level, signals: [{ id, source, evidence }], counts: { files, lines }, thresholds: { maxFiles,
+maxLines }, callerMustConfirm }`; `source` is `path` (a built-in word or glob matched), `config`
+(only a rule of the project's `config.yml` matched), `manifest` (read from a manifest or from the
+repository), or `declared` (by `--signal`). There is one entry per signal, and `evidence` is the
+paths behind it. Exit 0 whenever it could classify (the level is the answer, not the exit code);
+exit 2 for wrong usage, a range Git rejects, a directory with no Git repository (except for
+`--files`), or an invalid `pelizzai/config.yml`. The result decides nothing by itself: no skill
+or hook consumes it yet, and a downgrade is the user's decision, recorded in the task.
+
+**What counts.** *Files* are the changed paths and *lines* are added plus deleted, from `git diff
+--numstat` against `HEAD` (staged and unstaged together; a repository with no commit is compared
+with the empty tree). A file that Git does not track counts its own lines (a last line without a
+newline counts; the count streams, so a file of any size is counted, and a regular file that cannot
+be read can never make an N0); a binary file counts as a file with no lines. Renames are not followed (a rename
+is a delete plus an add). With `--files`, a tracked file counts its diff against `HEAD`, an
+untracked one its own lines, and a path that does not exist or is unchanged counts as a file with
+no lines; paths are relative to the project root, a `..` that leaves it (or a directory) is exit 2,
+and a name is a literal name, never a Git pathspec (on a case-insensitive filesystem a mis-cased
+name is resolved to the name on disk). With `--diff <range>`, only the committed range is read:
+the working tree and untracked files are not part of it, and the range must contain `..` or `...`
+(`main..HEAD`); a single revision such as `HEAD` is exit 2, because Git would compare it with the
+working tree. `--project` may be a
+subfolder of a repository; paths are then relative to it. The range is one argument handed to Git,
+never to a shell, and one that looks like an option is refused.
+
+**Signals.** A signal fires two ways, both case-insensitive. A *keyword* fires when a **word** of the
+path equals it; the path is split at `/`, `.`, `-`, `_`, any other non-alphanumeric character and
+the camelCase boundary (`JWTToken` is `jwt`, `token`). Digits stay in their word (`k8s`), and a
+word is also compared with its trailing digits removed, so `oauth2` fires `auth`. A few *phrases*
+fire as two adjacent words of one path segment: `sign` + `in`, `sign` + `up`, `log` + `in`, `log` +
+`out` fire `auth` (`SignInForm.tsx`, `sign-in.tsx`, `log-in.ts`; `blog-index.ts` and
+`sign/in-memory.ts` do not). So `auth-service.ts` and `AuthGuard.tsx` fire `auth` and `author.ts`
+does not; `rolex.ts` does not fire `authz`, and `blockchain.md` does not fire `concurrency`.
+Lockfiles (`package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`,
+`Cargo.lock`, `poetry.lock`, `Gemfile.lock`, `composer.lock`, `go.sum`, `uv.lock`, `flake.lock`, matched by file
+name in any folder) are never read for keywords, so the word `lock` in their name fires nothing;
+they still count for size, and the manifest beside them is still read for `new-integration`.
+A *path* fires when a glob
+matches (`**/` is zero or more folders, so `**/*.sql` also matches a root-level `x.sql`; `/**` is
+everything below; `*` and `?` stay inside a folder; a pattern is anchored at the project root).
+
+| Signal | Built-in keywords | Built-in paths |
+|---|---|---|
+| `auth` | auth, authn, authentication, login, logout, signin, signup, session(s), password(s), oauth, jwt, sso, mfa | |
+| `authz` | authz, authorization, permission(s), policy, policies, role(s), guard(s), acl, rbac | |
+| `money` | payment(s), billing, invoice(s), checkout, refund(s), pricing, subscription(s) | |
+| `personal-data` | pii, lgpd, gdpr, consent, cpf, ssn | |
+| `data-migration` | migration(s) | `**/*.sql`, `**/schema.prisma` |
+| `public-contract` | openapi, swagger | `**/*.proto`, `**/*.graphql` |
+| `concurrency` | queue(s), worker(s), lock(s), mutex, scheduler, cron | |
+| `infrastructure` | terraform, k8s, kubernetes, helm | `**/Dockerfile*`, `**/docker-compose*`, `**/*.tf`, `.github/workflows/**` |
+| `cryptography` | crypto, cryptography, encryption, cipher, kms, hmac | |
+| `new-integration` | | a diff that **adds** a dependency to `package.json`, `requirements*.txt`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pom.xml` or `*.csproj` (source `manifest`) |
+| `greenfield` | | a repository with no commit (source `manifest`, evidence `(no commit)`), or `--signal greenfield` |
+| `nontrivial-rollback` | | only `--signal nontrivial-rollback`, or a path in `config.yml` |
+
+`new-integration` compares the manifest before and after the change by the *names* it lists: a new
+name is a new dependency, a version bump, a moved or removed dependency, a script, a comment or an
+indirect Go requirement is not, and a manifest that was created from nothing adds all of its
+dependencies. A manifest that no longer parses is not assumed harmless: it fires. For
+`pyproject.toml` and `Cargo.toml` the reading is line-based over the dependency tables and arrays
+(no TOML parser), so an unusual layout can be missed; declare it with `--signal new-integration`.
+
+**Configuration.** `pelizzai/config.yml` is optional; only its `risk` section is read here, and a
+commented model sits at `.claude/skills/pelizzai-onboard/templates/config.yml`:
+
+```yaml
+risk:
+  n0: { maxFiles: 1, maxLines: 50 }   # what an N0 may be at most
+  signals:
+    money:
+      paths: ["apps/billing/**"]      # added to the built-ins
+      keywords: [ledger]              # one word each, added to the built-ins
+      defaults: true                  # false turns this signal's built-ins off
+  ignore: []                          # paths that count neither for signals nor for size; a bare folder (docs) is docs/**
+```
+
+Any signal id works (a project can declare its own, such as `compliance`). A missing field keeps its
+default. A mistyped key, a wrong type, a keyword that is not one lowercase word (a camelCase keyword
+such as `SignIn` is two words and could never match), or a backslash in a glob is
+an error (exit 2) naming the key; a YAML file that does not parse is the same.
+
+**The consequence to know.** The built-ins look at words, not at meaning. In a project whose
+domain *is* one of the signals (a billing system, say) almost every path contains the word, so
+almost everything is N2. The project adjusts it in `config.yml`: turn the signal's built-ins off
+(`defaults: false`) and list what really is that risk, or `ignore` the folders that are not
+(`defaults: false` also turns off the manifest reading of `new-integration` and the
+no-commit check of `greenfield`).
+
 ---
 
 ## The lifecycle of a task
@@ -895,8 +999,8 @@ PelizzAI/
 │   ├── sync-harness.ps1|.sh      wrappers
 │   ├── install-hooks.mjs         merge/check/remove for Claude Code and Codex
 │   ├── project-memory.mjs        project evidence retrieval and optional derived index
-│   ├── pelizzai.mjs              command line entry (`doctor`); one file per command in pelizzai/
-│   ├── pelizzai/                 shared helpers (lib.mjs) and the commands (doctor.mjs)
+│   ├── pelizzai.mjs              command line entry (`doctor`, `risk`); one file per command in pelizzai/
+│   ├── pelizzai/                 shared helpers (lib.mjs, glob.mjs) and the commands (doctor.mjs, risk.mjs)
 │   ├── vendor/                  pinned YAML parser, license and provenance
 │   ├── test-harness-contracts.ps1  executed fixtures and structural checks (no prose regexes)
 │   ├── validate-skills.mjs       platform-spec validation of the skills (hard errors, no size rules)
@@ -1048,6 +1152,7 @@ pwsh scripts/test-harness-contracts.ps1          # executed fixtures + structura
 node scripts/validate-skills.mjs                 # platform spec (hard errors)
 node --test tests/reliability/*.test.mjs           # executable regression fixtures
 node scripts/pelizzai.mjs doctor                 # hook files and registration of this checkout
+node scripts/pelizzai.mjs risk                   # N0/N1/N2 of the working tree
 node tests/mutation/run.mjs                      # do the checkers still catch defects?
 ```
 

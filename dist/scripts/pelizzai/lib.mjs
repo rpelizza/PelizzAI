@@ -17,7 +17,7 @@ export function fileHash(path) {
   return createHash('sha256').update(readText(path)).digest('hex');
 }
 
-function capture(command, args, options = {}) {
+export function capture(command, args, options = {}) {
   const result = spawnSync(command, args, { encoding: 'utf8', windowsHide: true, timeout: 20000, ...options });
   return {
     status: result.status,

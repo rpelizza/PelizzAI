@@ -8,6 +8,17 @@ import { environmentProblems, gitRoot, toolVersions } from './pelizzai/lib.mjs';
 
 const COMMANDS = {
   doctor: 'check the harness files and the hook registration of this project',
+  risk: 'classify a change as N0, N1 or N2 from its files, its size and its signals',
+};
+
+// Options that belong to one command: `list` takes every following value up to the next option,
+// `value` takes one, `repeat` takes one each time it appears.
+const COMMAND_OPTIONS = {
+  risk: {
+    '--files': { kind: 'list', key: 'files' },
+    '--diff': { kind: 'value', key: 'diff' },
+    '--signal': { kind: 'repeat', key: 'signals' },
+  },
 };
 
 const USAGE = [
@@ -21,11 +32,17 @@ const USAGE = [
   '  --json            machine-readable output',
   '  --help, -h        this message',
   '',
+  'risk options (the command comes first):',
+  '  --files <a> <b>   classify these files (relative to the project root) against HEAD',
+  '  --diff <range>    classify a committed range, as git diff takes it (default: the working tree',
+  '                    against HEAD, untracked files included)',
+  '  --signal <id>     a signal the caller declares (repeatable), e.g. nontrivial-rollback',
+  '',
   'Exit codes: 0 no problem; 1 a problem was found; 2 wrong usage or an unusable environment.',
 ].join('\n');
 
 function parseArgs(argv) {
-  const options = { command: null, project: null, json: false, help: false };
+  const options = { command: null, project: null, json: false, help: false, extra: {} };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--help' || arg === '-h') options.help = true;
@@ -34,8 +51,22 @@ function parseArgs(argv) {
       index += 1;
       if (!argv[index] || argv[index].startsWith('--')) throw new Error('--project requires a path.');
       options.project = argv[index];
-    } else if (arg.startsWith('-')) throw new Error(`Unknown option: ${arg}`);
-    else if (options.command === null) options.command = arg;
+    } else if (arg.startsWith('-')) {
+      const spec = COMMAND_OPTIONS[options.command]?.[arg];
+      if (!spec) throw new Error(`Unknown option: ${arg}`);
+      const values = [];
+      if (spec.kind === 'list') {
+        while (index + 1 < argv.length && argv[index + 1] !== '' && !argv[index + 1].startsWith('-')) values.push(argv[++index]);
+        if (values.length === 0) throw new Error(`${arg} requires at least one value.`);
+        options.extra[spec.key] = [...(options.extra[spec.key] ?? []), ...values];
+      } else {
+        index += 1;
+        if (!argv[index] || argv[index].startsWith('-')) throw new Error(`${arg} requires a value.`);
+        if (spec.kind === 'repeat') options.extra[spec.key] = [...(options.extra[spec.key] ?? []), argv[index]];
+        else if (options.extra[spec.key] !== undefined) throw new Error(`${arg} was given twice.`);
+        else options.extra[spec.key] = argv[index];
+      }
+    } else if (options.command === null) options.command = arg;
     else throw new Error(`Unexpected argument: ${arg}`);
   }
   return options;
@@ -77,7 +108,7 @@ export async function main(argv) {
   }
 
   const command = await import(`./pelizzai/${options.command}.mjs`);
-  return command.run({ root, json: options.json, versions });
+  return command.run({ root, json: options.json, versions, args: options.extra });
 }
 
 // Real paths on both sides: through a link (or /var -> /private/var) the two spellings differ and
