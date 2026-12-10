@@ -47,13 +47,21 @@ export default async function probe(runner) {
   observed.subagentTranscriptRead = transcriptUsable;
   // No Agent/Task call means the rewrite was never exercised.
   const agentCalled = logs.some((l) => l.event === "PreToolUse" && /^(Agent|Task)$/.test(l.payload.tool_name || ""));
+  // One launch only: a shared marker cannot tell two calls apart.
+  const launches = logs.filter((l) => l.event === "PreToolUse" && /^(Agent|Task)$/.test(l.payload.tool_name || "")).length;
+  observed.subagentLaunches = launches;
+  // A run that ended in an error result proves nothing negative.
+  const runFailed = run.result.is_error === true || run.exit !== 0;
+  observed.runFailed = runFailed;
   const verdict = !agentCalled
     ? "inconclusive — no subagent call"
+    : launches > 1
+      ? "inconclusive — more than one subagent call"
     : !rewritten
-      ? "does not work"
+      ? runFailed ? "inconclusive — the run ended in an error" : "does not work"
     : observed.markerInSubagentPrompt
       ? "works"
-      : observed.markerInSubagentPrompt === false
+      : observed.markerInSubagentPrompt === false && !runFailed
         ? "does not work"
         : "inconclusive — subagent prompt not observed";
   return {

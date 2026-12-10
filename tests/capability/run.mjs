@@ -101,13 +101,15 @@ const POWERSHELL = path.join(process.env.SystemRoot || "C:\\Windows", "System32"
 
 // Windows only: lists the identities other than the current user, SYSTEM and
 // Administrators that hold a write right on the folder, and refuses it if any.
+// Only the change bits count (FullControl and Modify contain them); read-only
+// access is accepted.
 export function assertNoForeignWriters(dir) {
   if (process.platform !== "win32") return;
   const script =
     "$ErrorActionPreference='Stop';" +
     "$me=[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value;" +
     "$ok=@($me,'S-1-5-18','S-1-5-32-544');" +
-    "$w=[System.Security.AccessControl.FileSystemRights]'Write,AppendData,CreateFiles,Delete,DeleteSubdirectoriesAndFiles,ChangePermissions,TakeOwnership,Modify,FullControl';" +
+    "$w=[System.Security.AccessControl.FileSystemRights]'WriteData,AppendData,WriteExtendedAttributes,WriteAttributes,Delete,DeleteSubdirectoriesAndFiles,ChangePermissions,TakeOwnership';" +
     "(Get-Acl -LiteralPath $env:PELIZZAI_CHECK_DIR).Access | Where-Object { $_.AccessControlType -eq 'Allow' -and ($_.FileSystemRights -band $w) } | ForEach-Object { try { $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value } catch { $_.IdentityReference.Value } } | Where-Object { $ok -notcontains $_ }";
   const r = spawnSync(POWERSHELL, ["-NoProfile", "-NonInteractive", "-Command", script], {
     encoding: "utf8",
@@ -126,18 +128,11 @@ export function removeProjects(archive) {
   while (CREATED.length) {
     const { root, keep } = CREATED.pop();
     try {
-      const log = path.join(root, ".probe", "log");
-      if (archive && keep && fs.existsSync(log)) {
+      const files = archive && keep ? logFiles(root) : [];
+      if (files.length) {
         const dest = path.join(archive, "hook-logs", path.basename(root));
         fs.mkdirSync(dest, { recursive: true, mode: 0o700 });
-        // Only regular files inside the real project, never through a link.
-        const realLog = fs.realpathSync(log);
-        if (!inside(fs.realpathSync(root), realLog)) throw new Error("log folder leaves the project");
-        for (const f of fs.readdirSync(realLog)) {
-          const src = path.join(realLog, f);
-          if (!fs.lstatSync(src).isFile()) continue;
-          writeEvidence(path.join(dest, f), fs.readFileSync(src));
-        }
+        for (const { name, src } of files) writeEvidence(path.join(dest, name), fs.readFileSync(src));
       }
     } catch (err) {
       process.stderr.write(`hook logs of ${root} not archived: ${err.message}\n`);
@@ -154,6 +149,8 @@ export function makeProject(probe, { hooks = {}, files = {}, allow = [], archive
   // temp path with characters a shell could read as syntax there.
   if (/["`$!]/.test(root)) throw new Error(`temp path has shell metacharacters: ${root}`);
   CREATED.push({ root, keep: archive });
+  // Hook payloads land here while the probe runs: private before any write.
+  makePrivate(root);
   fs.mkdirSync(path.join(root, ".probe", "log"), { recursive: true });
   fs.mkdirSync(path.join(root, ".claude"), { recursive: true });
   const nonce = randomBytes(4).toString("hex");
@@ -179,12 +176,23 @@ export function makeProject(probe, { hooks = {}, files = {}, allow = [], archive
   return { root, nonce };
 }
 
-export function readLogs(project) {
-  const dir = path.join(project.root, ".probe", "log");
+// The hook-log entries both the verdicts and the archive read: the log folder
+// must resolve inside the real project, and only regular files count, never a
+// link.
+function logFiles(root) {
+  const log = path.join(root, ".probe", "log");
+  if (!fs.existsSync(log)) return [];
+  const realLog = fs.realpathSync(log);
+  if (!inside(fs.realpathSync(root), realLog)) throw new Error("log folder leaves the project");
   return fs
-    .readdirSync(dir)
+    .readdirSync(realLog)
     .sort()
-    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")));
+    .map((name) => ({ name, src: path.join(realLog, name) }))
+    .filter(({ src }) => fs.lstatSync(src).isFile());
+}
+
+export function readLogs(project) {
+  return logFiles(project.root).map(({ src }) => JSON.parse(fs.readFileSync(src, "utf8")));
 }
 
 // Case-insensitive on Windows, and only on a path-segment boundary.

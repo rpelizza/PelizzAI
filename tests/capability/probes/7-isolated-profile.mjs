@@ -26,7 +26,9 @@ function summary(run, heading) {
     .filter((e) => e.type === "assistant" && e.message && Array.isArray(e.message.content))
     .flatMap((e) => e.message.content.filter((c) => c.type === "text").map((c) => c.text))
     .join("\n");
-  const text = String(run.result.result || "") || assistant;
+  // On an error result, result.result is a diagnosis, not the answer: read
+  // the assistant text then, and keep the diagnosis apart.
+  const text = run.result.is_error === true ? assistant : String(run.result.result || "") || assistant;
   const authFailed = run.result.is_error === true && /log ?in|authenticat/i.test(String(run.result.result || ""));
   // Login is confirmed only by text the model wrote (an assistant message), not
   // by a result string that may be a budget or configuration error; a failure
