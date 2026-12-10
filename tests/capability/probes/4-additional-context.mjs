@@ -64,7 +64,7 @@ export default async function probe(runner) {
   };
   const runFailed = run.result.is_error === true || run.exit !== 0;
   // The run reached the delivery chance when a request followed the emission,
-  // attached or not: the first transcript record stamped at or after the
+  // attached or not: the first transcript record stamped strictly after the
   // hook's emission time (or the canary's attachment) is followed by an
   // api-request-blob. A later error then leaves the observed negative standing.
   const emittedAt = (c) => Math.min(...logs.filter((l) => l.emitted === c && typeof l.at === "number").map((l) => l.at));
@@ -74,7 +74,7 @@ export default async function probe(runner) {
     const stamp = (l) => {
       try { return Date.parse(JSON.parse(l).timestamp); } catch { return NaN; }
     };
-    const from = lines.findIndex((l) => (l.includes(c) && l.includes('"hook_additional_context"')) || stamp(l) >= t);
+    const from = lines.findIndex((l) => (l.includes(c) && l.includes('"hook_additional_context"')) || stamp(l) > t);
     // The starting record counts too: a request stamped after the emission is
     // itself the chance (an attachment record is never a request).
     return from >= 0 && lines.slice(from).some((l) => l.includes('"api-request-blob"'));
