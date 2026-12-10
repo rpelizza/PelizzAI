@@ -23,16 +23,20 @@ export default async function probe(runner) {
     timeoutMs: 300000,
   });
   const logs = readLogs(project);
+  // Each launch's agent id comes from its own tool response; an agent id
+  // matched to neither launch stays "sub-unknown".
   const background = new Set();
+  const foreground = new Set();
   for (const l of logs) {
-    if (l.event === "PostToolUse" && /^(Agent|Task)$/.test(l.payload.tool_name || "") && l.payload.tool_input && l.payload.tool_input.run_in_background) {
+    if (l.event === "PostToolUse" && /^(Agent|Task)$/.test(l.payload.tool_name || "")) {
       const resp = JSON.stringify(l.payload.tool_response || {});
       const m = resp.match(/agent[-_]?[iI]d"?\s*[:=]\s*"([^"]+)"/);
-      if (m) background.add(m[1]);
+      if (m) (l.payload.tool_input && l.payload.tool_input.run_in_background ? background : foreground).add(m[1]);
     }
   }
   const rows = logs.map((l) => {
-    const who = !l.payload.agent_id ? "main" : background.has(l.payload.agent_id) ? "sub-bg" : "sub";
+    const id = l.payload.agent_id;
+    const who = !id ? "main" : background.has(id) ? "sub-bg" : foreground.has(id) ? "sub" : "sub-unknown";
     const found = modelPaths(l.payload);
     const modelKeys = found.map(([p]) => p);
     return {

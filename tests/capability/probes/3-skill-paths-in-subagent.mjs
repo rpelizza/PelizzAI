@@ -94,8 +94,10 @@ export default async function probe(runner) {
   // late listing (the model must still invoke it).
   // The control counts only `paths` activation: a late listing, or the body
   // without an explicit load by the main session.
+  // The control must itself read the matching file, then show activation.
   const controlLoaded =
-    control.observed.lateListingInMain || (control.observed.markerInMainTranscript && !control.observed.explicitLoadBy.includes("main"));
+    control.observed.readBy.includes("main") &&
+    (control.observed.lateListingInMain || (control.observed.markerInMainTranscript && !control.observed.explicitLoadBy.includes("main")));
   const subLoaded = inSub.observed.markerInSubagentTranscript && !inSub.observed.explicitLoadBy.includes("subagent");
   const subListed = inSub.observed.lateListingInSubagent;
   // A negative counts only when the scenario ran: the subagent touched the

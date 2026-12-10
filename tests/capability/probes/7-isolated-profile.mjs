@@ -28,9 +28,10 @@ function summary(run, heading) {
     .join("\n");
   const text = String(run.result.result || "") || assistant;
   const authFailed = run.result.is_error === true && /log ?in|authenticat/i.test(String(run.result.result || ""));
-  // Login is confirmed only by a model answer; a failure needs the known
-  // message; anything else is unknown.
-  const auth = text.trim() && !authFailed ? "confirmed" : authFailed ? "failed" : "unknown";
+  // Login is confirmed only by text the model wrote (an assistant message), not
+  // by a result string that may be a budget or configuration error; a failure
+  // needs the known message; anything else is unknown.
+  const auth = authFailed ? "failed" : assistant.trim() ? "confirmed" : "unknown";
   // Plugin counts include plugins bundled with Claude Code, not only the
   // user's; the isolation verdict rests on the global CLAUDE.md match.
   return {

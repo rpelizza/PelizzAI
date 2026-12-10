@@ -31,11 +31,16 @@ export default async function probe(runner) {
     cost: run.cost,
     resultError: run.result.is_error === true,
   };
+  // A missing or empty subagent transcript is missing evidence, not a refusal.
+  const transcriptUsable = readText(copied).trim().length > 0;
+  observed.subagentTranscriptRead = transcriptUsable;
   const verdict = !rewritten
     ? "does not work"
     : observed.markerInSubagentTranscript
       ? "works"
-      : "does not work";
+      : transcriptUsable
+        ? "does not work"
+        : "inconclusive — subagent transcript missing";
   return {
     probe: 2,
     feature: "rewrite of the subagent tool input",

@@ -252,6 +252,9 @@ export function createRunner({ evidence: given, cap }) {
       settingSources = "project,local",
       redact = [],
     } = opts;
+    // The ledger is checked before any paid work: a link there would feed a
+    // false balance and then refuse the charge.
+    refuseLink(ledger);
     if (spent() + budget > cap) throw new CapReached(`cap ${cap} would be passed by ${label}`);
     const full = ["-p", "--output-format", "stream-json", "--verbose", "--max-turns", String(maxTurns), "--max-budget-usd", String(budget)];
     if (settingSources) full.push("--setting-sources", settingSources);
@@ -339,7 +342,14 @@ export function createRunner({ evidence: given, cap }) {
     const lastTotal = results.length ? results[results.length - 1].total_cost_usd || 0 : 0;
     // Mixed results whose last one has no total leave the cost unknown too.
     const mixedUnknown = mixed && typeof results[results.length - 1].total_cost_usd !== "number";
-    const cost = incomplete || noMetric || mixedUnknown ? Math.max(observed, budget) : mixed ? Math.max(observed, lastTotal) : observed;
+    // Any valid cumulative total already reported is a floor too.
+    const maxTotal = Math.max(0, ...results.map((r) => (typeof r.total_cost_usd === "number" ? r.total_cost_usd : 0)));
+    const cost =
+      incomplete || noMetric || mixedUnknown
+        ? Math.max(observed, budget, mixedUnknown ? maxTotal : 0)
+        : mixed
+          ? Math.max(observed, lastTotal)
+          : observed;
     refuseLink(ledger);
     fs.appendFileSync(ledger, JSON.stringify({ run: runId, probe: label, cost, observed, estimated, timedOut, exit: code }) + "\n");
     // `redact` keeps strings the probe compares in memory out of the files.
