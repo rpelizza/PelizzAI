@@ -32,7 +32,10 @@ async function once(runner, label, prompt) {
   const stop = logs.find((l) => l.event === "SubagentStop");
   const sub = copyEvidence(runner, `${label}-agent-transcript`, stop && stop.payload.agent_transcript_path);
   const edits = logs.filter((l) => l.event === "PostToolUse" && /^(Edit|Write)$/.test(l.payload.tool_name || ""));
-  const reads = logs.filter((l) => l.event === "PostToolUse" && l.payload.tool_name === "Read");
+  // Only a read of the matching file exercises the trigger.
+  const reads = logs.filter(
+    (l) => l.event === "PostToolUse" && l.payload.tool_name === "Read" && /area[\\/]words\.txt$/.test(String((l.payload.tool_input || {}).file_path || "")),
+  );
   // `paths` may only add the skill to a later listing (attachment
   // skill_listing with isInitial false) instead of loading its body.
   // A late listing proves activation only if the initial one left the skill out.
@@ -88,7 +91,10 @@ export default async function probe(runner) {
   // "works" = `paths` itself puts the body in the subagent, with no Skill call
   // or SKILL.md read by it; "partial" = the subagent only gets the skill in a
   // late listing (the model must still invoke it).
-  const controlLoaded = control.observed.markerInMainTranscript || control.observed.lateListingInMain;
+  // The control counts only `paths` activation: a late listing, or the body
+  // without an explicit load by the main session.
+  const controlLoaded =
+    control.observed.lateListingInMain || (control.observed.markerInMainTranscript && !control.observed.explicitLoadBy.includes("main"));
   const subLoaded = inSub.observed.markerInSubagentTranscript && !inSub.observed.explicitLoadBy.includes("subagent");
   const subListed = inSub.observed.lateListingInSubagent;
   // A negative counts only when the scenario ran: the subagent touched the

@@ -45,14 +45,30 @@ export default async function probe(runner) {
     };
   });
   const withModel = rows.filter((r) => r.modelKeys.length);
+  // Each launch is tied to its events separately: the foreground one by the
+  // Agent tool call without run_in_background, the background one by the
+  // agent id its tool response returned. Without both, no comparison holds.
+  const launch = (bg) => rows.filter((r) => /^PostToolUse:(Agent|Task)$/.test(r.event) && Boolean(r.backgroundFlag) === bg);
+  const scenarios = {
+    foreground: { launched: launch(false).length > 0, subagentEvents: rows.some((r) => r.who === "sub"), modelOnLaunch: launch(false).some((r) => r.modelKeys.length) },
+    background: { launched: launch(true).length > 0, idTied: background.size > 0, subagentEvents: rows.some((r) => r.who === "sub-bg"), modelOnLaunch: launch(true).some((r) => r.modelKeys.length) },
+  };
+  const bothTied = scenarios.foreground.launched && scenarios.background.launched && scenarios.background.idTied;
   return {
     probe: 5,
     feature: "model id resolved in the hook payload",
     command: run.command,
-    observed: { rows, backgroundAgentIds: [...background], resultModels: Object.keys(run.result.modelUsage || {}), cost: run.cost },
+    observed: { scenarios, rows, backgroundAgentIds: [...background], resultModels: Object.keys(run.result.modelUsage || {}), cost: run.cost },
     // "works" only when the subagent's own events carry the model; a model
     // reported back to the parent's tool event alone is "partial".
-    verdict: withModel.length === 0 ? "does not work" : withModel.some((r) => r.who !== "main") ? "works" : "partial",
+    verdict:
+      withModel.length === 0
+        ? "does not work"
+        : !bothTied
+          ? "inconclusive — events not tied to both launches"
+          : withModel.some((r) => r.who !== "main")
+            ? "works"
+            : "partial",
     evidence: [run.stream],
   };
 }

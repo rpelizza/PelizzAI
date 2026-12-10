@@ -164,14 +164,29 @@ function lockEvidence(evidence) {
 
 // Each result carries the cost since the previous result of the same session;
 // total_cost_usd is cumulative per session, across --resume too.
+// A zero delta is a real zero; only when no result carries the delta does the
+// cost fall back to the cumulative total, and then it is an estimate.
+const hasDelta = (r) => Boolean(r.model_usage_since_last_result && typeof r.model_usage_since_last_result === "object");
 export function callCost(results) {
-  return results.reduce((sum, r) => {
-    const since = r.model_usage_since_last_result;
-    if (since && typeof since === "object") {
-      return sum + Object.values(since).reduce((s, m) => s + ((m && m.costUSD) || 0), 0);
-    }
-    return sum;
-  }, 0) || (results.length ? results[results.length - 1].total_cost_usd || 0 : 0);
+  if (!results.some(hasDelta)) return results.length ? results[results.length - 1].total_cost_usd || 0 : 0;
+  return results.reduce(
+    (sum, r) => (hasDelta(r) ? sum + Object.values(r.model_usage_since_last_result).reduce((s, m) => s + ((m && m.costUSD) || 0), 0) : sum),
+    0,
+  );
+}
+
+// Writes refuse a path that is already a link, so a planted link cannot send
+// evidence into a tracked or unrelated file.
+function refuseLink(file) {
+  let st = null;
+  try {
+    st = fs.lstatSync(file);
+  } catch {}
+  if (st && st.isSymbolicLink()) throw new Error(`refusing to write through a link: ${file}`);
+}
+function writeEvidence(file, data) {
+  refuseLink(file);
+  fs.writeFileSync(file, data);
 }
 
 function killTree(child) {
@@ -206,6 +221,7 @@ export function createRunner({ evidence: given, cap }) {
       timeoutMs = 240000,
       env = cleanEnv(),
       settingSources = "project,local",
+      redact = [],
     } = opts;
     if (spent() + budget > cap) throw new CapReached(`cap ${cap} would be passed by ${label}`);
     const full = ["-p", "--output-format", "stream-json", "--verbose", "--max-turns", String(maxTurns), "--max-budget-usd", String(budget)];
@@ -267,14 +283,24 @@ export function createRunner({ evidence: given, cap }) {
     // After a timeout or without a result the real cost is unknown: charge at
     // least the whole budget, keeping any larger observed cost, so the cap
     // never under-counts (a multi-turn call can time out after one result).
+    // One result per message sent: a process that ends early leaves the call
+    // incomplete, and an earlier turn's result must not pass for the last one.
+    const expected = turns ? turns.length : 1;
+    const incomplete = timedOut || results.length < expected;
     const observed = callCost(results);
-    const estimated = timedOut || !results.length;
-    const cost = estimated ? Math.max(observed, budget) : observed;
+    const estimated = incomplete || (results.length > 0 && !results.some(hasDelta));
+    const cost = incomplete ? Math.max(observed, budget) : observed;
+    refuseLink(ledger);
     fs.appendFileSync(ledger, JSON.stringify({ probe: label, cost, observed, estimated, timedOut, exit: code }) + "\n");
+    // `redact` keeps strings the probe compares in memory out of the files.
+    const scrub = (text) => redact.reduce((t, s) => (s ? t.split(s).join("<redacted>") : t), text);
     const stream = path.join(evidence, `${label}.stream.jsonl`);
-    fs.writeFileSync(stream, lines.join("\n") + "\n");
-    if (stderr) fs.writeFileSync(path.join(evidence, `${label}.stderr.txt`), stderr);
-    if (timedOut || !results.length) throw new Error(`${label}: ${timedOut ? "timed out" : "no result event"} (exit ${code}); see ${stream}`);
+    writeEvidence(stream, scrub(lines.join("\n") + "\n"));
+    if (stderr) writeEvidence(path.join(evidence, `${label}.stderr.txt`), scrub(stderr));
+    if (incomplete) {
+      const why = timedOut ? "timed out" : `${results.length} of ${expected} result events`;
+      throw new Error(`${label}: ${why} (exit ${code}); see ${stream}`);
+    }
     const last = results[results.length - 1];
     return { label, command, exit: code, events, results, result: last, cost, sessionId: last.session_id, stream };
   }
@@ -285,7 +311,7 @@ export function createRunner({ evidence: given, cap }) {
 export function copyEvidence(runner, label, file) {
   if (!file || !fs.existsSync(file)) return null;
   const dest = path.join(runner.evidence, `${label}${path.extname(file) || ".txt"}`);
-  fs.copyFileSync(file, dest);
+  writeEvidence(dest, fs.readFileSync(file));
   return dest;
 }
 
@@ -325,7 +351,7 @@ async function main() {
         : { probe: n, verdict: "error", observed: String(err && err.stack ? err.stack : err) };
     }
     report.push(row);
-    fs.writeFileSync(path.join(runner.evidence, `probe-${n}.result.json`), JSON.stringify(row, null, 2));
+    writeEvidence(path.join(runner.evidence, `probe-${n}.result.json`), JSON.stringify(row, null, 2));
     process.stdout.write(JSON.stringify(row, null, 2) + "\n");
   }
   process.stdout.write(`spent so far: ${runner.spent().toFixed(4)} of ${opts.cap}\n`);

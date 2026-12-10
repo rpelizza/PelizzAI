@@ -1,7 +1,8 @@
 // Probe 4: in which events does a hook's additionalContext reach the model?
 // Each event answers with its own canary (event + main/sub + run nonce); none
-// is in the prompt. Primary evidence: the canary recorded in a transcript.
-// Secondary: the canaries the model lists back.
+// is in the prompt. Evidence: the canary as hook context in a transcript and
+// in the request sent to the model. The canaries the model lists back are
+// recorded but not counted.
 import { copyEvidence, makeProject, readLogs, readText } from "../run.mjs";
 
 const EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "SubagentStart"];
@@ -33,17 +34,31 @@ export default async function probe(runner) {
   const finalText = String(run.result.result || "");
   const subReply = String((stop && stop.payload.last_assistant_message) || "");
   const emitted = [...new Set(logs.map((l) => l.emitted).filter(Boolean))];
+  // Delivered = the canary sits in a hook_additional_context attachment AND in
+  // an api-request-blob (what was sent to the model) of that transcript. A
+  // canary echoed in a tool result or an assistant message does not count.
+  const delivered = (text, c) => {
+    let attached = false;
+    let sent = false;
+    for (const line of text.split("\n")) {
+      if (!line.includes(c)) continue;
+      let o;
+      try { o = JSON.parse(line); } catch { continue; }
+      if (o.type === "attachment" && o.attachment && o.attachment.type === "hook_additional_context") attached = true;
+      if (o.type === "api-request-blob") sent = true;
+    }
+    return attached && sent;
+  };
   const perCanary = emitted.map((c) => ({
     canary: c.replace(/-[0-9a-f]{8}$/, ""),
-    inMainTranscript: main.includes(c),
-    inSubagentTranscript: sub.includes(c),
+    deliveredInMain: delivered(main, c),
+    deliveredInSubagent: delivered(sub, c),
     listedByMain: finalText.includes(c),
     listedBySubagent: subReply.includes(c),
   }));
-  // Primary evidence only: the canary recorded in the transcript of the side
-  // that received it. A canary is per event and side, not per tool call. An
-  // expected event that never fired fails the probe.
-  const reached = perCanary.filter((p) => (p.canary.endsWith("-main") ? p.inMainTranscript : p.inSubagentTranscript));
+  // A canary is per event and side, not per tool call. An expected event that
+  // never fired fails the probe.
+  const reached = perCanary.filter((p) => (p.canary.endsWith("-main") ? p.deliveredInMain : p.deliveredInSubagent));
   const missing = EXPECTED.filter((e) => !perCanary.some((p) => p.canary === `CTX4-${e}`));
   return {
     probe: 4,

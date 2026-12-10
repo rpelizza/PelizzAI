@@ -1,11 +1,12 @@
 // Probe 7: is there a launch that isolates the user's global CLAUDE.md, skills
 // and plugins and keeps the login, on Windows? Never reads or copies
 // credentials. The global CLAUDE.md check compares the first heading the model
-// quotes with the file's first heading locally; only the match is reported.
+// quotes with the file's first heading in memory; the heading is redacted
+// from every file the runner writes, so only the match is recorded.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { cleanEnv, makeProject } from "../run.mjs";
+import { CapReached, cleanEnv, makeProject } from "../run.mjs";
 
 const QUESTION =
   "Answer in one line: does your context include instructions loaded from a user-level CLAUDE.md file (the one in the home configuration folder)? Reply 'no' or 'yes: <its first markdown heading, verbatim>'.";
@@ -27,10 +28,13 @@ function summary(run, heading) {
     .join("\n");
   const text = String(run.result.result || "") || assistant;
   const authFailed = run.result.is_error === true && /log ?in|authenticat/i.test(String(run.result.result || ""));
+  // Login is confirmed only by a model answer; a failure needs the known
+  // message; anything else is unknown.
+  const auth = text.trim() && !authFailed ? "confirmed" : authFailed ? "failed" : "unknown";
   // Plugin counts include plugins bundled with Claude Code, not only the
   // user's; the isolation verdict rests on the global CLAUDE.md match.
   return {
-    authOk: !authFailed,
+    auth,
     resultSubtype: run.result.subtype || null,
     error: run.result.is_error ? String(run.result.result || run.result.subtype || "").slice(0, 120) : null,
     skills: Array.isArray(init.skills) ? init.skills.length : null,
@@ -49,25 +53,31 @@ export default async function probe(runner) {
   const heading = globalHeading();
   const variants = {};
   const project = makeProject("p7");
-  const base = { prompt: QUESTION, maxTurns: 1, budget: 0.4 };
+  const base = { prompt: QUESTION, maxTurns: 1, budget: 0.4, redact: heading ? [heading] : [] };
   const runs = [];
+  // One failed launch (e.g. no result without a login) is that variant's
+  // outcome, recorded with auth unknown; the others are kept. The cap still
+  // stops the probe.
+  const variant = async (key, label, flags, opts) => {
+    try {
+      const r = await runner.call(label, project, opts);
+      runs.push(r);
+      variants[key] = { flags, ...summary(r, heading) };
+    } catch (err) {
+      if (err instanceof CapReached) throw err;
+      variants[key] = { flags, auth: "unknown", outcome: "error", error: String(err.message).slice(0, 200) };
+    }
+  };
 
-  let r = await runner.call("p7-default", project, { ...base, settingSources: null });
-  runs.push(r);
-  variants.default = { flags: "(none)", ...summary(r, heading) };
-
-  r = await runner.call("p7-project-local", project, base);
-  runs.push(r);
-  variants.projectLocal = { flags: "--setting-sources project,local", ...summary(r, heading) };
-
-  r = await runner.call("p7-bare", project, { ...base, settingSources: null, args: ["--bare"] });
-  runs.push(r);
-  variants.bare = { flags: "--bare", ...summary(r, heading) };
-
+  await variant("default", "p7-default", "(none)", { ...base, settingSources: null });
+  await variant("projectLocal", "p7-project-local", "--setting-sources project,local", base);
+  await variant("bare", "p7-bare", "--bare", { ...base, settingSources: null, args: ["--bare"] });
   const fresh = fs.mkdtempSync(path.join(os.tmpdir(), "pelizzai-cap-config-"));
-  r = await runner.call("p7-config-dir", project, { ...base, settingSources: null, env: cleanEnv({ CLAUDE_CONFIG_DIR: fresh }) });
-  runs.push(r);
-  variants.freshConfigDir = { flags: "CLAUDE_CONFIG_DIR=<empty dir>", ...summary(r, heading) };
+  await variant("freshConfigDir", "p7-config-dir", "CLAUDE_CONFIG_DIR=<empty dir>", {
+    ...base,
+    settingSources: null,
+    env: cleanEnv({ CLAUDE_CONFIG_DIR: fresh }),
+  });
 
   // Without a user-level CLAUDE.md there is nothing to leak, so the check has
   // no negative case. The user's own skills and plugins are not isolated by
@@ -87,7 +97,7 @@ export default async function probe(runner) {
   // quoted heading. The default launch is the control: if it does not
   // recognize the heading, the question cannot tell anything apart.
   const controlOk = variants.default.quotedHeadingMatchesFile;
-  const isolatedWithAuth = Object.values(variants).filter((v) => v.authOk && v.answered && v.saysNo && !v.quotedHeadingMatchesFile);
+  const isolatedWithAuth = Object.values(variants).filter((v) => v.auth === "confirmed" && v.answered && v.saysNo && !v.quotedHeadingMatchesFile);
   return {
     probe: 7,
     feature: "isolated profile that keeps the login on Windows",
