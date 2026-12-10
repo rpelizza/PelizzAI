@@ -63,12 +63,19 @@ export default async function probe(runner) {
     return at >= 0 && !lines.slice(at + 1).some((l) => l.includes('"api-request-blob"'));
   };
   const runFailed = run.result.is_error === true || run.exit !== 0;
-  // The run reached the delivery chance: the canary was attached and a request
-  // followed. A later error then leaves the observed negative standing.
+  // The run reached the delivery chance when a request followed the emission,
+  // attached or not: the first transcript record stamped at or after the
+  // hook's emission time (or the canary's attachment) is followed by an
+  // api-request-blob. A later error then leaves the observed negative standing.
+  const emittedAt = (c) => Math.min(...logs.filter((l) => l.emitted === c && typeof l.at === "number").map((l) => l.at));
   const attachedThenSent = (text, c) => {
     const lines = text.split("\n");
-    const at = lines.findIndex((l) => l.includes(c) && l.includes('"hook_additional_context"'));
-    return at >= 0 && lines.slice(at + 1).some((l) => l.includes('"api-request-blob"'));
+    const t = emittedAt(c);
+    const stamp = (l) => {
+      try { return Date.parse(JSON.parse(l).timestamp); } catch { return NaN; }
+    };
+    const from = lines.findIndex((l) => (l.includes(c) && l.includes('"hook_additional_context"')) || stamp(l) >= t);
+    return from >= 0 && lines.slice(from + 1).some((l) => l.includes('"api-request-blob"'));
   };
   const perCanary = emitted.map((c) => ({
     canary: c.replace(/-[0-9a-f]{8}$/, ""),
