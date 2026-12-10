@@ -169,10 +169,14 @@ export function cleanEnv(extra = {}) {
 // path, which every write then uses.
 function assertEvidenceOutsideGit(evidence) {
   const real = fs.realpathSync(evidence);
-  if (!inside(fs.realpathSync(REPO), real)) return real;
-  const probe = spawnSync("git", ["check-ignore", "-q", "--no-index", real], { cwd: REPO });
-  if (probe.status !== 0) throw new Error("--evidence is inside the repository and Git does not ignore the folder");
-  const tracked = spawnSync("git", ["ls-files", "--", real], { cwd: REPO, encoding: "utf8" });
+  // The same rule holds for any Git work tree that contains the folder, not
+  // only this repository.
+  const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: real, encoding: "utf8" });
+  if (top.status !== 0 || !top.stdout.trim()) return real;
+  const tree = fs.realpathSync(top.stdout.trim());
+  const probe = spawnSync("git", ["check-ignore", "-q", "--no-index", real], { cwd: tree });
+  if (probe.status !== 0) throw new Error(`--evidence is inside the Git work tree ${tree} and Git does not ignore the folder`);
+  const tracked = spawnSync("git", ["ls-files", "--", real], { cwd: tree, encoding: "utf8" });
   if (tracked.status !== 0 || tracked.stdout.trim()) throw new Error("--evidence holds files tracked by Git");
   return real;
 }
@@ -329,7 +333,13 @@ export function createRunner({ evidence: given, cap }) {
       const timer = setTimeout(() => {
         timedOut = true;
         killTree(child);
-        setTimeout(() => resolve(null), 10000).unref();
+        setTimeout(() => {
+          // Let go of a descendant that kept the pipes open, so Node can exit.
+          child.stdout.destroy();
+          child.stderr.destroy();
+          child.unref();
+          resolve(null);
+        }, 10000).unref();
       }, timeoutMs);
       child.on("close", (c) => {
         clearTimeout(timer);
@@ -399,10 +409,12 @@ export function createRunner({ evidence: given, cap }) {
       })
       .filter((e) => e && e.type === "result");
     const observed = callCost(seen);
+    // Same floor as an incomplete call: the largest reported total counts too.
+    const maxTotal = Math.max(0, ...seen.map((r) => (typeof r.total_cost_usd === "number" ? r.total_cost_usd : 0)));
     refuseLink(ledger);
     fs.appendFileSync(
       ledger,
-      JSON.stringify({ run: runId, probe: active.label, cost: Math.max(active.budget, observed), observed, estimated: true, interrupted: true }) + "\n",
+      JSON.stringify({ run: runId, probe: active.label, cost: Math.max(active.budget, observed, maxTotal), observed, estimated: true, interrupted: true }) + "\n",
     );
     active = null;
   };

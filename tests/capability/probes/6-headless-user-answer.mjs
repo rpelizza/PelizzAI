@@ -85,8 +85,10 @@ export default async function probe(runner) {
   const e1 = await attempt("continueAsk", "p6-continue-ask", eProject, { prompt: qe.ask, maxTurns: 3, budget: 0.4 });
   const e2 = e1 ? await attempt("continue", "p6-continue", eProject, { prompt: qe.answer, maxTurns: 2, budget: 0.4, args: ["--continue"] }) : null;
   const te = e1 && e2 ? { ask: toolTrace(e1), answer: toolTrace(e2), expected: qe.expected } : null;
-  const continueWorks = Boolean(te && exact(te.answer, qe) && te.answer.sessionId === te.ask.sessionId);
-  const resumeWorks = Boolean(ta && tb && exact(tb, qa) && tb.sessionId === ta.sessionId);
+  // Session identity needs a real id on both sides; null === null proves nothing.
+  const sameSession = (x, y) => Boolean(x && y && x.sessionId && x.sessionId === y.sessionId);
+  const continueWorks = Boolean(te && exact(te.answer, qe) && sameSession(te.answer, te.ask));
+  const resumeWorks = Boolean(ta && tb && exact(tb, qa) && sameSession(tb, ta));
   const streamWorks = Boolean(tc && exact(tc, qc));
   const any = resumeWorks || streamWorks || continueWorks;
   const failed = Object.keys(errors);

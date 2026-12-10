@@ -51,7 +51,31 @@ async function once(runner, label, prompt) {
           return false;
         }
       });
-  const lateListing = (text) => listing(text, false) && !listing(text, true);
+  const lateListingAny = (text) => listing(text, false) && !listing(text, true);
+  // Activation must come after the read that should trigger it, in the order
+  // the transcript recorded.
+  const records = (text) =>
+    text
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => {
+        try { return JSON.parse(l); } catch { return null; }
+      });
+  const readAt = (objs) =>
+    objs.findIndex(
+      (o) =>
+        o && o.message && Array.isArray(o.message.content) &&
+        o.message.content.some((c) => c.type === "tool_use" && c.name === "Read" && /area[\\/]words\.txt$/.test(String((c.input || {}).file_path || ""))),
+    );
+  const afterRead = (text, match) => {
+    const objs = records(text);
+    const r = readAt(objs);
+    const a = objs.findIndex((o, i) => i > r && o && match(o));
+    return r >= 0 && a > r && !objs.slice(0, r).some((o) => o && match(o));
+  };
+  const isLate = (o) => o.attachment && o.attachment.type === "skill_listing" && o.attachment.isInitial === false && String(o.attachment.content || "").includes("probe-paths");
+  const hasMarker = (o) => JSON.stringify(o).includes(marker);
+  const lateListing = (text) => lateListingAny(text) && afterRead(text, isLate);
   return {
     run,
     observed: {
@@ -59,9 +83,9 @@ async function once(runner, label, prompt) {
       editedBy: edits.map((l) => (l.payload.agent_id ? "subagent" : "main")),
       lateListingInMain: lateListing(readText(main)),
       lateListingInSubagent: lateListing(readText(sub)),
-      markerInMainTranscript: readText(main).includes(marker),
+      markerInMainTranscript: afterRead(readText(main), hasMarker),
       subagentTranscriptRead: readText(sub).trim().length > 0,
-      markerInSubagentTranscript: readText(sub).includes(marker),
+      markerInSubagentTranscript: afterRead(readText(sub), hasMarker),
       // Loads the model asked for (a Skill call or a Read of SKILL.md), per side:
       // they put the body in the transcript without proving `paths` did.
       explicitLoadBy: logs
