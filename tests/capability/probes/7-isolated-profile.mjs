@@ -53,7 +53,7 @@ function summary(run, heading) {
 export default async function probe(runner) {
   const heading = globalHeading();
   const variants = {};
-  const project = makeProject("p7");
+  const project = makeProject("p7", { archive: false });
   const base = { prompt: QUESTION, maxTurns: 1, budget: 0.4, redact: heading ? [heading] : [] };
   const runs = [];
   // One failed launch (e.g. no result without a login) is that variant's

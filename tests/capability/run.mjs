@@ -72,25 +72,33 @@ const CREATED = [];
 // With an archive folder (the run's private evidence folder), each project's
 // hook payloads are copied there first, so the verdicts stay auditable.
 export function removeProjects(archive) {
+  // A project made with archive: false (probe 7, whose payloads may hold the
+  // global heading) is removed without copying. A failed copy never stops the
+  // removal.
   while (CREATED.length) {
-    const root = CREATED.pop();
-    const log = path.join(root, ".probe", "log");
-    if (archive && fs.existsSync(log)) {
-      const dest = path.join(archive, "hook-logs", path.basename(root));
-      fs.mkdirSync(dest, { recursive: true, mode: 0o700 });
-      for (const f of fs.readdirSync(log)) writeEvidence(path.join(dest, f), fs.readFileSync(path.join(log, f)));
+    const { root, keep } = CREATED.pop();
+    try {
+      const log = path.join(root, ".probe", "log");
+      if (archive && keep && fs.existsSync(log)) {
+        const dest = path.join(archive, "hook-logs", path.basename(root));
+        fs.mkdirSync(dest, { recursive: true, mode: 0o700 });
+        for (const f of fs.readdirSync(log)) writeEvidence(path.join(dest, f), fs.readFileSync(path.join(log, f)));
+      }
+    } catch (err) {
+      process.stderr.write(`hook logs of ${root} not archived: ${err.message}\n`);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
     }
-    fs.rmSync(root, { recursive: true, force: true });
   }
 }
 
-export function makeProject(probe, { hooks = {}, files = {}, allow = [] } = {}) {
+export function makeProject(probe, { hooks = {}, files = {}, allow = [], archive = true } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), `pelizzai-cap-${probe}-`));
   if (inside(REPO, root)) throw new Error("probe project must live outside the repository");
   // The recorder path goes into a shell command inside double quotes: refuse a
   // temp path with characters a shell could read as syntax there.
   if (/["`$!]/.test(root)) throw new Error(`temp path has shell metacharacters: ${root}`);
-  CREATED.push(root);
+  CREATED.push({ root, keep: archive });
   fs.mkdirSync(path.join(root, ".probe", "log"), { recursive: true });
   fs.mkdirSync(path.join(root, ".claude"), { recursive: true });
   const nonce = randomBytes(4).toString("hex");
