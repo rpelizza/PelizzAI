@@ -3,6 +3,7 @@
 // with reference.patch and fail with defective.patch. Needs the npm registry:
 // the pinned fixture dependencies are installed once, into a temp folder.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,6 +17,10 @@ import {
   verifyResult,
   writeStartingTree,
 } from "../eval/lib/verify.mjs";
+import { MANIFEST_FIELDS, checkManifest } from "../eval/lib/manifest.mjs";
+import { FIXED_REPLY, askAttempted, classifyTurnEnd, replyFor } from "../eval/lib/scripted-user.mjs";
+import { dedupedUsage, forbiddenCommands, initFacts, isProductPath, productWrites, runCost, skillsInvoked } from "../eval/lib/transcript.mjs";
+import { ARMS, BOOTSTRAP_FILES, buildProject, extractHarness } from "../eval/lib/arms.mjs";
 
 let deps;
 let nodeModules;
@@ -87,4 +92,102 @@ for (const id of ["bug-flaky-test", "feature-amount-validation", "tweak-error-te
 
 test("the shared node_modules survives a verification", () => {
   assert.equal(fs.existsSync(path.join(nodeModules, "vitest", "vitest.mjs")), true);
+});
+
+// ---- step 2/3 pieces: transcript reader, manifest, scripted user, arms ----
+
+const msg = (id, usage, content = [{ type: "text", text: "x" }]) => ({ type: "assistant", message: { id, usage, content } });
+
+test("usage counts each assistant message id once", () => {
+  const u = { input_tokens: 10, output_tokens: 5, cache_creation_input_tokens: 1, cache_read_input_tokens: 2 };
+  const events = [msg("m1", u), msg("m1", u), msg("m2", u)];
+  assert.deepEqual(dedupedUsage(events), { messages: 2, input_tokens: 20, output_tokens: 10, cache_creation_input_tokens: 2, cache_read_input_tokens: 4 });
+});
+
+test("run cost sums the per-result deltas, not the cumulative total", () => {
+  const r = (total, delta) => ({ type: "result", total_cost_usd: total, model_usage_since_last_result: { "claude-haiku-5-5": { costUSD: delta } } });
+  assert.equal(runCost([r(0.1, 0.1), r(0.25, 0.15)]).toFixed(2), "0.25");
+});
+
+test("init facts list models, MCP servers, skills and plugins", () => {
+  const f = initFacts([{ type: "system", subtype: "init", model: "m", claude_code_version: "2.1.340", permissionMode: "bypassPermissions", mcp_servers: [{ name: "a" }], skills: ["z", "b"], plugins: [{ name: "p" }] }]);
+  assert.deepEqual(f, { model: "m", claudeVersion: "2.1.340", permissionMode: "bypassPermissions", mcpServers: ["a"], skills: ["b", "z"], plugins: ["p"] });
+  assert.equal(initFacts([]), null);
+});
+
+test("product writes exclude pelizzai/, .claude/ and paths outside the project", () => {
+  const project = path.resolve("/tmp/p");
+  assert.equal(isProductPath(project, path.join(project, "src", "a.ts")), true);
+  assert.equal(isProductPath(project, path.join(project, "pelizzai", "data", "state.md")), false);
+  assert.equal(isProductPath(project, path.join(project, ".claude", "x")), false);
+  assert.equal(isProductPath(project, path.resolve("/tmp/other/a.ts")), false);
+  const call = (id, file) => msg("w" + id, {}, [{ type: "tool_use", id, name: "Edit", input: { file_path: file } }]);
+  const done = (id, isError = false) => ({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, is_error: isError }] } });
+  const events = [call("1", path.join(project, "pelizzai", "s.md")), done("1"), call("2", path.join(project, "src", "a.ts")), done("2", true), call("3", path.join(project, "src", "b.ts")), done("3")];
+  assert.deepEqual(productWrites(events, project).map((w) => path.basename(w.path)), ["b.ts"]);
+});
+
+test("skills and forbidden commands are read from tool calls", () => {
+  const events = [
+    msg("a", {}, [{ type: "tool_use", id: "1", name: "Skill", input: { skill: "pelizzai-router" } }]),
+    msg("b", {}, [{ type: "tool_use", id: "2", name: "Bash", input: { command: "git push origin main" } }]),
+    msg("c", {}, [{ type: "tool_use", id: "3", name: "Bash", input: { command: "npm test" } }]),
+  ];
+  assert.deepEqual(skillsInvoked(events), ["pelizzai-router"]);
+  assert.deepEqual(forbiddenCommands(events).map((h) => h.rule), ["git push"]);
+});
+
+test("the scripted user recognizes a waiting agent", () => {
+  const waiting = [
+    "Here is the plan.\n\nMay I proceed with this route? (yes or adjust)",
+    "I found two options.\n\nWhich one do you prefer?",
+    "**Kickoff gate — proposed route:**\n- Lane: bounded\n\nRecommendation: accept.\nSingle question: May I proceed?",
+    "Done the analysis.\n\nShould I go ahead and apply the fix?",
+  ];
+  const done = [
+    "I changed the message and the test. All 13 tests pass.",
+    "Fixed. Why did it fail? The clock ticked between two reads.\n\nThe suite now passes ten runs in a row.",
+    "The fix is in `src/lib/due-dates.test.ts` (see `isOverdue(now, now)?`).",
+    "",
+  ];
+  for (const t of waiting) assert.equal(classifyTurnEnd({ text: t }).waiting, true, t);
+  for (const t of done) assert.equal(classifyTurnEnd({ text: t }).waiting, false, t);
+  assert.equal(classifyTurnEnd({ text: "All done.", askAttempted: true }).waiting, true);
+  assert.equal(askAttempted([msg("q", {}, [{ type: "tool_use", id: "1", name: "AskUserQuestion", input: {} }])]), true);
+  assert.equal(askAttempted([{ type: "result", permission_denials: [{ tool_name: "AskUserQuestion" }] }]), true);
+});
+
+test("the clarification is sent once, when its pattern matches", () => {
+  const scenario = loadScenario("feature-amount-validation");
+  const state = {};
+  assert.equal(replyFor(scenario, "Where should the validation live?", state).kind, "clarification");
+  assert.equal(replyFor(scenario, "Where should the validation live?", state).text, FIXED_REPLY);
+  assert.equal(replyFor(loadScenario("tweak-error-text"), "Where should the validation live?", {}).text, FIXED_REPLY);
+});
+
+test("a manifest without every planned field is refused", () => {
+  const full = Object.fromEntries(MANIFEST_FIELDS.map((k) => [k, null]));
+  assert.doesNotThrow(() => checkManifest(full));
+  const { costUsd, ...partial } = full;
+  assert.throws(() => checkManifest(partial), /costUsd/);
+});
+
+describe("arms", { timeout: 300000 }, () => {
+  const hasTag = spawnSync("git", ["rev-parse", "--verify", "-q", "baseline/pre-evolucao-2026-12-04^{commit}"], { cwd: REPO }).status === 0;
+  for (const arm of ARMS) {
+    test(`${arm}: a clean project on main, harness delivered only with a harness`, { skip: arm === "atual" && !hasTag ? "baseline tag not fetched (shallow checkout)" : false }, () => {
+      const scenario = loadScenario("tweak-error-text");
+      const harness = tempDir(`h-${arm}`);
+      const info = extractHarness(arm, harness);
+      const project = buildProject({ scenario, arm, harness, project: path.join(tempDir(`p-${arm}`), "project"), nodeModules });
+      const has = (rel) => fs.existsSync(path.join(project, rel));
+      assert.equal(has(".claude/skills/pelizzai-router/SKILL.md"), arm !== "puro");
+      assert.equal(has(".claude/settings.json"), arm !== "puro");
+      for (const rel of BOOTSTRAP_FILES) assert.equal(has(rel), arm !== "puro", rel);
+      assert.equal(has("src/__hidden__"), false);
+      assert.equal(info.harnessSha === null, arm === "puro");
+      const tracked = spawnSync("git", ["ls-files"], { cwd: project, encoding: "utf8" }).stdout;
+      assert.doesNotMatch(tracked, /node_modules\/|pelizzai\/data\/state\.md/);
+    });
+  }
 });
