@@ -44,14 +44,17 @@ export default async function probe(runner) {
       backgroundFlag: l.payload.tool_input ? l.payload.tool_input.run_in_background ?? null : null,
     };
   });
-  const withModel = rows.filter((r) => r.modelKeys.length);
+  // Every model key stays in the rows for diagnosis; the verdict counts only
+  // a resolved, non-empty model outside tool_input (the requested one).
+  const resolved = (r) => r.modelKeys.some((k, i) => !/^tool_input./.test(k) && typeof r.model[i] === "string" && r.model[i].trim());
+  const withModel = rows.filter(resolved);
   // Each launch is tied to its events separately: the foreground one by the
   // Agent tool call without run_in_background, the background one by the
   // agent id its tool response returned. Without both, no comparison holds.
   const launch = (bg) => rows.filter((r) => /^PostToolUse:(Agent|Task)$/.test(r.event) && Boolean(r.backgroundFlag) === bg);
   const scenarios = {
-    foreground: { launched: launch(false).length > 0, subagentEvents: rows.some((r) => r.who === "sub"), modelOnLaunch: launch(false).some((r) => r.modelKeys.length) },
-    background: { launched: launch(true).length > 0, idTied: background.size > 0, subagentEvents: rows.some((r) => r.who === "sub-bg"), modelOnLaunch: launch(true).some((r) => r.modelKeys.length) },
+    foreground: { launched: launch(false).length > 0, subagentEvents: rows.some((r) => r.who === "sub"), modelOnLaunch: launch(false).some(resolved) },
+    background: { launched: launch(true).length > 0, idTied: background.size > 0, subagentEvents: rows.some((r) => r.who === "sub-bg"), modelOnLaunch: launch(true).some(resolved) },
   };
   const bothTied = scenarios.foreground.launched && scenarios.background.launched && scenarios.background.idTied;
   return {

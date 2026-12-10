@@ -103,7 +103,18 @@ export default async function probe(runner) {
   // Missing evidence is not negative evidence: the subagent transcript must
   // have been copied and read.
   const exercised = inSub.observed.readBy.includes("subagent") && controlLoaded && inSub.observed.subagentTranscriptRead;
-  const verdict = subLoaded ? "works" : subListed ? "partial" : exercised ? "does not work" : "inconclusive — scenario not exercised";
+  // Every verdict needs the subagent's read of the matching file, the event
+  // that should trigger the rule; without it the scenario did not run.
+  const subRead = inSub.observed.readBy.includes("subagent");
+  const verdict = !subRead
+    ? "inconclusive — scenario not exercised"
+    : subLoaded
+      ? "works"
+      : subListed
+        ? "partial"
+        : exercised
+          ? "does not work"
+          : "inconclusive — scenario not exercised";
   return {
     probe: 3,
     feature: "path-activated skill inside a subagent",

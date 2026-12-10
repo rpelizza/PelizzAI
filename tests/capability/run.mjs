@@ -312,13 +312,18 @@ export function createRunner({ evidence: given, cap }) {
     // Mixed results (some without the delta) leave turns uncounted: charge at
     // least the last cumulative total and mark the cost as an estimate.
     const mixed = results.some(hasDelta) && !results.every(hasDelta);
-    const estimated = incomplete || mixed || (results.length > 0 && !results.some(hasDelta));
+    // No delta and no numeric total anywhere: the cost is unknown, not zero.
+    const noMetric = !results.some(hasDelta) && !results.some((r) => typeof r.total_cost_usd === "number");
+    const estimated = incomplete || mixed || noMetric || !results.some(hasDelta);
     const lastTotal = results.length ? results[results.length - 1].total_cost_usd || 0 : 0;
-    const cost = incomplete ? Math.max(observed, budget) : mixed ? Math.max(observed, lastTotal) : observed;
+    const cost = incomplete || noMetric ? Math.max(observed, budget) : mixed ? Math.max(observed, lastTotal) : observed;
     refuseLink(ledger);
     fs.appendFileSync(ledger, JSON.stringify({ run: runId, probe: label, cost, observed, estimated, timedOut, exit: code }) + "\n");
     // `redact` keeps strings the probe compares in memory out of the files.
-    const scrub = (text) => redact.reduce((t, s) => (s ? t.split(s).join("<redacted>") : t), text);
+    // Each string is also redacted in its JSON-escaped form, as it appears in
+    // the serialized stream.
+    const forms = redact.filter(Boolean).flatMap((s) => [s, JSON.stringify(s).slice(1, -1)]);
+    const scrub = (text) => forms.reduce((t, s) => t.split(s).join("<redacted>"), text);
     const stream = path.join(dir, `${label}.stream.jsonl`);
     writeEvidence(stream, scrub(lines.join("\n") + "\n"));
     if (stderr) writeEvidence(path.join(dir, `${label}.stderr.txt`), scrub(stderr));
@@ -335,8 +340,15 @@ export function createRunner({ evidence: given, cap }) {
 
 export function copyEvidence(runner, label, file) {
   if (!file || !fs.existsSync(file)) return null;
+  // Only a regular transcript file under Claude Code's projects folder is
+  // copied, whatever the hook payload says.
+  const real = fs.realpathSync(file);
+  const projects = path.join(os.homedir(), ".claude", "projects");
+  if (!fs.existsSync(projects) || !inside(fs.realpathSync(projects), real) || !fs.statSync(real).isFile() || !/\.jsonl$/.test(real)) {
+    throw new Error(`refusing to copy a file outside the Claude Code transcripts: ${file}`);
+  }
   const dest = path.join(runner.evidence, `${label}${path.extname(file) || ".txt"}`);
-  writeEvidence(dest, fs.readFileSync(file));
+  writeEvidence(dest, fs.readFileSync(real));
   return dest;
 }
 

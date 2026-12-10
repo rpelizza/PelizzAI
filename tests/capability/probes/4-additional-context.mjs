@@ -49,6 +49,10 @@ export default async function probe(runner) {
     }
     return attached && sent;
   };
+  // Without a copied transcript holding request records, delivery cannot be
+  // judged on that side.
+  const judgeable = (text) => text.includes('"api-request-blob"');
+  const evidenceAvailable = { main: judgeable(main), subagent: judgeable(sub) };
   const perCanary = emitted.map((c) => ({
     canary: c.replace(/-[0-9a-f]{8}$/, ""),
     deliveredInMain: delivered(main, c),
@@ -64,8 +68,15 @@ export default async function probe(runner) {
     probe: 4,
     feature: "additionalContext from hooks",
     command: run.command,
-    observed: { perCanary, eventsThatNeverFired: missing, cost: run.cost, resultError: run.result.is_error === true },
-    verdict: !missing.length && reached.length === perCanary.length ? "works" : reached.length ? "partial" : "does not work",
+    observed: { evidenceAvailable, perCanary, eventsThatNeverFired: missing, cost: run.cost, resultError: run.result.is_error === true },
+    verdict:
+      !evidenceAvailable.main || !evidenceAvailable.subagent
+        ? "inconclusive — a transcript with request records is missing"
+        : !missing.length && reached.length === perCanary.length
+          ? "works"
+          : reached.length
+            ? "partial"
+            : "does not work",
     evidence: [run.stream, mainFile, subFile].filter(Boolean),
   };
 }
