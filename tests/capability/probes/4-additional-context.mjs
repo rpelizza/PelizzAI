@@ -63,14 +63,21 @@ export default async function probe(runner) {
     return at >= 0 && !lines.slice(at + 1).some((l) => l.includes('"api-request-blob"'));
   };
   const runFailed = run.result.is_error === true || run.exit !== 0;
+  // The run reached the delivery chance: the canary was attached and a request
+  // followed. A later error then leaves the observed negative standing.
+  const attachedThenSent = (text, c) => {
+    const lines = text.split("\n");
+    const at = lines.findIndex((l) => l.includes(c) && l.includes('"hook_additional_context"'));
+    return at >= 0 && lines.slice(at + 1).some((l) => l.includes('"api-request-blob"'));
+  };
   const perCanary = emitted.map((c) => ({
     canary: c.replace(/-[0-9a-f]{8}$/, ""),
     deliveredInMain: delivered(main, c),
     deliveredInSubagent: delivered(sub, c),
     // A run that ended in an error may stop before the attachment is
     // written: an emission with no delivery is then untested too.
-    untestedInMain: !delivered(main, c) && (untested(main, c) || runFailed),
-    untestedInSubagent: !delivered(sub, c) && (untested(sub, c) || runFailed),
+    untestedInMain: !delivered(main, c) && (untested(main, c) || (runFailed && !attachedThenSent(main, c))),
+    untestedInSubagent: !delivered(sub, c) && (untested(sub, c) || (runFailed && !attachedThenSent(sub, c))),
     listedByMain: finalText.includes(c),
     listedBySubagent: subReply.includes(c),
   }));

@@ -135,7 +135,7 @@ export function removeProjects(archive) {
       if (files.length) {
         const dest = path.join(archive, "hook-logs", path.basename(root));
         fs.mkdirSync(dest, { recursive: true, mode: 0o700 });
-        for (const { name, src } of files) writeEvidence(path.join(dest, name), fs.readFileSync(src));
+        for (const { name, src } of files) writeEvidence(archive, path.join(dest, name), fs.readFileSync(src));
       }
     } catch (err) {
       process.stderr.write(`hook logs of ${root} not archived: ${err.message}\n`);
@@ -323,12 +323,12 @@ function refuseLink(file) {
   // existing target must be a regular file with a single link.
   if (st && (!st.isFile() || st.nlink > 1)) throw new Error(`refusing to write to a non-regular or hard-linked file: ${file}`);
 }
-// The real evidence root validated by createRunner. Each write re-resolves
-// its parent folder and refuses it unless it is still inside that root, so a
+// `root` is the run folder of the runner doing the write, as a path built
+// from the validated real root (never re-resolved). Each write re-resolves its
+// parent folder and refuses it unless it is still inside that root, so a
 // swapped ancestor cannot redirect a write elsewhere.
-let EVIDENCE_ROOT = null;
-function writeEvidence(file, data) {
-  if (EVIDENCE_ROOT && !inside(EVIDENCE_ROOT, fs.realpathSync(path.dirname(file)))) {
+function writeEvidence(root, file, data) {
+  if (!inside(root, fs.realpathSync(path.dirname(file)))) {
     throw new Error(`refusing to write outside the evidence folder: ${file}`);
   }
   refuseLink(file);
@@ -353,7 +353,6 @@ export function createRunner({ evidence: given, cap }) {
   fs.mkdirSync(given, { recursive: true, mode: 0o700 });
   if (!existed) makePrivate(given);
   const evidence = assertEvidenceOutsideGit(given);
-  EVIDENCE_ROOT = evidence;
   // The root holds the ledger and the lock: no other user may write there.
   // POSIX: no group/other bits. Windows: no write right for anyone but the
   // current user, SYSTEM and Administrators.
@@ -516,8 +515,8 @@ export function createRunner({ evidence: given, cap }) {
     const forms = redact.filter(Boolean).flatMap((s) => [s, JSON.stringify(s).slice(1, -1)]);
     const scrub = (text) => forms.reduce((t, s) => t.split(s).join("<redacted>"), text);
     const stream = keepRaw ? path.join(dir, `${label}.stream.jsonl`) : null;
-    if (keepRaw) writeEvidence(stream, scrub(lines.join("\n") + "\n"));
-    if (keepRaw && stderr) writeEvidence(path.join(dir, `${label}.stderr.txt`), scrub(stderr));
+    if (keepRaw) writeEvidence(dir, stream, scrub(lines.join("\n") + "\n"));
+    if (keepRaw && stderr) writeEvidence(dir, path.join(dir, `${label}.stderr.txt`), scrub(stderr));
     if (incomplete) {
       const why = timedOut ? "timed out" : `${results.length} of ${expected} result events`;
       throw new Error(`${label}: ${why} (exit ${code})${stream ? `; see ${stream}` : ""}`);
@@ -567,7 +566,7 @@ export function copyEvidence(runner, label, file, sessionId) {
     throw new Error(`refusing to copy a file outside the Claude Code transcripts: ${file}`);
   }
   const dest = path.join(runner.evidence, `${label}${path.extname(file) || ".txt"}`);
-  writeEvidence(dest, fs.readFileSync(real));
+  writeEvidence(runner.evidence, dest, fs.readFileSync(real));
   return dest;
 }
 
@@ -624,7 +623,7 @@ async function runAll(opts, runner) {
         : { probe: n, verdict: "error", observed: String(err && err.stack ? err.stack : err) };
     }
     report.push(row);
-    writeEvidence(path.join(runner.evidence, `probe-${n}.result.json`), JSON.stringify(row, null, 2));
+    writeEvidence(runner.evidence, path.join(runner.evidence, `probe-${n}.result.json`), JSON.stringify(row, null, 2));
     process.stdout.write(JSON.stringify(row, null, 2) + "\n");
   }
   process.stdout.write(`spent so far: ${runner.spent().toFixed(4)} of ${opts.cap}\n`);
