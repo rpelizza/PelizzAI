@@ -237,6 +237,7 @@ try {
     Run-Native { node --check scripts/pelizzai/glob.mjs } 'node parse pelizzai glob'
     Run-Native { node --check scripts/pelizzai/risk.mjs } 'node parse pelizzai risk'
     Run-Native { node --check scripts/pelizzai/task.mjs } 'node parse pelizzai task'
+    Run-Native { node --check scripts/pelizzai/usage.mjs } 'node parse pelizzai usage'
     Run-Native { node --check .claude/hooks/pelizzai-guardrails.mjs } 'node parse guardrails'
     Run-Native { node --check .claude/hooks/pelizzai-writegate.mjs } 'node parse writegate'
     Run-Native { node --check .claude/hooks/pelizzai-cadence.mjs } 'node parse cadence'

@@ -1,0 +1,1 @@
+{"type":"assistant","uuid":"cite-a1","timestamp":"2026-12-04T12:00:00.000Z","message":{"id":"msg-cite-a1","content":[{"type":"tool_use","id":"tool-cite-edit","name":"Edit","input":{"file_path":"src/app.ts","old_string":"SENTINEL_DO_NOT_LEAK","new_string":"a"}}]}}

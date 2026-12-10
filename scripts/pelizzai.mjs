@@ -10,6 +10,7 @@ const COMMANDS = {
   doctor: 'check the harness files and the hook registration of this project',
   risk: 'classify a change as N0, N1 or N2 from its files, its size and its signals',
   task: 'keep the local record of a task (level, approvals, review rounds, seal) in the Git directory',
+  usage: 'aggregate local transcripts into counts, with no message text',
 };
 
 // Options that belong to one command: `list` takes every following value up to the next option,
@@ -33,6 +34,12 @@ const COMMAND_OPTIONS = {
     '--task': { kind: 'value', key: 'task' },
     '--head': { kind: 'value', key: 'head' },
     '--tree': { kind: 'value', key: 'tree' },
+  },
+  usage: {
+    '--transcripts': { kind: 'value', key: 'transcripts' },
+    '--since': { kind: 'value', key: 'since' },
+    '--until': { kind: 'value', key: 'until' },
+    '--group': { kind: 'repeat', key: 'groups' },
   },
 };
 
@@ -71,6 +78,12 @@ const USAGE = [
   '  Every subcommand but init and list takes --slug <s>; without it, the task of the current branch.',
   '  --signals none clears the signals. A value that starts with a dash is given as --option=value',
   '  (--justification=-ok); the other commands take the two-word form only.',
+  '',
+  'usage options (the command comes first):',
+  '  --transcripts <dir>   the one project folder of transcripts to read (required)',
+  '  --since <YYYY-MM-DD>  keep events on or after this UTC date',
+  '  --until <YYYY-MM-DD>  keep events on or before this UTC date',
+  '  --group <name>=<glob> a product-edit group (repeatable); the glob is relative to the project',
   '',
   'Exit codes: 0 no problem; 1 a problem was found; 2 wrong usage or an unusable environment.',
 ].join('\n');

@@ -396,6 +396,68 @@ record; two commands changing the same record at the same instant are not serial
 wins, and the file is whole. A record that exists but cannot be read (a permission, a folder in
 its place) is the same exit 1, reported as unreadable rather than as invalid JSON.
 
+### `pelizzai usage`: what do the transcripts add up to?
+
+```bash
+node scripts/pelizzai.mjs usage --transcripts <dir> --project <root>
+node scripts/pelizzai.mjs usage --transcripts <dir> --since 2026-12-01 --until 2026-12-04
+node scripts/pelizzai.mjs usage --transcripts <dir> --group ui='src/**' --group api='server/**' --json
+```
+
+Read-only, and it never goes looking for transcripts: without `--transcripts` it exits 2. The
+directory is the one project folder you point at (a session is a `.jsonl` file in that folder; a
+subagent is an `agent-*.jsonl` under `<session>/subagents/`, including `workflows/<id>/`). A link
+that leaves that folder is reported and not read. Nothing is written.
+
+The report is counts. Message text, prompts and tool contents are not printed and are not stored.
+JSON shape:
+
+```json
+{ "sessions": 0, "subagents": 0, "delegationCalls": 0, "invalidLines": 0,
+  "productEdits": { "main": 0, "subagents": 0 },
+  "groups": { "<name>": { "subagentsWithEdit": 0, "skillInvokedBefore": 0,
+    "skillFileReadBefore": 0, "delegationCitesSkill": 0, "anyOfThree": 0 } },
+  "problems": [] }
+```
+
+`problems` is empty, or `{ code, path }` for a file that could not be read (`unreadable`) or a
+link that leaves the folder (`leaves-transcripts`). A problem is exit 1. The report is still
+printed. Exit 0 is a report with no problem. Exit 2 is wrong usage: the transcripts path is
+missing or not a directory, a date is not `YYYY-MM-DD`, `--since` is after `--until`, or
+`--group` is not `<name>=<glob>` (the name is letters, digits, `_` and `-`; the glob uses `/`,
+the same matcher as `pelizzai risk`).
+
+**What is counted.** A session or a subagent counts when at least one of its events remains. An
+event with a `timestamp` is kept by `--since` and `--until` when that instant's UTC calendar day
+is inside the window, both ends included. With either flag set, an event with no usable
+timestamp is left out. With neither flag, every event is kept. One assistant message is often
+stored as several events that share `message.id` (one per content block) or stored again on a
+replay: the tool uses of one message count once, by tool id. An event whose `uuid` was already
+seen in an earlier file (main files first, ordered by their first timestamp, then that session's
+subagents) is left out of the volume sums and is still used for that file's own before-edit
+measures. A line that is not JSON increments `invalidLines` and is skipped. A `.meta.json` that
+is missing, unreadable or has no `toolUseId` leaves the subagent unlinked; it is not an invalid
+line.
+
+**Product edits** are `Edit`, `Write`, `MultiEdit` and `NotebookEdit` (`file_path`, or
+`notebook_path` for `NotebookEdit`) whose path resolves inside `--project` and is not under
+`pelizzai/` or `.claude/`. A path that resolves outside the project is not a product edit.
+`productEdits.main` is the main session files; `productEdits.subagents` is the subagent files.
+`delegationCalls` is `Agent` tool uses, in either place.
+
+**Groups** apply only to subagents. A subagent is in a group when it has a product edit matching
+that glob. The four counts are how many such subagents, before that first matching edit, had (a)
+a domain skill invoked with the `Skill` tool inside the subagent, (b) a read of that skill's
+`SKILL.md` inside the subagent (`Read`, or a `Bash` command that names the file), (c) the linked
+delegation's prompt naming a domain skill, or (d) any of the three. The link is the `toolUseId`
+in the subagent's `.meta.json`, matched to the `Agent` tool id. A skill invocation recorded as
+`plugin:name` matches the folder `name`. A name matches as a whole token, so `widget` does not
+match `widget-kit`.
+
+A **domain skill** is a directory in `<project>/.claude/skills/` whose name does not start with
+`pelizzai-`. The list is read from that directory when the command runs. A `pelizzai-` skill
+does not count.
+
 ---
 
 ## The lifecycle of a task

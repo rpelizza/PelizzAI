@@ -1,0 +1,4 @@
+{"type":"assistant","uuid":"skill-a1","timestamp":"2026-12-02T00:01:00.000Z","message":{"id":"msg-skill-a1","content":[{"type":"tool_use","id":"tool-core","name":"Skill","input":{"skill":"pelizzai-core"}}]}}
+{"type":"assistant","uuid":"skill-a2","timestamp":"2026-12-02T00:02:00.000Z","message":{"id":"msg-skill-a2","content":[{"type":"tool_use","id":"tool-kit","name":"Skill","input":{"skill":"plugin:widget-kit"}}]}}
+{"type":"assistant","uuid":"skill-a3","timestamp":"2026-12-02T00:03:00.000Z","message":{"id":"msg-skill-a3","content":[{"type":"tool_use","id":"tool-edit","name":"Edit","input":{"file_path":"src/app.ts","old_string":"SENTINEL_DO_NOT_LEAK","new_string":"a"}}]}}
+{"type":"assistant","uuid":"skill-a4","timestamp":"2026-12-02T00:04:00.000Z","message":{"id":"msg-skill-a4","content":[{"type":"tool_use","id":"tool-late","name":"Skill","input":{"skill":"widget"}}]}}

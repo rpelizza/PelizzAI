@@ -1,0 +1,1 @@
+{"type":"assistant","uuid":"unlinked-call","timestamp":"2026-12-02T04:00:00.000Z","message":{"id":"msg-unlinked-call","content":[{"type":"tool_use","id":"agent-other","name":"Agent","input":{"prompt":"Use widget-kit. SENTINEL_DO_NOT_LEAK"}}]}}

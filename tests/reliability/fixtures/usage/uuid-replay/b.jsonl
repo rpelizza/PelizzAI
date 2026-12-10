@@ -1,0 +1,1 @@
+{"type":"assistant","uuid":"shared-edit","timestamp":"2026-12-03T01:00:00.000Z","message":{"id":"msg-uuid-b","content":[{"type":"tool_use","id":"tool-uuid-b","name":"Edit","input":{"file_path":"src/other.ts","old_string":"SENTINEL_DO_NOT_LEAK","new_string":"b"}}]}}

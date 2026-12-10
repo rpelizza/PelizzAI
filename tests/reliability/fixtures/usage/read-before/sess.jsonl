@@ -1,0 +1,1 @@
+{"type":"assistant","uuid":"read-call","timestamp":"2026-12-02T01:00:00.000Z","message":{"id":"msg-read-call","content":[{"type":"tool_use","id":"agent-read","name":"Agent","input":{"prompt":"Edit the screen. SENTINEL_DO_NOT_LEAK"}}]}}

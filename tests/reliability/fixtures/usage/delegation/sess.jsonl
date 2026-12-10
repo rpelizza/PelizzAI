@@ -1,0 +1,2 @@
+{"type":"assistant","uuid":"del-1","timestamp":"2026-12-01T04:00:00.000Z","message":{"id":"msg-del","content":[{"type":"tool_use","id":"agent-del","name":"Agent","input":{"prompt":"SENTINEL_DO_NOT_LEAK"}}]}}
+{"type":"assistant","uuid":"del-2","timestamp":"2026-12-01T04:00:01.000Z","message":{"id":"msg-del","content":[{"type":"tool_use","id":"agent-del","name":"Agent","input":{"prompt":"SENTINEL_DO_NOT_LEAK again"}}]}}
