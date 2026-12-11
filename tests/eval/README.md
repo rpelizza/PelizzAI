@@ -55,7 +55,12 @@ Without both caps the runner exits 2.
    runs showed agents asking and then adding a caveat, so three runs ended
    with a question pending. Three paragraphs is a ratified deviation. Its
    known cost: a closing optional offer ("Want me to also…?") gets the fixed
-   reply, which adds a paid turn. When the agent is waiting, the runner resumes
+   reply, which adds a paid turn. Code spans are ignored when looking for the
+   question mark, except a line that is one code span from end to end: agents
+   wrap a whole confirm line in backticks (four runs of the pilot ended
+   unanswered that way). The cost: a closing line holding only code that ends
+   in `?` (a parameterized query, say) reads as a question, as a fenced block
+   already did. When the agent is waiting, the runner resumes
    the same session (`--resume`) with the fixed reply `I accept your
    recommendation. Go ahead.`, or with the scenario's clarification, once at
    most, when its pattern matches. A run allows at most `maxUserReplies`

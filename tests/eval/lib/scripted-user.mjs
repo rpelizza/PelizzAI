@@ -37,13 +37,16 @@ const lastParagraph = (text) => paragraphs(text).at(-1) || "";
 export const WINDOW = 3;
 
 // A line that ends in a question mark (bold or italic closers and a trailing
-// parenthesis allowed), ignoring markdown headings, code spans and quotes.
+// parenthesis allowed), ignoring markdown headings, code spans and quotes. A
+// line that is one code span from end to end is read as text: agents wrap a
+// whole confirm line in backticks.
 // With `midline`, also a question sentence followed by another sentence (the
 // last paragraph only: earlier ones hold rhetorical "Why? Because...").
 const questionLine = (p, midline = false) =>
   p
     .split("\n")
     .filter((l) => !/^\s*#/.test(l))
+    .map((l) => l.replace(/^(\s*)`([^`]+)`(\s*)$/, "$1$2$3"))
     .map((l) => l.replace(/`[^`]*`/g, "").replace(/"[^"\n]*"/g, ""))
     .some((l) => /\?\s*(\*\*|__|_|\*)?\s*(\([^)]*\))?\s*(\*\*|__|_|\*)?\s*$/.test(l) || (midline && /\?(\*\*|__)?\s+[A-Z]/.test(l)));
 

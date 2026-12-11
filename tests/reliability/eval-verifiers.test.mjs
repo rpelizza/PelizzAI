@@ -186,11 +186,14 @@ test("the scripted user recognizes a waiting agent", () => {
     "The change: one message and its test.\n\n**Kickoff: quick-fix on branch `tweak/x` — isolation: branch. Ok?** (overrides: worktree)\n\nOnce you say ok, I will create the branch.",
     "**Plan**\n1. Edit.\n\n**Kickoff: quick-fix on `fix/x` — isolation: branch. Ok? (overrides: worktree · squash-final)**\n\nI won't create the branch until you answer. Reply \"ok\" to proceed.",
     "**Kickoff: quick-fix on `fix/x`. Ok? (overrides: worktree)**",
+    // A confirm line wrapped whole in one code span (seen in the T8 pilot).
+    "Planned fix: pass a fixed now.\n\n`Kickoff: fix on branch fix/flaky @ main (df2e6a4) — isolation: branch · mode: inline. Ok? (overrides: worktree · squash-final)`",
   ];
   const done = [
     "I changed the message and the test. All 13 tests pass.",
     "Fixed. Why did it fail? The clock ticked between two reads.\n\nThe suite now passes ten runs in a row.",
     "The fix is in `src/lib/due-dates.test.ts` (see `isOverdue(now, now)?`).",
+    "Done.\n\n`a` and `b?`",
     "## Why did it flake?\n\nThe clock ticked between two reads.\n\nBoth tests now pass an explicit now; the suite passed 20 runs.",
     "Fixed the flake.\n\n**Why did it fail?**\nThe clock ticked between two reads.\n\nAll 12 tests pass.",
     "",
