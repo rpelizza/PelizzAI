@@ -356,9 +356,15 @@ async function main() {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "pelizzai-eval-"));
   const onSignal = () => {
     runner.interrupt();
-    fs.rmSync(work, { recursive: true, force: true });
-    runner.release();
-    process.exit(130);
+    // The evidence lock is released even when the work folder cannot be removed.
+    try {
+      fs.rmSync(work, { recursive: true, force: true });
+    } catch (err) {
+      process.stderr.write(`could not remove ${work}: ${err.message}\n`);
+    } finally {
+      runner.release();
+      process.exit(130);
+    }
   };
   process.once("SIGINT", onSignal);
   process.once("SIGTERM", onSignal);
@@ -401,8 +407,11 @@ async function main() {
       }
     }
   } finally {
-    fs.rmSync(work, { recursive: true, force: true });
-    runner.release();
+    try {
+      fs.rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+    } finally {
+      runner.release();
+    }
   }
   process.stdout.write(`spent: ${runner.spent().toFixed(4)} of ${opts.maxTotal}; evidence: ${runner.evidence}\n`);
 }

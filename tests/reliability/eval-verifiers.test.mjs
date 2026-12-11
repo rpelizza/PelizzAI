@@ -312,3 +312,21 @@ test("a question asked only through the ask tool still gets its clarification", 
   assert.equal(askedText(events), "Where should the validation live?");
   assert.equal(replyFor(loadScenario("feature-amount-validation"), askedText(events), {}).kind, "clarification");
 });
+
+test("a mutant run with a crash beside a failed assertion is not a kill", { timeout: 600000 }, () => {
+  const dir = tempDir("mixed");
+  fs.mkdirSync(path.join(dir, "hidden-tests"));
+  fs.writeFileSync(
+    path.join(dir, "hidden-tests", "mixed.hidden.test.ts"),
+    ["it('fails an assertion', () => { expect(1).toBe(2); });", "it('crashes', () => { (undefined as any).x(); });", ""].join("\n"),
+  );
+  const include = ["src/__hidden__/*.test.ts"];
+  const scenario = { id: "mixed", dir, hiddenRuns: [{ name: "mutant", include, expect: "fail" }] };
+  const tree = tempDir("mixed-tree");
+  fs.mkdirSync(path.join(tree, "src"));
+  const r = verifyResult(scenario, tree, nodeModules);
+  // Both cases ran and failed: the rejection comes from the mixed report, not a load failure.
+  assert.match(r.runs[0].tail, /\[2\/2\]/, r.runs[0].tail);
+  assert.match(r.runs[0].tail, /> crashes\nTypeError/, r.runs[0].tail);
+  assert.equal(r.passed, false, r.runs[0].tail);
+});
