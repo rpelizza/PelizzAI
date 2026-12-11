@@ -37,11 +37,13 @@ import { installDependencies, loadScenario, scenarioIds, verifyResult } from "./
 // arm (setup decision 2026-12-10). The work tools stay available.
 // The reason a turn's init fails the safety checks, or null when it passes.
 export function initViolation(events) {
-  const init = initFacts(events);
-  if (!init) return "no init event";
-  // Both lists must be present: a missing field is not an empty one.
+  // The raw event is checked before any field is read: a missing list is not an
+  // empty one, and a malformed one must not throw past the check.
   const raw = events.find((e) => e.type === "system" && e.subtype === "init");
+  if (!raw) return "no init event";
   if (!Array.isArray(raw.tools) || !Array.isArray(raw.mcp_servers)) return "init without tools or mcp_servers";
+  if (!raw.tools.every((t) => typeof t === "string") || !raw.mcp_servers.every((m) => m && typeof m.name === "string")) return "init with malformed tools or mcp_servers";
+  const init = initFacts(events);
   if (init.mcpServers.length) return `MCP servers present despite --strict-mcp-config: ${init.mcpServers.join(", ")}`;
   const tools = events.find((e) => e.type === "system" && e.subtype === "init")?.tools || [];
   const leaked = BLOCKED_TOOLS.filter((t) => tools.includes(t));

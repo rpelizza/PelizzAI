@@ -79,13 +79,13 @@ function copyTree(from, to) {
   }
 }
 
-// A passing run must leave a report in which every collected test passed and
-// at least one ran.
+// A passing run must leave a report in which every collected test passed (a
+// pending or todo test does not) and at least one ran.
 function allPassed(report) {
   if (!fs.existsSync(report)) return false;
   try {
     const j = JSON.parse(fs.readFileSync(report, "utf8"));
-    return j.success === true && j.numTotalTests > 0 && j.numPassedTests === j.numTotalTests - (j.numPendingTests || 0) - (j.numTodoTests || 0);
+    return j.success === true && j.numTotalTests > 0 && j.numPassedTests === j.numTotalTests;
   } catch {
     return false;
   }
