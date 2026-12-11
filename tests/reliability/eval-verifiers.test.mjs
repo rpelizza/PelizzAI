@@ -260,6 +260,8 @@ test("an init that fails any safety check stops the run before the verifier", as
   assert.match(initViolation(init({ mcp_servers: [{ name: "x", status: "connected" }] })), /MCP/);
   assert.match(initViolation(init({ tools: ["Bash", "CronCreate"] })), /CronCreate/);
   assert.match(initViolation(init({ permissionMode: "default" })), /permission mode/);
+  assert.match(initViolation(init({ tools: undefined })), /without tools/);
+  assert.match(initViolation(init({ mcp_servers: undefined })), /without tools or mcp_servers/);
 });
 
 test("each hidden run starts from the delivered tree and dependencies, not from the previous run", { timeout: 600000 }, () => {

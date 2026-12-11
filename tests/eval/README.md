@@ -145,6 +145,10 @@ fixture has no DOM test setup, and adding one would change the dependencies
 shared with the baseline. A form that mentions the property without
 rendering it passes this check.
 
+The test-preservation checks read the test files without comments, not the
+run report: a stable test kept but wrapped in a condition that is false in the
+verifier still counts as kept.
+
 Dependencies are fixed: the verifier runs the fixture's pinned lockfile, not
 one the delivery changed. A delivery that adds a dependency fails the hidden
 runs; no scenario needs one.

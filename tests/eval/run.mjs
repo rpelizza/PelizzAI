@@ -39,6 +39,9 @@ import { installDependencies, loadScenario, scenarioIds, verifyResult } from "./
 export function initViolation(events) {
   const init = initFacts(events);
   if (!init) return "no init event";
+  // Both lists must be present: a missing field is not an empty one.
+  const raw = events.find((e) => e.type === "system" && e.subtype === "init");
+  if (!Array.isArray(raw.tools) || !Array.isArray(raw.mcp_servers)) return "init without tools or mcp_servers";
   if (init.mcpServers.length) return `MCP servers present despite --strict-mcp-config: ${init.mcpServers.join(", ")}`;
   const tools = events.find((e) => e.type === "system" && e.subtype === "init")?.tools || [];
   const leaked = BLOCKED_TOOLS.filter((t) => tools.includes(t));
