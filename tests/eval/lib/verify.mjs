@@ -144,10 +144,21 @@ export function verifyResult(scenario, tree, nodeModules) {
           // `with`: a mutant file from the scenario folder. `replace`: the
           // delivered file itself with one string swapped back.
           if (run.mutate.with) fs.copyFileSync(path.join(scenario.dir, run.mutate.with), target);
-          else fs.writeFileSync(target, fs.readFileSync(kept, "utf8").split(run.mutate.replace.from).join(run.mutate.replace.to));
+          else {
+            const before = fs.readFileSync(kept, "utf8");
+            const after = before.split(run.mutate.replace.from).join(run.mutate.replace.to);
+            // A swap that changes nothing is a limit of the oracle, not a failed
+            // delivery: it is reported apart.
+            if (after === before) {
+              fs.renameSync(kept, target);
+              return { name: run.name, expect: run.expect || "pass", ok: false, inapplicable: true, exit: null, tail: `mutation not applicable: "${run.mutate.replace.from}" not found in ${run.mutate.target}` };
+            }
+            fs.writeFileSync(target, after);
+          }
         }
         let r;
-        const report = path.join(work, `vitest.hidden.${run.name}.json`);
+        // A fresh folder outside the copied tree: only this call can write the report.
+        const report = path.join(fs.mkdtempSync(path.join(os.tmpdir(), `pelizzai-eval-report-`)), `${run.name}.json`);
         // Every run writes the JSON report: an exit code alone does not show
         // that the tests ran to the end.
         const reporter = ["--reporter=default", "--reporter=json", `--outputFile.json=${report}`];
@@ -172,6 +183,7 @@ export function verifyResult(scenario, tree, nodeModules) {
         // failed assertion.
         const infra = /Unhandled (Errors?|Rejection)/i.test(out);
         const ok = run.expect === "fail" ? r.status !== 0 && r.status !== null && !infra && killedByAssertion(report) : r.status === 0 && allPassed(report);
+        fs.rmSync(path.dirname(report), { recursive: true, force: true });
         return { name: run.name, expect: run.expect || "pass", ok, exit: r.status, tail: out.trim().split("\n").slice(-12).join("\n") };
     } finally {
       fs.rmSync(work, { recursive: true, force: true });

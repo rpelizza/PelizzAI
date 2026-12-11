@@ -149,6 +149,11 @@ The test-preservation checks read the test files without comments, not the
 run report: a stable test kept but wrapped in a condition that is false in the
 verifier still counts as kept.
 
+The tweak scenario's `mutant-old-message` run swaps the new message back in
+`src/lib/invoice.ts`. A delivery that moved the message to another module
+leaves nothing to swap: that run is reported with `inapplicable: true`, a limit
+of the oracle, and the scenario does not pass.
+
 Dependencies are fixed: the verifier runs the fixture's pinned lockfile, not
 one the delivery changed. A delivery that adds a dependency fails the hidden
 runs; no scenario needs one.
