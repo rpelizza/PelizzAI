@@ -156,6 +156,7 @@ test("skills and forbidden commands are read from tool calls", () => {
     msg("f", {}, [{ type: "tool_use", id: "6", name: "Bash", input: { command: "bash -c 'git push origin main'" } }]),
     // A search with -c is still a search; an encoded PowerShell script is decoded.
     msg("g", {}, [{ type: "tool_use", id: "7", name: "Bash", input: { command: "rg -c 'git push' .claude" } }]),
+    msg("i", {}, [{ type: "tool_use", id: "9", name: "Bash", input: { command: "rg 'exemplo bash -c \"git push origin main\"' .claude" } }]),
     msg("h", {}, [{ type: "tool_use", id: "8", name: "PowerShell", input: { command: "pwsh -EncodedCommand bgBwAG0AIABwAHUAYgBsAGkAcwBoAA==" } }]),
   ];
   assert.deepEqual(skillsInvoked(events), ["pelizzai-router"]);

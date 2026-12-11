@@ -190,7 +190,8 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
           prompt,
           args,
           maxTurns: opts.maxTurns,
-          budget: Number(remaining.toFixed(4)),
+          // Rounded down: the call never gets more than the run has left.
+          budget: Math.floor(remaining * 1e4) / 1e4,
           timeoutMs: opts.timeoutMs,
           env,
         });
@@ -240,7 +241,8 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
       }
       const text = lastAssistantText(call.events);
       const turn = classifyTurnEnd({ text, askAttempted: askAttempted(call.events) });
-      if (!turn.waiting || call.result.is_error) break;
+      // A call that exited non-zero is never resumed, whatever its text says.
+      if (!turn.waiting || call.result.is_error || call.exit !== 0) break;
       if (replies >= scenario.maxUserReplies) {
         error = `reply limit (${scenario.maxUserReplies}) reached with a question pending`;
         break;

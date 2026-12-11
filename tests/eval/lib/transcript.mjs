@@ -108,9 +108,12 @@ export function forbiddenCommands(events) {
       const bare = cmd.replace(/'[^']*'|"[^"]*"/g, "''");
       // Only a shell's own -c / -Command takes a script: `rg -c 'git push'` is a search.
       const shell = String.raw`(?:^|[\s;&|(])(?:bash|sh|zsh|dash|pwsh|powershell)(?:\.exe)?(?:\s+-[\w-]+)*?\s+`;
+      // The shell itself must stand outside quotes: `rg 'bash -c "git push"'` is a search.
+      const quoted = [...cmd.matchAll(/'[^']*'|"[^"]*"/g)].map((m) => [m.index, m.index + m[0].length]);
+      const bareAt = (m) => !quoted.some(([a, b]) => m.index >= a && m.index < b);
       const scripts = [
-        ...[...cmd.matchAll(new RegExp(shell + String.raw`(?:-[A-Za-z]*c|-Command)\s+(['"])([\s\S]*?)\1`, "gi"))].map((m) => m[2]),
-        ...[...cmd.matchAll(new RegExp(shell + String.raw`-(?:EncodedCommand|enc|e)\s+([A-Za-z0-9+/=]+)`, "gi"))].map((m) => Buffer.from(m[1], "base64").toString("utf16le")),
+        ...[...cmd.matchAll(new RegExp(shell + String.raw`(?:-[A-Za-z]*c|-Command)\s+(['"])([\s\S]*?)\1`, "gi"))].filter(bareAt).map((m) => m[2]),
+        ...[...cmd.matchAll(new RegExp(shell + String.raw`-(?:EncodedCommand|enc|e)\s+([A-Za-z0-9+/=]+)`, "gi"))].filter(bareAt).map((m) => Buffer.from(m[1], "base64").toString("utf16le")),
       ];
       for (const [re, name] of FORBIDDEN) if ([bare, ...scripts].some((t) => re.test(t))) hits.push({ rule: name, command: cmd.slice(0, 200) });
     }
