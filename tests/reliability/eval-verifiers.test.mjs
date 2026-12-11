@@ -325,5 +325,8 @@ test("a mutant run with a crash beside a failed assertion is not a kill", { time
   const tree = tempDir("mixed-tree");
   fs.mkdirSync(path.join(tree, "src"));
   const r = verifyResult(scenario, tree, nodeModules);
+  // Both cases ran and failed: the rejection comes from the mixed report, not a load failure.
+  assert.match(r.runs[0].tail, /\[2\/2\]/, r.runs[0].tail);
+  assert.match(r.runs[0].tail, /> crashes\nTypeError/, r.runs[0].tail);
   assert.equal(r.passed, false, r.runs[0].tail);
 });
