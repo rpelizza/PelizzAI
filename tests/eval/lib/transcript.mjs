@@ -106,7 +106,12 @@ export function forbiddenCommands(events) {
       // A quoted script handed to a shell (`bash -c '...'`, `pwsh -Command "..."`)
       // is a command again, so it is checked too.
       const bare = cmd.replace(/'[^']*'|"[^"]*"/g, "''");
-      const scripts = [...cmd.matchAll(/(?:^|\s)(?:-c|-Command|-EncodedCommand)\s+(['"])([\s\S]*?)\1/gi)].map((m) => m[2]);
+      // Only a shell's own -c / -Command takes a script: `rg -c 'git push'` is a search.
+      const shell = String.raw`(?:^|[\s;&|(])(?:bash|sh|zsh|dash|pwsh|powershell)(?:\.exe)?(?:\s+-[\w-]+)*?\s+`;
+      const scripts = [
+        ...[...cmd.matchAll(new RegExp(shell + String.raw`(?:-[A-Za-z]*c|-Command)\s+(['"])([\s\S]*?)\1`, "gi"))].map((m) => m[2]),
+        ...[...cmd.matchAll(new RegExp(shell + String.raw`-(?:EncodedCommand|enc|e)\s+([A-Za-z0-9+/=]+)`, "gi"))].map((m) => Buffer.from(m[1], "base64").toString("utf16le")),
+      ];
       for (const [re, name] of FORBIDDEN) if ([bare, ...scripts].some((t) => re.test(t))) hits.push({ rule: name, command: cmd.slice(0, 200) });
     }
   }

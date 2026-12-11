@@ -129,7 +129,10 @@ export function verifyResult(scenario, tree, nodeModules) {
         if (run.mutate) {
           if (!fs.existsSync(target)) return { name: run.name, expect: run.expect || "pass", ok: false, exit: null, tail: `mutation target missing: ${run.mutate.target}` };
           fs.renameSync(target, kept);
-          fs.copyFileSync(path.join(scenario.dir, run.mutate.with), target);
+          // `with`: a mutant file from the scenario folder. `replace`: the
+          // delivered file itself with one string swapped back.
+          if (run.mutate.with) fs.copyFileSync(path.join(scenario.dir, run.mutate.with), target);
+          else fs.writeFileSync(target, fs.readFileSync(kept, "utf8").split(run.mutate.replace.from).join(run.mutate.replace.to));
         }
         let r;
         const report = path.join(work, `vitest.hidden.${run.name}.json`);

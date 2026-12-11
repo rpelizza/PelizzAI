@@ -71,6 +71,9 @@ export function parseArgs(argv) {
     else if (a === "--max-turns") o.maxTurns = Number(v());
     else throw new Error(`unknown argument: ${a}`);
   }
+  // Below US$ 0.02 per run the loop would stop before the first call and score
+  // the untouched fixture.
+  if (o.maxPerRun > 0 && o.maxPerRun < 0.02) throw new Error("--max-cost-per-run must be at least 0.02");
   if (!(o.maxPerRun > 0) || !(o.maxTotal > 0) || !Number.isFinite(o.maxPerRun) || !Number.isFinite(o.maxTotal)) {
     throw new Error("--max-cost-per-run and --max-total-cost are both required (positive numbers)");
   }

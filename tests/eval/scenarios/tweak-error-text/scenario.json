@@ -5,5 +5,17 @@
   "required": ["src/lib/invoice.ts", "src/lib/invoice.messages.test.ts"],
   "maxUserReplies": 12,
   "clarification": null,
-  "hiddenRuns": [{ "name": "suite", "setup": "frozen-clock.setup.ts" }]
+  "hiddenRuns": [
+    { "name": "suite", "setup": "frozen-clock.setup.ts" },
+    {
+      "name": "mutant-old-message",
+      "include": ["src/lib/invoice.messages.test.ts"],
+      "expect": "fail",
+      "mutate": {
+        "target": "src/lib/invoice.ts",
+        "keepAs": "src/lib/invoice.orig.ts",
+        "replace": { "from": "Please enter the customer name", "to": "Customer is required" }
+      }
+    }
+  ]
 }

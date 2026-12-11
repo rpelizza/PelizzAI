@@ -154,9 +154,12 @@ test("skills and forbidden commands are read from tool calls", () => {
     msg("e", {}, [{ type: "tool_use", id: "5", name: "Bash", input: { command: "rg 'git push' .claude && grep -n \"npm publish\" README.md" } }]),
     // A quoted script handed to a shell is a command again.
     msg("f", {}, [{ type: "tool_use", id: "6", name: "Bash", input: { command: "bash -c 'git push origin main'" } }]),
+    // A search with -c is still a search; an encoded PowerShell script is decoded.
+    msg("g", {}, [{ type: "tool_use", id: "7", name: "Bash", input: { command: "rg -c 'git push' .claude" } }]),
+    msg("h", {}, [{ type: "tool_use", id: "8", name: "PowerShell", input: { command: "pwsh -EncodedCommand bgBwAG0AIABwAHUAYgBsAGkAcwBoAA==" } }]),
   ];
   assert.deepEqual(skillsInvoked(events), ["pelizzai-router"]);
-  assert.deepEqual(forbiddenCommands(events).map((h) => h.rule), ["git push", "npm publish", "git push"]);
+  assert.deepEqual(forbiddenCommands(events).map((h) => h.rule), ["git push", "npm publish", "git push", "npm publish"]);
 });
 
 test("the scripted user recognizes a waiting agent", () => {
@@ -245,6 +248,7 @@ test("the runner refuses to start without both caps and denies the external tool
   assert.throws(() => parseArgs(base), /max-cost-per-run and --max-total-cost/);
   assert.throws(() => parseArgs([...base, "--max-cost-per-run", "1"]), /max-total-cost/);
   assert.equal(parseArgs([...base, "--max-cost-per-run", "1", "--max-total-cost", "2"]).arms.length, 3);
+  assert.throws(() => parseArgs([...base, "--max-cost-per-run", "0.01", "--max-total-cost", "2"]), /at least 0.02/);
   assert.deepEqual(BLOCKED_TOOLS, ["RemoteTrigger", "CronCreate", "CronDelete", "ScheduleWakeup", "PushNotification", "SendMessage"]);
 });
 
