@@ -102,6 +102,10 @@ function killedByAssertion(report) {
   }
   const suites = j.testResults || [];
   if (suites.some((s) => s.message && !(s.assertionResults || []).length)) return false;
+  // Every failure must be an assertion: a TypeError beside a failed assertion
+  // is a crash, not a kill.
+  const failures = suites.flatMap((s) => (s.assertionResults || []).filter((a) => a.status === "failed"));
+  if (failures.some((a) => !(a.failureMessages || []).length || (a.failureMessages || []).some((m) => !/AssertionError/.test(m)))) return false;
   return suites.some((s) =>
     (s.assertionResults || []).some((a) => a.status === "failed" && (a.failureMessages || []).some((m) => /AssertionError/.test(m))),
   );
