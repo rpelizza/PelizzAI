@@ -24,6 +24,8 @@ const GATE = [
   /\bneed your (go-ahead|approval|confirmation|ok|answer|decision)\b/i,
   /\btell me (which|whether|when|if)\b/i,
   /\bsay (whether|which|if)\b/i,
+  // "Reply with" as an instruction: at a line or sentence start, before an option.
+  /(^|[.!?]\s+)(\*\*|__)?reply with(\*\*|__)?\s+(\*\*|__|\x60|")?(\d+(\*\*|__|\x60|")?\s*(or\b|,|\.|;|\)|$)|(yes|no|ok)\b|one of\b|your (own )?(answer|choice|pick)\b)/im,
 ];
 
 function paragraphs(text) {
@@ -37,13 +39,16 @@ const lastParagraph = (text) => paragraphs(text).at(-1) || "";
 export const WINDOW = 3;
 
 // A line that ends in a question mark (bold or italic closers and a trailing
-// parenthesis allowed), ignoring markdown headings, code spans and quotes.
+// parenthesis allowed), ignoring markdown headings, code spans and quotes. A
+// line that is one code span from end to end is read as text: agents wrap a
+// whole confirm line in backticks.
 // With `midline`, also a question sentence followed by another sentence (the
 // last paragraph only: earlier ones hold rhetorical "Why? Because...").
 const questionLine = (p, midline = false) =>
   p
     .split("\n")
     .filter((l) => !/^\s*#/.test(l))
+    .map((l) => l.replace(/^(\s*)`([^`]+)`(\s*)$/, "$1$2$3"))
     .map((l) => l.replace(/`[^`]*`/g, "").replace(/"[^"\n]*"/g, ""))
     .some((l) => /\?\s*(\*\*|__|_|\*)?\s*(\([^)]*\))?\s*(\*\*|__|_|\*)?\s*$/.test(l) || (midline && /\?(\*\*|__)?\s+[A-Z]/.test(l)));
 
@@ -66,12 +71,20 @@ export function classifyTurnEnd({ text, askAttempted = false }) {
   const tail = closing(text);
   if (!tail.length) return { waiting: false, reason: "no text" };
   if (tail.some((p) => GATE.some((re) => re.test(p)))) return { waiting: true, reason: "gate" };
-  const noHeadings = (p) =>
+  // In the closing paragraph, a bold question over a numbered option list (any
+  // starting number) is
+  // the question itself, not a heading.
+  const noHeadings = (p, last) =>
     p
       .split("\n")
-      .filter((l, i, all) => i === all.length - 1 || !/^\s*(\*\*|__)[^*_]+(\*\*|__)\s*$/.test(l))
+      .filter(
+        (l, i, all) =>
+          i === all.length - 1 ||
+          !/^\s*(\*\*|__)[^*_]+(\*\*|__)\s*$/.test(l) ||
+          (last && /\?\s*(\*\*|__)\s*$/.test(l) && /^\s*\d+[.)]\s/.test(all[i + 1])),
+      )
       .join("\n");
-  if (tail.some((p, i) => questionLine(noHeadings(p), i === tail.length - 1))) return { waiting: true, reason: "question" };
+  if (tail.some((p, i) => questionLine(noHeadings(p, i === tail.length - 1), i === tail.length - 1))) return { waiting: true, reason: "question" };
   return { waiting: false, reason: "no pending question" };
 }
 
