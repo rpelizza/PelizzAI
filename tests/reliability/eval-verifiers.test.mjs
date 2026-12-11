@@ -190,6 +190,7 @@ test("the scripted user recognizes a waiting agent", () => {
     // question over a numbered option list as the closing paragraph.
     "Options:\n\n1. **Accept both.** More forgiving.\n2. **Dot only.** Smaller.\n\nReply with **1** or **2**, or describe what you want instead.",
     "Baseline: one test already fails.\n\n**How should I handle this failing test?**\n1. **Record it and continue (recommended).** Keeps the branch focused.\n2. **Fix it on this branch first.** Mixes in an unrelated change.",
+    "Two options above.\n\n**Reply with** 1 or 2.",
     "Options 1 and 2 are done.\n\n**Which of the remaining ones next?**\n3. **Pin Node.** Small.\n4. **Fix the build.** Separate task.",
     // A confirm line wrapped whole in one code span (seen in the T8 pilot).
     "Planned fix: pass a fixed now.\n\n`Kickoff: fix on branch fix/flaky @ main (df2e6a4) — isolation: branch · mode: inline. Ok? (overrides: worktree · squash-final)`",
@@ -202,6 +203,7 @@ test("the scripted user recognizes a waiting agent", () => {
     "**Why did it flake?**\n1. The clock ticked between two reads.\n\nAll 12 tests pass now.",
     "Done. All 14 tests pass.\n\nIf CI fails, reply with the log and I'll look.",
     "Done. All 14 tests pass.\n\nIf CI fails, reply with 2 failing tests and I'll look.",
+    "Done. All 14 tests pass.\n\nIf CI fails: reply with 2 failing tests and I'll look.",
     "Done. The health check passes.\n\nThe endpoint will reply with 200 OK.",
     "## Why did it flake?\n\nThe clock ticked between two reads.\n\nBoth tests now pass an explicit now; the suite passed 20 runs.",
     "Fixed the flake.\n\n**Why did it fail?**\nThe clock ticked between two reads.\n\nAll 12 tests pass.",
