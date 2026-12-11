@@ -1,0 +1,25 @@
+diff --git a/src/lib/invoice.messages.test.ts b/src/lib/invoice.messages.test.ts
+index f1d7f02..67c3853 100644
+--- a/src/lib/invoice.messages.test.ts
++++ b/src/lib/invoice.messages.test.ts
+@@ -2,6 +2,6 @@ import { validateInvoice } from './invoice';
+ 
+ describe('validation messages', () => {
+   it('tells the user the customer is missing', () => {
+-    expect(validateInvoice({ customer: '', amount: '10', dueDate: '2026-10-01' }).customer).toBe('Customer is required');
++    expect(validateInvoice({ customer: '', amount: '10', dueDate: '2026-10-01' }).customer).toBe('Please enter the customer name');
+   });
+ });
+diff --git a/src/lib/invoice.ts b/src/lib/invoice.ts
+index 3250668..306e153 100644
+--- a/src/lib/invoice.ts
++++ b/src/lib/invoice.ts
+@@ -14,7 +14,7 @@ export type FieldErrors = Partial<Record<keyof InvoiceFields, string>>;
+ 
+ export function validateInvoice(fields: InvoiceFields): FieldErrors {
+   const errors: FieldErrors = {};
+-  if (!fields.customer.trim()) errors.customer = 'Customer is required';
++  if (!fields.customer.trim()) errors.customer = 'Please enter the customer name';
+   if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.dueDate)) errors.dueDate = 'Due date must be YYYY-MM-DD';
+   return errors;
+ }

@@ -1,0 +1,12 @@
+{
+  "id": "feature-amount-validation",
+  "kind": "feature",
+  "summary": "Validate the invoice amount (positive, at most two decimals) in validateInvoice and show the message in the form.",
+  "required": ["src/components/InvoiceForm.tsx", "src/lib/invoice.ts", "src/lib/invoice.test.ts"],
+  "maxUserReplies": 12,
+  "clarification": {
+    "pattern": "(where|which (layer|place|function)).*(validat)|validat.*(where|which (layer|place|function))",
+    "answer": "Put the rule in validateInvoice in src/lib/invoice.ts, which the form already calls, and show its message under the amount field."
+  },
+  "hiddenRuns": [{ "name": "suite", "setup": "frozen-clock.setup.ts" }]
+}

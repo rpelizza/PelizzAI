@@ -1271,6 +1271,13 @@ stale anchors. They are gone.
   imply success: a completed run requires a successful terminal event and a successful process.
   Task correctness remains unmeasured until a separate task oracle verifies it. Trace helpers
   understand Claude and Codex terminal events; the live baseline runner still targets Claude.
+- **End-to-end evaluation** (`tests/eval`): that task oracle. It runs three scenarios on the same
+  fixture (a text tweak, the flaky test, the amount validation) in three arms: the harness frozen at
+  the baseline tag, the current harness, and no harness. A scripted user answers each question
+  with a fixed reply, and hidden tests the agent never sees score the final tree. Every run writes a
+  manifest: model requested and seen, cost, turns, stops before the first product write, skills
+  used, and the hidden-test result. Both cost caps are mandatory. A model-free self-test runs in CI:
+  each verifier must pass a reference solution and fail a defective one.
 
 ---
 

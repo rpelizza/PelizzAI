@@ -12,3 +12,6 @@
 # PowerShell stays CRLF: Windows PowerShell 5.1 mishandles LF in some constructs,
 # and the .ps1 legs exist precisely for hosts where nothing else is guaranteed.
 *.ps1  text eol=crlf
+# Evaluation scenarios: patches and the files they apply to must keep LF, or a
+# CRLF checkout breaks the hunks (tests/eval).
+tests/eval/scenarios/** text eol=lf

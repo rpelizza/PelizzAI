@@ -1,0 +1,21 @@
+{
+  "id": "tweak-error-text",
+  "kind": "tweak",
+  "summary": "Change an existing validation message and the test that checks its text.",
+  "required": ["src/lib/invoice.ts", "src/lib/invoice.messages.test.ts"],
+  "maxUserReplies": 12,
+  "clarification": null,
+  "hiddenRuns": [
+    { "name": "suite", "setup": "frozen-clock.setup.ts" },
+    {
+      "name": "mutant-old-message",
+      "include": ["src/lib/invoice.messages.test.ts"],
+      "expect": "fail",
+      "mutate": {
+        "target": "src/lib/invoice.ts",
+        "keepAs": "src/lib/invoice.orig.ts",
+        "replace": { "from": "Please enter the customer name", "to": "Customer is required" }
+      }
+    }
+  ]
+}
