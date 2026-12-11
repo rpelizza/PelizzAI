@@ -359,6 +359,8 @@ async function main() {
     // The evidence lock is released even when the work folder cannot be removed.
     try {
       fs.rmSync(work, { recursive: true, force: true });
+    } catch (err) {
+      process.stderr.write(`could not remove ${work}: ${err.message}\n`);
     } finally {
       runner.release();
       process.exit(130);
