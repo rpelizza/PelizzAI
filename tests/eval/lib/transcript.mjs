@@ -21,13 +21,16 @@ export function parseLines(text) {
 export function initFacts(events) {
   const init = events.find((e) => e.type === "system" && e.subtype === "init");
   if (!init) return null;
+  // Never throws: a field in an unexpected shape reads as empty (the safety
+  // check rejects the malformed init itself).
+  const list = (v) => (Array.isArray(v) ? v : []);
   return {
     model: init.model ?? null,
     claudeVersion: init.claude_code_version ?? null,
     permissionMode: init.permissionMode ?? null,
-    mcpServers: (init.mcp_servers || []).map((m) => m.name),
-    skills: [...(init.skills || [])].sort(),
-    plugins: (init.plugins || []).map((p) => (typeof p === "string" ? p : p.name)).sort(),
+    mcpServers: list(init.mcp_servers).map((m) => String(m?.name ?? m)),
+    skills: list(init.skills).map(String).sort(),
+    plugins: list(init.plugins).map((p) => String(typeof p === "string" ? p : p?.name)).sort(),
   };
 }
 

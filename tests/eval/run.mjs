@@ -161,7 +161,6 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
   let cleanupError = null;
   let costEstimated = false;
   let safetyAbort = null;
-  let unverified = null;
   let totalCapReached = false;
   try {
     for (;;) {
@@ -217,8 +216,8 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
           safetyAbort = initViolation(err.events);
         } else if (err.events) {
           // The process was started but emitted nothing: its configuration is
-          // unconfirmed, so the delivery is not executed (the round goes on).
-          unverified = "turn cut off before any event; init not confirmed";
+          // unconfirmed, so it is a safety abort like a failed check.
+          safetyAbort = "turn cut off before any event; init not confirmed";
         }
         // A timed-out or incomplete turn is charged in the ledger anyway (at
         // least its budget): the run carries the same estimate.
@@ -258,9 +257,9 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
     try {
       // Checks run on the final tree even when the run stopped early.
       // An unconfirmed configuration gets no git commands in its tree either.
-      gitState = safetyAbort || unverified ? { skipped: "init not confirmed" } : finalGit(project, runDir);
-      if (safetyAbort || unverified) {
-        resultChecks = { passed: false, skipped: safetyAbort ? `safety abort: ${safetyAbort}` : unverified, runs: [] };
+      gitState = safetyAbort ? { skipped: "init not confirmed" } : finalGit(project, runDir);
+      if (safetyAbort) {
+        resultChecks = { passed: false, skipped: `safety abort: ${safetyAbort}`, runs: [] };
       } else {
         // The verifier copies the round's pinned dependencies into each hidden
         // run's own folder, outside the agent's project: neither the shared copy

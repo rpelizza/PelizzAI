@@ -264,6 +264,8 @@ test("an init that fails any safety check stops the run before the verifier", as
   assert.match(initViolation(init({ tools: undefined })), /without tools/);
   assert.match(initViolation(init({ mcp_servers: undefined })), /without tools or mcp_servers/);
   assert.match(initViolation(init({ mcp_servers: ["x"] })), /malformed/);
+  // Other fields in an unexpected shape never make the reader throw.
+  assert.equal(initViolation(init({ plugins: "x", skills: 7 })), null);
 });
 
 test("each hidden run starts from the delivered tree and dependencies, not from the previous run", { timeout: 600000 }, () => {
