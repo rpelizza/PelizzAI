@@ -25,7 +25,7 @@ const GATE = [
   /\btell me (which|whether|when|if)\b/i,
   /\bsay (whether|which|if)\b/i,
   // "Reply with" as an instruction: at a line or sentence start, before an option.
-  /(^|[.!?]\s+)(\*\*|__)?reply with(\*\*|__)?\s+(\*\*|__|\x60|")?(\d|(yes|no|ok)\b|one of\b|your (own )?(answer|choice|pick)\b)/im,
+  /(^|[.!?]\s+)(\*\*|__)?reply with(\*\*|__)?\s+(\*\*|__|\x60|")?(\d+(\*\*|__|\x60|")?\s*(or\b|,|\.|;|\)|$)|(yes|no|ok)\b|one of\b|your (own )?(answer|choice|pick)\b)/im,
 ];
 
 function paragraphs(text) {
