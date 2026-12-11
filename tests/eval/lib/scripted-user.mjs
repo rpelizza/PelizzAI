@@ -24,6 +24,7 @@ const GATE = [
   /\bneed your (go-ahead|approval|confirmation|ok|answer|decision)\b/i,
   /\btell me (which|whether|when|if)\b/i,
   /\bsay (whether|which|if)\b/i,
+  /\breply with\s+(\*\*|__|\x60|")?(\d|(yes|no|ok)\b|one of\b|your (own )?(answer|choice|pick)\b)/i,
 ];
 
 function paragraphs(text) {
@@ -69,12 +70,19 @@ export function classifyTurnEnd({ text, askAttempted = false }) {
   const tail = closing(text);
   if (!tail.length) return { waiting: false, reason: "no text" };
   if (tail.some((p) => GATE.some((re) => re.test(p)))) return { waiting: true, reason: "gate" };
-  const noHeadings = (p) =>
+  // In the closing paragraph, a bold question over a numbered option list is
+  // the question itself, not a heading.
+  const noHeadings = (p, last) =>
     p
       .split("\n")
-      .filter((l, i, all) => i === all.length - 1 || !/^\s*(\*\*|__)[^*_]+(\*\*|__)\s*$/.test(l))
+      .filter(
+        (l, i, all) =>
+          i === all.length - 1 ||
+          !/^\s*(\*\*|__)[^*_]+(\*\*|__)\s*$/.test(l) ||
+          (last && /\?\s*(\*\*|__)\s*$/.test(l) && /^\s*1[.)]\s/.test(all[i + 1])),
+      )
       .join("\n");
-  if (tail.some((p, i) => questionLine(noHeadings(p), i === tail.length - 1))) return { waiting: true, reason: "question" };
+  if (tail.some((p, i) => questionLine(noHeadings(p, i === tail.length - 1), i === tail.length - 1))) return { waiting: true, reason: "question" };
   return { waiting: false, reason: "no pending question" };
 }
 

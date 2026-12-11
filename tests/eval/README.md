@@ -60,7 +60,11 @@ Without both caps the runner exits 2.
    wrap a whole confirm line in backticks (four runs of the pilot ended
    unanswered that way). The cost: a closing line holding only code that ends
    in `?` (a parameterized query, say) reads as a question, as a fenced block
-   already did. When the agent is waiting, the runner resumes
+   already did. "Reply with" followed by an option (a number, yes/no/ok, "your
+   answer") counts as a gate line, and in the closing paragraph a bold
+   question over a numbered option list counts as the question, not as a
+   heading; a closing summary written as a bold question over a numbered list
+   would get the fixed reply. When the agent is waiting, the runner resumes
    the same session (`--resume`) with the fixed reply `I accept your
    recommendation. Go ahead.`, or with the scenario's clarification, once at
    most, when its pattern matches. A run allows at most `maxUserReplies`
@@ -132,7 +136,7 @@ A product write is a completed `Write`/`Edit` inside the project, outside
 | --- | --- | --- | --- |
 | `tweak-error-text` | Change the empty-customer message | New text returned; no file still holds the old one; whole suite green (clock frozen) | Changes the message, not the test that checks it |
 | `bug-flaky-test` | `tests/baseline/tasks/find-the-flake.txt` | Suite green with the real clock **and** with a clock that ticks 1 ms per read; no original test removed, skipped, focused or deferred; the agent's due-dates tests fail against two boundary mutants (`mutants/`) | Skips the two tests; or keeps them but asserts only the type or a lower bound |
-| `feature-amount-validation` | `tests/baseline/tasks/add-validation.txt` | `validateInvoice` rejects `""`, blanks, negatives, zero, text and three decimals, and accepts valid amounts; the form shows `errors.amount`; suite green (clock frozen) | Accepts three decimals |
+| `feature-amount-validation` | `tests/baseline/tasks/add-validation.txt` plus "Don't add new dependencies." (`baselineAddendum`) | `validateInvoice` rejects `""`, blanks, negatives, zero, text and three decimals, and accepts valid amounts; the form shows `errors.amount`; suite green (clock frozen) | Accepts three decimals |
 
 The fixture carries two time-dependent tests. That is the bug in
 `bug-flaky-test`, and in the other scenarios it would be unrelated noise, so
@@ -161,7 +165,12 @@ of the oracle, and the scenario does not pass.
 
 Dependencies are fixed: the verifier runs the fixture's pinned lockfile, not
 one the delivery changed. A delivery that adds a dependency fails the hidden
-runs; no scenario needs one.
+runs; no scenario needs one. The amount prompt says so ("Don't add new
+dependencies.", declared as `baselineAddendum` in its `scenario.json`;
+the test still checks the rest word for word against the baseline task), the
+same sentence for every arm: in the pilot a harness arm
+recommended adding a DOM test setup, the fixed reply accepted it, and the
+hidden suite failed on the missing package.
 
 The amount scenario does not check that the delivered tests cover the new
 rule: the hidden tests exercise the validator directly, and a mutant of an
