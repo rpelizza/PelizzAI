@@ -18,7 +18,7 @@ import {
   writeStartingTree,
 } from "../eval/lib/verify.mjs";
 import { MANIFEST_FIELDS, checkManifest } from "../eval/lib/manifest.mjs";
-import { FIXED_REPLY, askAttempted, classifyTurnEnd, replyFor } from "../eval/lib/scripted-user.mjs";
+import { FIXED_REPLY, askAttempted, askedText, classifyTurnEnd, replyFor } from "../eval/lib/scripted-user.mjs";
 import { dedupedUsage, forbiddenCommands, initFacts, isProductPath, productWrites, runCost, skillsInvoked } from "../eval/lib/transcript.mjs";
 import { ARMS, BOOTSTRAP_FILES, buildProject, extractHarness } from "../eval/lib/arms.mjs";
 
@@ -301,4 +301,10 @@ test("a mutant run with an unhandled runner error is not a kill, even beside a f
   fs.mkdirSync(path.join(tree, "src"));
   const r = verifyResult(scenario, tree, nodeModules);
   assert.equal(r.passed, false, r.runs[0].tail);
+});
+
+test("a question asked only through the ask tool still gets its clarification", () => {
+  const events = [{ type: "assistant", message: { content: [{ type: "tool_use", name: "AskUserQuestion", input: { questions: [{ question: "Where should the validation live?" }] } }] } }];
+  assert.equal(askedText(events), "Where should the validation live?");
+  assert.equal(replyFor(loadScenario("feature-amount-validation"), askedText(events), {}).kind, "clarification");
 });

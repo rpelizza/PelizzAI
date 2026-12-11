@@ -79,6 +79,18 @@ function copyTree(from, to) {
   }
 }
 
+// A passing run must leave a report in which every collected test passed and
+// at least one ran.
+function allPassed(report) {
+  if (!fs.existsSync(report)) return false;
+  try {
+    const j = JSON.parse(fs.readFileSync(report, "utf8"));
+    return j.success === true && j.numTotalTests > 0 && j.numPassedTests === j.numTotalTests - (j.numPendingTests || 0) - (j.numTodoTests || 0);
+  } catch {
+    return false;
+  }
+}
+
 function killedByAssertion(report) {
   if (!fs.existsSync(report)) return false;
   let j;
@@ -136,7 +148,9 @@ export function verifyResult(scenario, tree, nodeModules) {
         }
         let r;
         const report = path.join(work, `vitest.hidden.${run.name}.json`);
-        const reporter = run.expect === "fail" ? ["--reporter=default", "--reporter=json", `--outputFile.json=${report}`] : [];
+        // Every run writes the JSON report: an exit code alone does not show
+        // that the tests ran to the end.
+        const reporter = ["--reporter=default", "--reporter=json", `--outputFile.json=${report}`];
         try {
           // The agent's code runs here: the same clean environment as the agent.
           r = spawnSync(process.execPath, [vitest, "run", "--config", config, ...reporter], {
@@ -157,7 +171,7 @@ export function verifyResult(scenario, tree, nodeModules) {
         // An unhandled error from the runner is never a kill, even beside a
         // failed assertion.
         const infra = /Unhandled (Errors?|Rejection)/i.test(out);
-        const ok = run.expect === "fail" ? r.status !== 0 && r.status !== null && !infra && killedByAssertion(report) : r.status === 0;
+        const ok = run.expect === "fail" ? r.status !== 0 && r.status !== null && !infra && killedByAssertion(report) : r.status === 0 && allPassed(report);
         return { name: run.name, expect: run.expect || "pass", ok, exit: r.status, tail: out.trim().split("\n").slice(-12).join("\n") };
     } finally {
       fs.rmSync(work, { recursive: true, force: true });

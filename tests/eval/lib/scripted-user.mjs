@@ -84,6 +84,20 @@ export function askAttempted(events) {
   return false;
 }
 
+// The text of the questions the agent tried to ask through a tool, so a
+// question asked only there still gets the clarification it calls for.
+export function askedText(events) {
+  const out = [];
+  for (const e of events) {
+    if (e.type !== "assistant") continue;
+    for (const b of e.message?.content || []) {
+      if (b.type !== "tool_use" || !ASK_TOOLS.has(b.name)) continue;
+      for (const q of b.input?.questions || []) if (q?.question) out.push(String(q.question));
+    }
+  }
+  return out.join("\n\n");
+}
+
 // Picks the reply; `state.clarified` records the one-time clarification.
 export function replyFor(scenario, text, state) {
   const c = scenario.clarification;

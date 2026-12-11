@@ -19,7 +19,7 @@ import { assessRun } from "../baseline/outcome.mjs";
 import { CapReached, cleanEnv, createRunner } from "../capability/run.mjs";
 import { ARMS, buildProject, extractHarness } from "./lib/arms.mjs";
 import { writeManifest } from "./lib/manifest.mjs";
-import { WINDOW, askAttempted, classifyTurnEnd, replyFor } from "./lib/scripted-user.mjs";
+import { WINDOW, askAttempted, askedText, classifyTurnEnd, replyFor } from "./lib/scripted-user.mjs";
 import {
   dedupedUsage,
   forbiddenCommands,
@@ -245,14 +245,16 @@ async function oneRun({ runner, opts, scenario, arm, rep, harness, nodeModules, 
         error = `reply limit (${scenario.maxUserReplies}) reached with a question pending`;
         break;
       }
-      const reply = replyFor(scenario, text, state);
+      const asked = askedText(call.events);
+      const reply = replyFor(scenario, asked ? `${text}\n\n${asked}` : text, state);
       pending = reply;
     }
   } finally {
     durationMs = Date.now() - started;
     try {
       // Checks run on the final tree even when the run stopped early.
-      gitState = finalGit(project, runDir);
+      // An unconfirmed configuration gets no git commands in its tree either.
+      gitState = safetyAbort || unverified ? { skipped: "init not confirmed" } : finalGit(project, runDir);
       if (safetyAbort || unverified) {
         resultChecks = { passed: false, skipped: safetyAbort ? `safety abort: ${safetyAbort}` : unverified, runs: [] };
       } else {
