@@ -24,7 +24,8 @@ const GATE = [
   /\bneed your (go-ahead|approval|confirmation|ok|answer|decision)\b/i,
   /\btell me (which|whether|when|if)\b/i,
   /\bsay (whether|which|if)\b/i,
-  /\breply with\s+(\*\*|__|\x60|")?(\d|(yes|no|ok)\b|one of\b|your (own )?(answer|choice|pick)\b)/i,
+  // "Reply with" as an instruction: at a line or sentence start, before an option.
+  /(^|[.!?:]\s+)(\*\*|__)?reply with\s+(\*\*|__|\x60|")?(\d|(yes|no|ok)\b|one of\b|your (own )?(answer|choice|pick)\b)/im,
 ];
 
 function paragraphs(text) {
@@ -70,7 +71,8 @@ export function classifyTurnEnd({ text, askAttempted = false }) {
   const tail = closing(text);
   if (!tail.length) return { waiting: false, reason: "no text" };
   if (tail.some((p) => GATE.some((re) => re.test(p)))) return { waiting: true, reason: "gate" };
-  // In the closing paragraph, a bold question over a numbered option list is
+  // In the closing paragraph, a bold question over a numbered option list (any
+  // starting number) is
   // the question itself, not a heading.
   const noHeadings = (p, last) =>
     p
@@ -79,7 +81,7 @@ export function classifyTurnEnd({ text, askAttempted = false }) {
         (l, i, all) =>
           i === all.length - 1 ||
           !/^\s*(\*\*|__)[^*_]+(\*\*|__)\s*$/.test(l) ||
-          (last && /\?\s*(\*\*|__)\s*$/.test(l) && /^\s*1[.)]\s/.test(all[i + 1])),
+          (last && /\?\s*(\*\*|__)\s*$/.test(l) && /^\s*\d+[.)]\s/.test(all[i + 1])),
       )
       .join("\n");
   if (tail.some((p, i) => questionLine(noHeadings(p, i === tail.length - 1), i === tail.length - 1))) return { waiting: true, reason: "question" };
